@@ -1,0 +1,197 @@
+using System;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using HauntedMansion.Enemy;
+using HauntedMansion.Items;
+using HauntedMansion.Player;
+using HauntedMansion.Scenario;
+
+namespace HauntedMansion.Core
+{
+    public enum GamePhase
+    {
+        Exploration,
+        Haunt,
+        GameOver,
+        Victory
+    }
+
+    [System.Serializable]
+    public class SetpointSnapshot
+    {
+        public PlayerStatsSnapshot playerStats;
+        public InventorySnapshot inventory;
+        public ScenarioType scenario;
+        public bool isValid;
+
+        public SetpointSnapshot(PlayerStatsSnapshot pStats, InventorySnapshot inv, ScenarioType scen)
+        {
+            playerStats = pStats;
+            inventory = inv;
+            scenario = scen;
+            isValid = true;
+        }
+    }
+
+    public class GameManager : MonoBehaviour
+    {
+        public static GameManager Instance { get; private set; }
+
+        [SerializeField] private GamePhase currentPhase = GamePhase.Exploration;
+
+        private SetpointSnapshot setpointSnapshot = null;
+
+        public GamePhase CurrentPhase => currentPhase;
+        public bool HasSetpoint => setpointSnapshot != null && setpointSnapshot.isValid;
+
+        public event Action<GamePhase> OnGamePhaseChanged;
+        public event Action<string> OnGameOverTriggered;
+        public event Action<string> OnVictoryTriggered;
+
+        private void Awake()
+        {
+            if (Instance == null)
+            {
+                Instance = this;
+            }
+            else if (Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+        }
+
+        private void Start()
+        {
+            SetGamePhase(GamePhase.Exploration);
+
+            PlayerStats playerStats = FindAnyObjectByType<PlayerStats>();
+            if (playerStats != null)
+            {
+                playerStats.OnPlayerDied += (cause) =>
+                {
+                    TriggerGameOver(cause, $"Your {cause} dropped to 0! You perished in the mansion.");
+                };
+            }
+        }
+
+        public void SetGamePhase(GamePhase phase)
+        {
+            currentPhase = phase;
+            Debug.Log($"[GameManager] Game Phase changed to: {phase}");
+            OnGamePhaseChanged?.Invoke(phase);
+        }
+
+        public void SaveSetpointSnapshot()
+        {
+            PlayerStats stats = FindAnyObjectByType<PlayerStats>();
+            InventoryManager inv = InventoryManager.Instance;
+            ScenarioType scenario = ScenarioManager.Instance != null ? ScenarioManager.Instance.ActiveScenario : ScenarioType.None;
+
+            if (stats != null && inv != null)
+            {
+                setpointSnapshot = new SetpointSnapshot(stats.CreateSnapshot(), inv.CreateSnapshot(), scenario);
+                Debug.LogWarning("[GameManager] Setpoint Snapshot successfully saved! Player can Respawn at Setpoint.");
+            }
+        }
+
+        public void RestoreSetpointSnapshot()
+        {
+            if (setpointSnapshot == null || !setpointSnapshot.isValid)
+            {
+                Debug.LogWarning("[GameManager] No valid setpoint snapshot to restore! Restarting game instead.");
+                RestartGame();
+                return;
+            }
+
+            Debug.LogWarning("[GameManager] Restoring Setpoint Snapshot (Respawn at Setpoint)...");
+
+            // 1. Restore Player Stats & Position
+            PlayerStats stats = FindAnyObjectByType<PlayerStats>();
+            PlayerRoomTracker tracker = FindAnyObjectByType<PlayerRoomTracker>();
+            if (stats != null)
+            {
+                stats.RestoreSnapshot(setpointSnapshot.playerStats);
+                if (tracker != null)
+                {
+                    tracker.UpdateCurrentRoomFromPosition(setpointSnapshot.playerStats.position);
+                }
+            }
+
+            // 2. Restore Inventory
+            if (InventoryManager.Instance != null)
+            {
+                InventoryManager.Instance.RestoreSnapshot(setpointSnapshot.inventory);
+            }
+
+            // 3. Reset Monsters in current haunt
+            MonsterStats[] monsters = FindObjectsByType<MonsterStats>();
+            foreach (var m in monsters)
+            {
+                Destroy(m.gameObject);
+            }
+
+            // 4. Re-spawn Haunt from saved scenario
+            if (HauntSpawnManager.Instance != null && tracker != null)
+            {
+                HauntSpawnManager.Instance.SpawnHaunt(setpointSnapshot.scenario, tracker.CurrentRoom);
+            }
+
+            SetGamePhase(GamePhase.Haunt);
+
+            if (TurnManager.Instance != null)
+            {
+                TurnManager.Instance.StartHauntTurns();
+            }
+
+            PlayerMovement movement = FindAnyObjectByType<PlayerMovement>();
+            if (movement != null)
+            {
+                movement.SetMovementLocked(false);
+            }
+        }
+
+        public void TriggerGameOver(StatType cause, string message = "")
+        {
+            if (currentPhase == GamePhase.GameOver || currentPhase == GamePhase.Victory)
+                return;
+
+            SetGamePhase(GamePhase.GameOver);
+
+            PlayerMovement movement = FindAnyObjectByType<PlayerMovement>();
+            if (movement != null)
+            {
+                movement.SetMovementLocked(true);
+            }
+
+            string fullMessage = string.IsNullOrEmpty(message) ? $"Game Over! You were defeated (Cause: {cause})." : message;
+            Debug.LogWarning($"[GameManager] GAME OVER: {fullMessage}");
+            OnGameOverTriggered?.Invoke(fullMessage);
+        }
+
+        public void TriggerVictory(string message = "")
+        {
+            if (currentPhase == GamePhase.GameOver || currentPhase == GamePhase.Victory)
+                return;
+
+            SetGamePhase(GamePhase.Victory);
+
+            PlayerMovement movement = FindAnyObjectByType<PlayerMovement>();
+            if (movement != null)
+            {
+                movement.SetMovementLocked(true);
+            }
+
+            string fullMessage = string.IsNullOrEmpty(message) ? "VICTORY! You have survived the Haunted Mansion!" : message;
+            Debug.LogWarning($"[GameManager] VICTORY: {fullMessage}");
+            OnVictoryTriggered?.Invoke(fullMessage);
+        }
+
+        public void RestartGame()
+        {
+            Debug.Log("[GameManager] Restarting Game...");
+            Scene activeScene = SceneManager.GetActiveScene();
+            SceneManager.LoadScene(activeScene.buildIndex);
+        }
+    }
+}

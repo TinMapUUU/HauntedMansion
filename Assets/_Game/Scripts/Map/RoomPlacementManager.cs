@@ -1,0 +1,877 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using HauntedMansion.Core;
+using HauntedMansion.Events;
+using HauntedMansion.Items;
+using HauntedMansion.Scenario;
+
+public class RoomPlacementManager : MonoBehaviour
+{
+    // =========================================================
+    // CONFIGURATION & DECK
+    // =========================================================
+
+    [Header("Room Deck & Limits")]
+    [Tooltip("Total rooms in the game including starting foyer (default 10).")]
+    [SerializeField] private int maxTotalRooms = 10;
+    [SerializeField] private RoomDefinition[] roomDeck;
+
+    [Header("Grid & Dimensions")]
+    [Tooltip("Distance from door threshold to room center (exact: 7.0m for 14x14 room).")]
+    [SerializeField] private float doorSnapDistance = 7.0f;
+
+    // Remaining rooms in deck
+    private readonly List<RoomDefinition> remainingRooms = new List<RoomDefinition>();
+
+    // Reserved room per door (cancel preview does NOT reroll)
+    private readonly Dictionary<ExplorationDoor, RoomDefinition> chosenRoomByDoor
+        = new Dictionary<ExplorationDoor, RoomDefinition>();
+
+    // Track total placed rooms (starting foyer counts as 1)
+    private int placedRoomsCount = 1;
+
+    // =========================================================
+    // PLACEMENT STATE
+    // =========================================================
+
+    private RoomPiece previewRoom;
+    private RoomDefinition activeRoomDefinition;
+    private DoorDirection entranceDirection;
+    private ExplorationDoor activeDoor;
+    private bool isPlacing = false;
+    private bool isLockdownTriggered = false;
+
+    public int PlacedRoomsCount => placedRoomsCount;
+    public int MaxTotalRooms => maxTotalRooms;
+    public bool IsPlacing => isPlacing;
+    public bool IsLockdown => isLockdownTriggered;
+    public IReadOnlyList<RoomDefinition> RemainingRooms => remainingRooms;
+
+    public void ForceInitializeDeck() => InitializeWeightedRoomDeck();
+
+    public event Action<RoomDefinition, RoomPiece> OnRoomPlaced;
+    public event Action OnMansionLockdown;
+
+    // =========================================================
+    // INITIALIZATION
+    // =========================================================
+
+    private void Awake()
+    {
+        InitializeWeightedRoomDeck();
+    }
+
+    /// <summary>
+    /// Initializes and weights the room deck.
+    /// Guarantees that Gun/Item and Event rooms appear within the first 6-8 rooms!
+    /// </summary>
+    private void InitializeWeightedRoomDeck()
+    {
+        remainingRooms.Clear();
+        chosenRoomByDoor.Clear();
+        placedRoomsCount = 1; // Starting foyer = room 1
+        isLockdownTriggered = false;
+
+        // Separate cards by category
+        List<RoomDefinition> itemRooms = new List<RoomDefinition>();
+        List<RoomDefinition> eventRooms = new List<RoomDefinition>();
+        List<RoomDefinition> normalRooms = new List<RoomDefinition>();
+
+        RoomPiece fallbackPrefab = null;
+
+        if (roomDeck != null)
+        {
+            foreach (var room in roomDeck)
+            {
+                if (room == null || room.prefab == null)
+                    continue;
+
+                if (fallbackPrefab == null)
+                    fallbackPrefab = room.prefab;
+
+                switch (room.roomType)
+                {
+                    case RoomType.Item:
+                        itemRooms.Add(room);
+                        break;
+                    case RoomType.Event:
+                        eventRooms.Add(room);
+                        break;
+                    default:
+                        normalRooms.Add(room);
+                        break;
+                }
+            }
+        }
+
+        // If deck is missing canonical rooms, complement so we always have:
+        // 3 Item rooms (1 Gun room, 1 Armor room, 1 Medkit room)
+        // 3 Event rooms (1 Wine Cellar for Maniac, 2 Ghost event rooms)
+        // 3 Normal rooms (1 Library, 2 other rooms)
+        EnsureCanonicalDeckPools(itemRooms, eventRooms, normalRooms, fallbackPrefab);
+
+        // Shuffle individual sub-pools
+        ShuffleList(itemRooms);
+        ShuffleList(eventRooms);
+        ShuffleList(normalRooms);
+
+        // Guarantee early appearance: within first 6-8 rooms, player gets gun/item and event rooms!
+        // Target 9 deck rooms = 3 Item, 3 Event, 3 Normal.
+        // First batch (slots 0..4): 1 Item (prioritize Gun room), 2 Events, 2 Normal
+        // Second batch (remaining): remaining Items, Events, Normals.
+        List<RoomDefinition> weightedDeck = new List<RoomDefinition>();
+
+        // 1. Prioritize Gun room in early batch
+        RoomDefinition gunRoom = itemRooms.Find(r => r.isGunRoom);
+        if (gunRoom != null)
+        {
+            weightedDeck.Add(gunRoom);
+            itemRooms.Remove(gunRoom);
+        }
+        else if (itemRooms.Count > 0)
+        {
+            weightedDeck.Add(itemRooms[0]);
+            itemRooms.RemoveAt(0);
+        }
+
+        // 2. Add 2 Event rooms early so Haunt (requires 2 Event rooms) can trigger within 6-8 rooms
+        if (eventRooms.Count > 0)
+        {
+            weightedDeck.Add(eventRooms[0]);
+            eventRooms.RemoveAt(0);
+        }
+        if (eventRooms.Count > 0)
+        {
+            weightedDeck.Add(eventRooms[0]);
+            eventRooms.RemoveAt(0);
+        }
+
+        // 3. Add 2 Normal rooms early
+        if (normalRooms.Count > 0)
+        {
+            weightedDeck.Add(normalRooms[0]);
+            normalRooms.RemoveAt(0);
+        }
+        if (normalRooms.Count > 0)
+        {
+            weightedDeck.Add(normalRooms[0]);
+            normalRooms.RemoveAt(0);
+        }
+
+        // Shuffle the early batch
+        ShuffleList(weightedDeck);
+
+        // Add remaining cards to pool
+        List<RoomDefinition> remainingPool = new List<RoomDefinition>();
+        remainingPool.AddRange(itemRooms);
+        remainingPool.AddRange(eventRooms);
+        remainingPool.AddRange(normalRooms);
+        ShuffleList(remainingPool);
+
+        weightedDeck.AddRange(remainingPool);
+
+        remainingRooms.AddRange(weightedDeck);
+
+        Debug.Log($"[RoomPlacementManager] Weighted Deck initialized with {remainingRooms.Count} rooms. Early batch guarantees gun and haunt event rooms.");
+    }
+
+    private void EnsureCanonicalDeckPools(
+        List<RoomDefinition> itemRooms,
+        List<RoomDefinition> eventRooms,
+        List<RoomDefinition> normalRooms,
+        RoomPiece fallbackPrefab)
+    {
+        // 1. Ensure at least 3 Item rooms (with at least 1 Gun room)
+        bool hasGun = itemRooms.Exists(r => r.isGunRoom);
+        if (!hasGun)
+        {
+            itemRooms.Insert(0, new RoomDefinition
+            {
+                roomName = "Armory",
+                prefab = fallbackPrefab,
+                roomType = RoomType.Item,
+                isGunRoom = true,
+                description = "An ancient rack of firearms. An Old Revolver rests here."
+            });
+        }
+
+        while (itemRooms.Count < 3)
+        {
+            int index = itemRooms.Count + 1;
+            itemRooms.Add(new RoomDefinition
+            {
+                roomName = index == 2 ? "Vault" : "Laboratory",
+                prefab = fallbackPrefab,
+                roomType = RoomType.Item,
+                isGunRoom = false,
+                description = index == 2 ? "Contains a heavy reinforced security vest." : "Contains medical supplies."
+            });
+        }
+
+        // 2. Ensure at least 3 Event rooms (1 Wine Cellar for Maniac, 2 for Ghost)
+        bool hasWineCellar = eventRooms.Exists(r => r.isWineCellar || r.roomName.ToLower().Contains("wine"));
+        if (!hasWineCellar)
+        {
+            eventRooms.Add(new RoomDefinition
+            {
+                roomName = "Wine Cellar",
+                prefab = fallbackPrefab,
+                roomType = RoomType.Event,
+                scenarioAffinity = ScenarioType.Maniac,
+                isWineCellar = true,
+                description = "Dark damp cellar with an ominous massive iron chandelier overhead."
+            });
+        }
+
+        while (eventRooms.Count < 3)
+        {
+            int index = eventRooms.Count + 1;
+            eventRooms.Add(new RoomDefinition
+            {
+                roomName = index == 2 ? "Crypt" : "Ritual Chamber",
+                prefab = fallbackPrefab,
+                roomType = RoomType.Event,
+                scenarioAffinity = ScenarioType.Ghost,
+                isWineCellar = false,
+                description = "Chilling whispers echo from the cold stone walls."
+            });
+        }
+
+        // 3. Ensure at least 3 Normal rooms (1 Library, 2 others)
+        bool hasLibrary = normalRooms.Exists(r => r.isLibrary || r.roomName.ToLower().Contains("library"));
+        if (!hasLibrary)
+        {
+            normalRooms.Add(new RoomDefinition
+            {
+                roomName = "Library",
+                prefab = fallbackPrefab,
+                roomType = RoomType.Normal,
+                isLibrary = true,
+                description = "Dusty tomes of occult lore line the shelves."
+            });
+        }
+
+        while (normalRooms.Count < 3)
+        {
+            int index = normalRooms.Count + 1;
+            normalRooms.Add(new RoomDefinition
+            {
+                roomName = index == 2 ? "Kitchen" : "Master Bedroom",
+                prefab = fallbackPrefab,
+                roomType = RoomType.Normal,
+                description = "A quiet room in the mansion."
+            });
+        }
+    }
+
+    private void ShuffleList<T>(List<T> list)
+    {
+        for (int i = list.Count - 1; i > 0; i--)
+        {
+            int rnd = UnityEngine.Random.Range(0, i + 1);
+            T temp = list[i];
+            list[i] = list[rnd];
+            list[rnd] = temp;
+        }
+    }
+
+    // =========================================================
+    // UPDATE LOOP
+    // =========================================================
+
+    private void Update()
+    {
+        if (!isPlacing || previewRoom == null)
+            return;
+
+        if (Keyboard.current == null)
+            return;
+
+        // R = Rotate 90 degrees clockwise
+        if (Keyboard.current.rKey.wasPressedThisFrame)
+        {
+            previewRoom.Rotate90Clockwise();
+            Debug.Log(IsRotationValid() ? "VALID - Door connects properly" : "INVALID - Rotate again (R)");
+        }
+
+        // Enter = Confirm placement
+        if (Keyboard.current.enterKey.wasPressedThisFrame)
+        {
+            TryPlaceRoom();
+        }
+
+        // Escape = Cancel placement
+        if (Keyboard.current.escapeKey.wasPressedThisFrame)
+        {
+            CancelPlacement();
+        }
+    }
+
+    // =========================================================
+    // BEGIN PLACEMENT
+    // =========================================================
+
+    public void BeginPlacement(ExplorationDoor door)
+    {
+        if (isPlacing)
+            return;
+
+        if (door.IsExplored)
+            return;
+
+        if (placedRoomsCount >= maxTotalRooms)
+        {
+            Debug.LogWarning("[RoomPlacementManager] Mansion capacity reached! Cannot place more rooms.");
+            TriggerMansionLockdown();
+            return;
+        }
+
+        activeDoor = door;
+        entranceDirection = door.Direction;
+
+        Vector2 directionVector = DirectionToVector(entranceDirection);
+
+        // BUG FIX: Door snap distance is exact 7.0m!
+        Vector3 targetRoomCenter = door.transform.position + (Vector3)(directionVector * doorSnapDistance);
+
+        RoomDefinition selectedRoom = GetRoomForDoor(door);
+        if (selectedRoom == null || selectedRoom.prefab == null)
+        {
+            Debug.LogError("[RoomPlacementManager] No valid room available in deck!");
+            activeDoor = null;
+            return;
+        }
+
+        activeRoomDefinition = selectedRoom;
+
+        // Spawn preview
+        previewRoom = Instantiate(selectedRoom.prefab, Vector3.zero, Quaternion.identity);
+        previewRoom.gameObject.name = selectedRoom.roomName + "_Preview";
+
+        // Align visual center to target center
+        Vector3 visualCenter = previewRoom.GetVisualCenter();
+        previewRoom.transform.position += targetRoomCenter - visualCenter;
+
+        // Enable preview transparency & disable colliders
+        previewRoom.SetPreview(true);
+
+        isPlacing = true;
+
+        // Lock player WASD movement while previewing room
+        PlayerMovement playerMovement = FindAnyObjectByType<PlayerMovement>();
+        if (playerMovement != null)
+        {
+            playerMovement.SetMovementLocked(true);
+        }
+
+        Debug.Log($"[RoomPlacementManager] Previewing '{selectedRoom.roomName}' at door facing {entranceDirection}. Snap distance={doorSnapDistance}m.");
+    }
+
+    private RoomDefinition GetRoomForDoor(ExplorationDoor door)
+    {
+        if (chosenRoomByDoor.TryGetValue(door, out RoomDefinition chosen))
+        {
+            return chosen;
+        }
+
+        if (remainingRooms.Count == 0)
+        {
+            Debug.Log("[RoomPlacementManager] Room Deck is completely empty.");
+            return null;
+        }
+
+        RoomDefinition newRoom = remainingRooms[0];
+        remainingRooms.RemoveAt(0);
+
+        chosenRoomByDoor.Add(door, newRoom);
+        return newRoom;
+    }
+
+    // =========================================================
+    // CONFIRM PLACEMENT
+    // =========================================================
+
+    private void TryPlaceRoom()
+    {
+        if (!IsPlacementValid())
+        {
+            Debug.LogWarning("[RoomPlacementManager] Cannot place room: door alignment invalid or overlapping an existing room!");
+            return;
+        }
+
+        // Convert preview to real room
+        previewRoom.SetPreview(false);
+
+        if (activeRoomDefinition != null)
+        {
+            previewRoom.gameObject.name = activeRoomDefinition.roomName;
+
+            RoomZone roomZone = previewRoom.GetComponentInChildren<RoomZone>();
+            if (roomZone != null)
+            {
+                roomZone.roomName = activeRoomDefinition.roomName;
+                roomZone.roomType = activeRoomDefinition.roomType;
+            }
+
+            SetupRoomInteractions(previewRoom, activeRoomDefinition);
+        }
+
+        DoorDirection connectingSide = Opposite(activeDoor.Direction);
+
+        // Setup exploration doors on the newly placed room
+        previewRoom.SetupExplorationDoors(this, connectingSide);
+
+        // Mark the active connecting door as explored
+        activeDoor.MarkExplored();
+        chosenRoomByDoor.Remove(activeDoor);
+
+        // Connect rooms in MansionGraph
+        RoomZone newRoomZone = previewRoom.GetComponentInChildren<RoomZone>();
+        RoomZone previousRoomZone = activeDoor.GetComponentInParent<RoomPiece>()?.GetComponentInChildren<RoomZone>();
+        if (previousRoomZone == null)
+        {
+            // If door was in starting sảnh
+            previousRoomZone = FindAnyObjectByType<PlayerRoomTracker>()?.CurrentRoom;
+        }
+
+        if (MansionGraph.Instance != null && newRoomZone != null)
+        {
+            MansionGraph.Instance.RegisterRoom(newRoomZone);
+            if (previousRoomZone != null)
+            {
+                MansionGraph.Instance.AddConnection(previousRoomZone, newRoomZone);
+            }
+        }
+
+        // Increment placed room counter
+        placedRoomsCount++;
+        Debug.Log($"[RoomPlacementManager] Room placed: '{previewRoom.name}'. Total rooms placed: {placedRoomsCount}/{maxTotalRooms}");
+
+        // SYNC TRANSFORMS BEFORE COLLIDER QUERIES
+        Physics2D.SyncTransforms();
+
+        // RESOLVE DEAD-END DOORS BIDIRECTIONALLY
+        ResolveDeadEndDoorsBidirectional(previewRoom);
+
+        // CHECK MANSION LOCKDOWN (10th room placed)
+        if (placedRoomsCount >= maxTotalRooms)
+        {
+            TriggerMansionLockdown();
+        }
+
+        // Replenish exploration turn speed points so exploration continues smoothly
+        PlayerRoomTracker playerTracker = FindAnyObjectByType<PlayerRoomTracker>();
+        if (playerTracker != null && (GameManager.Instance == null || GameManager.Instance.CurrentPhase == GamePhase.Exploration))
+        {
+            playerTracker.StartNewTurn();
+        }
+
+        // Unlock player movement
+        PlayerMovement playerMovement = FindAnyObjectByType<PlayerMovement>();
+        if (playerMovement != null)
+        {
+            playerMovement.SetMovementLocked(false);
+        }
+
+        OnRoomPlaced?.Invoke(activeRoomDefinition, previewRoom);
+
+        // Cleanup placement state
+        previewRoom = null;
+        activeRoomDefinition = null;
+        activeDoor = null;
+        isPlacing = false;
+    }
+
+    private void SetupRoomInteractions(RoomPiece placedPiece, RoomDefinition def)
+    {
+        if (placedPiece == null || def == null)
+            return;
+
+        RoomZone zone = placedPiece.GetRoomZone();
+        Vector2 center = zone != null ? zone.GetCenterPosition() : (Vector2)placedPiece.transform.position;
+
+        // 1. ITEM ROOM: Spawn ItemPickup if room type is Item
+        if (def.roomType == RoomType.Item)
+        {
+            GameObject pickupObj = new GameObject("ItemPickup_" + def.roomName);
+            pickupObj.transform.SetParent(placedPiece.transform);
+            pickupObj.transform.position = center;
+
+            CircleCollider2D col = pickupObj.AddComponent<CircleCollider2D>();
+            col.radius = 0.8f;
+            col.isTrigger = true;
+
+            SpriteRenderer sr = pickupObj.AddComponent<SpriteRenderer>();
+            sr.sprite = CreateItemIconSprite();
+            sr.sortingOrder = 6;
+
+            ItemPickup pickup = pickupObj.AddComponent<ItemPickup>();
+            ItemData item = new ItemData();
+
+            string lowerName = def.roomName.ToLowerInvariant();
+            if (def.isGunRoom || lowerName.Contains("gun") || lowerName.Contains("armory"))
+            {
+                item.itemId = "revolver_" + Guid.NewGuid().ToString().Substring(0, 5);
+                item.itemName = "Old Revolver";
+                item.itemType = ItemType.Gun;
+                item.ammo = 4;
+                item.bonusDice = 1;
+                item.description = "A reliable six-shooter revolver. Adds +1 bonus dice to combat duels.";
+                sr.color = new Color(1f, 0.85f, 0.2f); // Gold
+            }
+            else if (lowerName.Contains("vault") || lowerName.Contains("armor"))
+            {
+                item.itemId = "armor_" + Guid.NewGuid().ToString().Substring(0, 5);
+                item.itemName = "Reinforced Vest";
+                item.itemType = ItemType.Armor;
+                item.damageReduction = 1;
+                item.description = "Heavy Kevlar-weave vest. Reduces monster duel damage by 1.";
+                sr.color = new Color(0.3f, 0.7f, 1f); // Blue
+            }
+            else
+            {
+                item.itemId = "medical_" + Guid.NewGuid().ToString().Substring(0, 5);
+                item.itemName = "First Aid Kit";
+                item.itemType = ItemType.Medical;
+                item.description = "Emergency medical supplies to treat wounds.";
+                sr.color = new Color(0.3f, 1f, 0.4f); // Green
+            }
+
+            pickup.Configure(item);
+            Debug.Log($"[RoomPlacementManager] Spawned {item.itemName} in {def.roomName} at {center}");
+        }
+
+        // 2. EVENT ROOM: Add EventTrigger
+        if (def.roomType == RoomType.Event)
+        {
+            GameObject triggerHost = zone != null ? zone.gameObject : placedPiece.gameObject;
+            EventTrigger trigger = triggerHost.GetComponent<EventTrigger>();
+            if (trigger == null)
+            {
+                trigger = triggerHost.AddComponent<EventTrigger>();
+            }
+            trigger.Configure(def.scenarioAffinity, zone);
+
+            // Special: Wine Cellar Trap
+            if (def.isWineCellar || def.roomName.ToLowerInvariant().Contains("wine"))
+            {
+                if (triggerHost.GetComponent<WineCellarTrap>() == null)
+                {
+                    triggerHost.AddComponent<WineCellarTrap>();
+                    Debug.Log($"[RoomPlacementManager] WineCellarTrap attached to {def.roomName}");
+                }
+            }
+        }
+
+        // 3. LIBRARY: Add LibraryClue
+        if (def.isLibrary || def.roomName.ToLowerInvariant().Contains("library"))
+        {
+            GameObject libHost = zone != null ? zone.gameObject : placedPiece.gameObject;
+            if (libHost.GetComponent<LibraryClue>() == null)
+            {
+                libHost.AddComponent<LibraryClue>();
+                Debug.Log($"[RoomPlacementManager] LibraryClue attached to {def.roomName}");
+            }
+        }
+    }
+
+    private Sprite CreateItemIconSprite()
+    {
+        Texture2D tex = new Texture2D(16, 16);
+        for (int y = 0; y < 16; y++)
+        {
+            for (int x = 0; x < 16; x++)
+            {
+                int dx = Mathf.Abs(x - 7);
+                int dy = Mathf.Abs(y - 7);
+                tex.SetPixel(x, y, (dx + dy <= 6) ? Color.white : Color.clear);
+            }
+        }
+        tex.filterMode = FilterMode.Point;
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, 16, 16), new Vector2(0.5f, 0.5f), 16f);
+    }
+
+    // =========================================================
+    // DEAD-END DOORS BIDIRECTIONAL RESOLUTION
+    // =========================================================
+
+    /// <summary>
+    /// Checks all doors on the newly placed room and surrounding rooms.
+    /// When a door faces an adjacent room's solid wall (no matching door), converts it to a solid wall ("Mảng tường gạch phẳng lì").
+    /// </summary>
+    public void ResolveDeadEndDoorsBidirectional(RoomPiece placedPiece)
+    {
+        if (placedPiece == null)
+            return;
+
+        Physics2D.SyncTransforms();
+
+        ExplorationDoor[] doorsOnNewPiece = placedPiece.GetExplorationDoors();
+        RoomZone newZone = placedPiece.GetRoomZone();
+
+        // 1. Check newly placed piece's doors
+        foreach (var door in doorsOnNewPiece)
+        {
+            if (door.IsExplored)
+                continue;
+
+            Vector2 dirVec = DirectionToVector(door.Direction);
+            Vector2 probePoint = (Vector2)door.transform.position + dirVec * 1.5f;
+
+            Collider2D[] hits = Physics2D.OverlapPointAll(probePoint);
+            RoomZone adjacentZone = null;
+            foreach (var hit in hits)
+            {
+                RoomZone z = hit.GetComponentInParent<RoomZone>();
+                if (z != null && z != newZone)
+                {
+                    adjacentZone = z;
+                    break;
+                }
+            }
+
+            if (adjacentZone != null)
+            {
+                // Adjacent room exists! Check if it has a matching door within threshold
+                ExplorationDoor matchingDoor = FindMatchingOppositeDoor(door);
+                if (matchingDoor != null)
+                {
+                    // They connect!
+                    door.MarkExplored();
+                    matchingDoor.MarkExplored();
+                    if (MansionGraph.Instance != null && newZone != null)
+                    {
+                        MansionGraph.Instance.AddConnection(newZone, adjacentZone);
+                    }
+                }
+                else
+                {
+                    // Facing solid wall of adjacent room -> DEAD END!
+                    Debug.Log($"[RoomPlacementManager] Dead-end detected: Door '{door.name}' faces solid wall of '{adjacentZone.roomName}'. Sealing into solid wall.");
+                    door.SealAsDeadEnd();
+                }
+            }
+        }
+
+        // 2. Check all other existing doors in the mansion that might now face the newly placed piece's walls
+        ExplorationDoor[] allDoors = FindObjectsByType<ExplorationDoor>();
+        foreach (var door in allDoors)
+        {
+            if (door.IsExplored || door.transform.IsChildOf(placedPiece.transform))
+                continue;
+
+            Vector2 dirVec = DirectionToVector(door.Direction);
+            Vector2 probePoint = (Vector2)door.transform.position + dirVec * 1.5f;
+
+            if (newZone != null && newZone.ContainsPoint(probePoint))
+            {
+                // This existing door faces the new room! Check if the new room has a matching door facing it
+                ExplorationDoor matchingOnNew = FindMatchingOppositeDoor(door);
+                if (matchingOnNew != null)
+                {
+                    door.MarkExplored();
+                    matchingOnNew.MarkExplored();
+                    RoomZone otherZone = door.GetComponentInParent<RoomPiece>()?.GetRoomZone();
+                    if (MansionGraph.Instance != null && otherZone != null && newZone != null)
+                    {
+                        MansionGraph.Instance.AddConnection(otherZone, newZone);
+                    }
+                }
+                else
+                {
+                    // Existing door faces solid perimeter wall of the new room -> DEAD END!
+                    Debug.Log($"[RoomPlacementManager] Dead-end detected: Existing door '{door.name}' faces solid wall of new room '{newZone.roomName}'. Sealing into solid wall.");
+                    door.SealAsDeadEnd();
+                }
+            }
+        }
+    }
+
+    private ExplorationDoor FindMatchingOppositeDoor(ExplorationDoor door)
+    {
+        Vector2 dirVec = DirectionToVector(door.Direction);
+        Vector2 targetDoorPos = (Vector2)door.transform.position + dirVec * 0.8f;
+
+        Collider2D[] nearby = Physics2D.OverlapCircleAll(targetDoorPos, 1.2f);
+        DoorDirection requiredOpposite = Opposite(door.Direction);
+
+        foreach (var hit in nearby)
+        {
+            ExplorationDoor otherDoor = hit.GetComponentInParent<ExplorationDoor>();
+            if (otherDoor != null && otherDoor != door)
+            {
+                if (otherDoor.Direction == requiredOpposite)
+                {
+                    return otherDoor;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    // =========================================================
+    // MANSION LOCKDOWN (10th ROOM)
+    // =========================================================
+
+    /// <summary>
+    /// When the 10th room is placed, automatically seals all remaining open exploration doors into solid walls.
+    /// </summary>
+    public void TriggerMansionLockdown()
+    {
+        if (isLockdownTriggered)
+            return;
+
+        isLockdownTriggered = true;
+        Debug.LogWarning("[RoomPlacementManager] *** MANSION LOCKDOWN TRIGGERED *** All open doors are now sealed into solid brick walls.");
+
+        ExplorationDoor[] allDoors = FindObjectsByType<ExplorationDoor>();
+        int sealedCount = 0;
+        foreach (var door in allDoors)
+        {
+            if (!door.IsExplored)
+            {
+                door.SealAsDeadEnd();
+                sealedCount++;
+            }
+        }
+
+        Debug.Log($"[RoomPlacementManager] Mansion Lockdown: Sealed {sealedCount} open exploration doors.");
+        OnMansionLockdown?.Invoke();
+    }
+
+    // =========================================================
+    // CANCEL PLACEMENT
+    // =========================================================
+
+    public void CancelPlacement()
+    {
+        if (!isPlacing)
+            return;
+
+        if (previewRoom != null)
+        {
+            Destroy(previewRoom.gameObject);
+        }
+
+        activeDoor = null;
+        previewRoom = null;
+        activeRoomDefinition = null;
+        isPlacing = false;
+
+        PlayerMovement playerMovement = FindAnyObjectByType<PlayerMovement>();
+        if (playerMovement != null)
+        {
+            playerMovement.SetMovementLocked(false);
+        }
+
+        Debug.Log("[RoomPlacementManager] Room preview cancelled. Reserved room remains assigned to this door.");
+    }
+
+    // =========================================================
+    // EXISTING ROOM CONNECTION
+    // =========================================================
+
+    public bool TryConnectToExistingRoom(ExplorationDoor door, PlayerRoomTracker player)
+    {
+        Physics2D.SyncTransforms();
+        Vector2 direction = DirectionToVector(door.Direction);
+        Vector2 probePoint = (Vector2)door.transform.position + direction * 1.5f;
+
+        Collider2D[] hits = Physics2D.OverlapPointAll(probePoint);
+        foreach (Collider2D hit in hits)
+        {
+            RoomZone room = hit.GetComponentInParent<RoomZone>();
+            if (room == null || room == player.CurrentRoom)
+                continue;
+
+            // Check if there is an opposite door facing back
+            ExplorationDoor matchingDoor = FindMatchingOppositeDoor(door);
+            if (matchingDoor != null)
+            {
+                door.MarkExplored();
+                matchingDoor.MarkExplored();
+
+                if (MansionGraph.Instance != null && player.CurrentRoom != null)
+                {
+                    MansionGraph.Instance.AddConnection(player.CurrentRoom, room);
+                }
+
+                Debug.Log($"[RoomPlacementManager] Door connected to existing room: {room.roomName}");
+                return true;
+            }
+            else
+            {
+                // Faces solid wall -> dead end
+                door.SealAsDeadEnd();
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // =========================================================
+    // VALIDATION & HELPERS
+    // =========================================================
+
+    private bool IsPlacementValid()
+    {
+        if (previewRoom == null)
+            return false;
+
+        if (!IsRotationValid())
+            return false;
+
+        if (previewRoom.IsOverlappingPlacedRoom())
+            return false;
+
+        return true;
+    }
+
+    private bool IsRotationValid()
+    {
+        if (previewRoom == null)
+            return false;
+
+        DoorDirection requiredDoor = Opposite(entranceDirection);
+        return previewRoom.HasDoorFacing(requiredDoor);
+    }
+
+    public DoorDirection Opposite(DoorDirection direction)
+    {
+        switch (direction)
+        {
+            case DoorDirection.North:
+                return DoorDirection.South;
+            case DoorDirection.East:
+                return DoorDirection.West;
+            case DoorDirection.South:
+                return DoorDirection.North;
+            case DoorDirection.West:
+                return DoorDirection.East;
+            default:
+                return DoorDirection.North;
+        }
+    }
+
+    public Vector2 DirectionToVector(DoorDirection direction)
+    {
+        switch (direction)
+        {
+            case DoorDirection.North:
+                return Vector2.up;
+            case DoorDirection.East:
+                return Vector2.right;
+            case DoorDirection.South:
+                return Vector2.down;
+            case DoorDirection.West:
+                return Vector2.left;
+            default:
+                return Vector2.zero;
+        }
+    }
+}
