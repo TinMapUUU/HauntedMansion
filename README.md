@@ -273,6 +273,9 @@ Mở file `test_run.log` để kiểm tra kết quả `ALL TESTS PASSED! Total: 
 
 ## 7. KẾ HOẠCH PHÂN CÔNG 4 THÀNH VIÊN (A, B, C, D) — ROADMAP 4 TUẦN
 
+> 📌 **Tài liệu chi tiết theo từng người:** Xem bản phân việc chi tiết từng file và checklist tại: [KE_HOACH_PHAN_CONG_THEO_THANH_VIEN.md](KE_HOACH_PHAN_CONG_THEO_THANH_VIEN.md)  
+> 📌 **Tài liệu theo ngày (Day-by-Day):** Xem lịch trình 20 ngày chi tiết tại: [KE_HOACH_CHI_TIET_4_TUAN.md](KE_HOACH_CHI_TIET_4_TUAN.md)
+
 Dưới vai trò Technical Producer, đây là bản phân công nhiệm vụ (Sprint Plan) rõ ràng, độc lập, không dẫm chân lên code của nhau cho team 4 người:
 
 ```
