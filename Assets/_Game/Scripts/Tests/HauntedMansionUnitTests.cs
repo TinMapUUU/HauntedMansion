@@ -52,6 +52,9 @@ namespace HauntedMansion.Tests
             Test_MansionGraph_BFS_FurthestRoom_And_DeadEndPush();
             Test_StartingSanh_SafeFoyerFlag();
             Test_RoomPlacementManager_WeightedDeck();
+#if UNITY_EDITOR
+            Test_DeadEndDoors_DeliveredWallSprite();
+#endif
 
             Debug.Log("==========================================================");
             if (failedTests == 0)
@@ -500,6 +503,120 @@ namespace HauntedMansion.Tests
             DestroyImmediate(entranceObj);
             DestroyImmediate(normalObj);
         }
+
+#if UNITY_EDITOR
+        private void Test_DeadEndDoors_DeliveredWallSprite()
+        {
+            Sprite wallSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>(
+                "Assets/_Game/Art/Tiles/Wall_DeadEnd_Flat.png");
+            Assert(wallSprite != null, "DeadEndWall_DeliveredSprite_Imports");
+            if (wallSprite == null)
+                return;
+
+            GameObject managerObject = new GameObject("Test_DeadEndWallManager");
+            RoomPlacementManager manager = managerObject.AddComponent<RoomPlacementManager>();
+            UnityEditor.SerializedObject managerSettings = new UnityEditor.SerializedObject(manager);
+            managerSettings.FindProperty("deadEndWallSprite").objectReferenceValue = wallSprite;
+            managerSettings.ApplyModifiedPropertiesWithoutUndo();
+
+            try
+            {
+                foreach (DoorDirection direction in Enum.GetValues(typeof(DoorDirection)))
+                {
+                    for (int variant = 0; variant < 2; variant++)
+                    {
+                        string caseName = $"DeadEndWall_{direction}_{(variant == 0 ? "RuntimeHandler" : "ExistingHandler")}";
+                        GameObject doorObject = new GameObject(caseName);
+                        try
+                        {
+                            doorObject.transform.position = new Vector3(200f, 200f, 0f);
+                            doorObject.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
+                            doorObject.transform.localScale = new Vector3(1.5f, 0.75f, 1f);
+                            BoxCollider2D trigger = doorObject.AddComponent<BoxCollider2D>();
+                            trigger.isTrigger = true;
+                            ExplorationDoor door = doorObject.AddComponent<ExplorationDoor>();
+                            door.Configure(direction, manager);
+
+                            if (variant == 1)
+                            {
+                                doorObject.AddComponent<DeadEndDoorHandler>();
+                                GameObject existingVisual = new GameObject("BrickWallVisual");
+                                existingVisual.transform.SetParent(doorObject.transform, false);
+                                existingVisual.AddComponent<SpriteRenderer>();
+                                existingVisual.SetActive(false);
+                            }
+
+                            BoxCollider2D blocker = doorObject.transform.Find("Blocker").GetComponent<BoxCollider2D>();
+                            blocker.offset = new Vector2(0.1f, -0.05f);
+                            door.SealAsDeadEnd();
+                            Physics2D.SyncTransforms();
+
+                            DeadEndDoorHandler handler = doorObject.GetComponent<DeadEndDoorHandler>();
+                            SpriteRenderer wall = blocker.GetComponentInChildren<SpriteRenderer>();
+                            Assert(handler != null && handler.IsSealed, caseName + "_Sealed");
+                            Assert(!door.enabled && !trigger.enabled, caseName + "_ExplorationDisabled");
+                            Assert(blocker.enabled && !blocker.isTrigger, caseName + "_SolidBlocker");
+                            Assert(wall != null && wall.sprite == wallSprite && wall.color == Color.white,
+                                caseName + "_DeliveredSprite");
+                            Assert(wall != null
+                                && Vector2.Distance(wall.bounds.center, blocker.bounds.center) < 0.001f
+                                && Vector2.Distance(wall.bounds.size, blocker.bounds.size) < 0.001f,
+                                caseName + "_VisualFitsBlocker");
+
+                            door.SealAsDeadEnd();
+                            Assert(doorObject.GetComponentsInChildren<SpriteRenderer>(true).Length == 1
+                                && blocker.enabled, caseName + "_RepeatedSealIsStable");
+                        }
+                        finally
+                        {
+                            DestroyImmediate(doorObject);
+                        }
+                    }
+                }
+
+                GameObject oldRoom = new GameObject("Test_DeadEnd_OldRoom");
+                GameObject newRoom = new GameObject("Test_DeadEnd_NewRoom");
+                try
+                {
+                    oldRoom.transform.position = new Vector3(100f, 100f, 0f);
+                    newRoom.transform.position = new Vector3(103f, 100f, 0f);
+                    oldRoom.AddComponent<RoomPiece>();
+                    RoomPiece newPiece = newRoom.AddComponent<RoomPiece>();
+                    oldRoom.AddComponent<RoomZone>();
+                    newRoom.AddComponent<RoomZone>();
+                    oldRoom.GetComponent<BoxCollider2D>().size = new Vector2(3f, 3f);
+                    newRoom.GetComponent<BoxCollider2D>().size = new Vector2(3f, 3f);
+
+                    GameObject oldDoorObject = new GameObject("OldDoorFacingNewWall");
+                    oldDoorObject.transform.SetParent(oldRoom.transform, false);
+                    oldDoorObject.transform.localPosition = new Vector3(1.5f, -0.75f, 0f);
+                    ExplorationDoor oldDoor = oldDoorObject.AddComponent<ExplorationDoor>();
+                    oldDoor.Configure(DoorDirection.East, manager);
+
+                    GameObject newDoorObject = new GameObject("NewDoorFacingOldWall");
+                    newDoorObject.transform.SetParent(newRoom.transform, false);
+                    newDoorObject.transform.localPosition = new Vector3(-1.5f, 0.75f, 0f);
+                    ExplorationDoor newDoor = newDoorObject.AddComponent<ExplorationDoor>();
+                    newDoor.Configure(DoorDirection.West, manager);
+
+                    manager.ResolveDeadEndDoorsBidirectional(newPiece);
+                    Assert(oldDoor.GetComponent<DeadEndDoorHandler>()?.IsSealed == true,
+                        "DeadEndWall_OldDoorFacingNewWall_Sealed");
+                    Assert(newDoor.GetComponent<DeadEndDoorHandler>()?.IsSealed == true,
+                        "DeadEndWall_NewDoorFacingOldWall_Sealed");
+                }
+                finally
+                {
+                    DestroyImmediate(oldRoom);
+                    DestroyImmediate(newRoom);
+                }
+            }
+            finally
+            {
+                DestroyImmediate(managerObject);
+            }
+        }
+#endif
 
         // 16. RoomPlacementManager 9-Room Deck & Early Batch Guarantees
         private void Test_RoomPlacementManager_WeightedDeck()

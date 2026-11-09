@@ -7,27 +7,13 @@ public class DeadEndDoorHandler : MonoBehaviour
     [SerializeField] private Color wallColor = new Color(0.35f, 0.28f, 0.25f, 1f); // Dark brick tint
 
     private bool isSealed = false;
-    private BoxCollider2D solidCollider;
-    private SpriteRenderer wallRenderer;
-
     public bool IsSealed => isSealed;
-
-    private void Awake()
-    {
-        EnsureComponents();
-    }
-
-    private void EnsureComponents()
-    {
-        solidCollider = GetComponent<BoxCollider2D>();
-        wallRenderer = GetComponent<SpriteRenderer>();
-    }
 
     /// <summary>
     /// Converts this door into a solid brick wall ("Mảng tường gạch phẳng lì").
     /// Disables exploration triggers, activates solid collider blocker, and updates visual.
     /// </summary>
-    public void ConvertToSolidWall()
+    public void ConvertToSolidWall(Sprite defaultWallSprite = null)
     {
         if (isSealed)
             return;
@@ -52,56 +38,49 @@ public class DeadEndDoorHandler : MonoBehaviour
 
         // 2. Enable or create solid blocker collider
         Transform blockerTransform = transform.Find("Blocker");
-        if (blockerTransform != null)
+        GameObject blockerObject = blockerTransform != null ? blockerTransform.gameObject : gameObject;
+        BoxCollider2D solidCollider = blockerObject.GetComponent<BoxCollider2D>();
+        if (solidCollider == null)
         {
-            BoxCollider2D blockerCol = blockerTransform.GetComponent<BoxCollider2D>();
-            if (blockerCol != null)
-            {
-                blockerCol.isTrigger = false;
-                blockerCol.enabled = true;
-            }
-        }
-        else
-        {
-            if (solidCollider == null)
-            {
-                solidCollider = gameObject.AddComponent<BoxCollider2D>();
-            }
-            solidCollider.isTrigger = false;
-            solidCollider.enabled = true;
+            solidCollider = blockerObject.AddComponent<BoxCollider2D>();
             solidCollider.size = new Vector2(1.2f, 1.2f);
         }
+        solidCollider.isTrigger = false;
+        solidCollider.enabled = true;
 
         // 3. Update Visuals to solid brick wall
-        GameObject visualObj = transform.Find("BrickWallVisual")?.gameObject;
-        if (visualObj == null)
+        Transform visual = transform.Find("BrickWallVisual") ?? solidCollider.transform.Find("BrickWallVisual");
+        if (visual == null)
         {
-            visualObj = new GameObject("BrickWallVisual");
-            visualObj.transform.SetParent(transform);
-            visualObj.transform.localPosition = Vector3.zero;
-            visualObj.transform.localRotation = Quaternion.identity;
-            visualObj.transform.localScale = Vector3.one;
-
-            SpriteRenderer sr = visualObj.AddComponent<SpriteRenderer>();
-            sr.sortingOrder = 5;
-
-            if (brickWallSprite != null)
-            {
-                sr.sprite = brickWallSprite;
-            }
-            else
-            {
-                // Fallback to square sprite with brick color
-                Sprite square = Resources.Load<Sprite>("Square") ?? FindDefaultSquare();
-                sr.sprite = square;
-                sr.color = wallColor;
-                sr.size = new Vector2(1.2f, 0.4f);
-            }
+            visual = new GameObject("BrickWallVisual").transform;
         }
-        else
-        {
-            visualObj.SetActive(true);
-        }
+        visual.SetParent(solidCollider.transform, false);
+        visual.localRotation = Quaternion.identity;
+        visual.gameObject.SetActive(true);
+
+        SpriteRenderer renderer = visual.GetComponent<SpriteRenderer>();
+        if (renderer == null)
+            renderer = visual.gameObject.AddComponent<SpriteRenderer>();
+
+        if (brickWallSprite == null)
+            brickWallSprite = defaultWallSprite;
+
+        renderer.sprite = brickWallSprite != null
+            ? brickWallSprite
+            : Resources.Load<Sprite>("Square") ?? FindDefaultSquare();
+        renderer.color = brickWallSprite != null ? Color.white : wallColor;
+        renderer.drawMode = SpriteDrawMode.Simple;
+        renderer.sortingOrder = 5;
+        renderer.enabled = true;
+
+        // Match the physical blocker, including parent rotation, scale and collider offset.
+        Vector2 spriteSize = renderer.sprite.bounds.size;
+        visual.localScale = new Vector3(solidCollider.size.x / spriteSize.x, solidCollider.size.y / spriteSize.y, 1f);
+        visual.localPosition = (Vector3)solidCollider.offset - Vector3.Scale(renderer.sprite.bounds.center, visual.localScale);
+
+        SpriteRenderer doorRenderer = GetComponent<SpriteRenderer>();
+        if (doorRenderer != null)
+            doorRenderer.enabled = false;
 
         gameObject.name = gameObject.name + "_DeadEndSealed";
         Debug.Log($"[DeadEndDoorHandler] Door '{gameObject.name}' successfully converted into solid wall ('Mảng tường gạch phẳng lì').");

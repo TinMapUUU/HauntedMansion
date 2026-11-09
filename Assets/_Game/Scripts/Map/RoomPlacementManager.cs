@@ -22,6 +22,9 @@ public class RoomPlacementManager : MonoBehaviour
     [Tooltip("Distance from door threshold to room center (exact: 7.0m for 14x14 room).")]
     [SerializeField] private float doorSnapDistance = 7.0f;
 
+    [Header("Dead End Walls")]
+    [SerializeField] private Sprite deadEndWallSprite;
+
     // Remaining rooms in deck
     private readonly List<RoomDefinition> remainingRooms = new List<RoomDefinition>();
 
@@ -47,6 +50,7 @@ public class RoomPlacementManager : MonoBehaviour
     public int MaxTotalRooms => maxTotalRooms;
     public bool IsPlacing => isPlacing;
     public bool IsLockdown => isLockdownTriggered;
+    public Sprite DeadEndWallSprite => deadEndWallSprite;
     public IReadOnlyList<RoomDefinition> RemainingRooms => remainingRooms;
 
     public void ForceInitializeDeck() => InitializeWeightedRoomDeck();

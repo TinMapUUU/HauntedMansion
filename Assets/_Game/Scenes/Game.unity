@@ -1922,6 +1922,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 79cf240816fc2a74fbfd36dd649146f1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RoomPlacementManager
+  deadEndWallSprite: {fileID: 21300000, guid: 74abdb6c2f00ca34ba4b9115a28aaa6f, type: 3}
   roomDeck:
   - roomName: Armory
     prefab: {fileID: -5148493550069195715, guid: 84c3c5c71e9f1564dba9d89cafb45aa0, type: 3}

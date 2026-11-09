@@ -138,6 +138,9 @@ public class ExplorationDoor : MonoBehaviour
         {
             deadEnd = gameObject.AddComponent<DeadEndDoorHandler>();
         }
-        deadEnd.ConvertToSolidWall();
+        if (placementManager == null)
+            placementManager = FindAnyObjectByType<RoomPlacementManager>();
+
+        deadEnd.ConvertToSolidWall(placementManager != null ? placementManager.DeadEndWallSprite : null);
     }
 }
