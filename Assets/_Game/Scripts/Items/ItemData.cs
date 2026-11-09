@@ -1,3 +1,4 @@
+
 using UnityEngine;
 
 namespace HauntedMansion.Items
@@ -8,7 +9,8 @@ namespace HauntedMansion.Items
         Armor,
         Clue,
         Medical,
-        Generic
+        Generic,
+        Shoes
     }
 
     [System.Serializable]
@@ -17,6 +19,7 @@ namespace HauntedMansion.Items
         public string itemId = "item_id";
         public string itemName = "Item Name";
         public ItemType itemType = ItemType.Generic;
+
         [TextArea(2, 3)]
         public string description = "";
 
@@ -26,6 +29,9 @@ namespace HauntedMansion.Items
 
         [Header("Armor Stats")]
         public int damageReduction = 1;
+
+        [Header("Shoes Stats")]
+        public int speedBonus = 1;
 
         public ItemData Clone()
         {
@@ -37,7 +43,8 @@ namespace HauntedMansion.Items
                 description = this.description,
                 ammo = this.ammo,
                 bonusDice = this.bonusDice,
-                damageReduction = this.damageReduction
+                damageReduction = this.damageReduction,
+                speedBonus = this.speedBonus
             };
         }
     }

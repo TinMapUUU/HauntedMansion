@@ -50,7 +50,15 @@ namespace HauntedMansion.Items
                 return gun != null ? gun.bonusDice : 0;
             }
         }
-
+        public int SpeedBonus
+        {
+            get
+            {
+                ItemData shoes = items.Find(i => i.itemType == ItemType.Shoes);
+                return shoes != null ? shoes.speedBonus : 0;
+            }
+        }
+        
         public event Action OnInventoryChanged;
         public event Action<int> OnAmmoChanged;
 
@@ -107,7 +115,10 @@ namespace HauntedMansion.Items
                 gunAmmo += item.ammo;
                 OnAmmoChanged?.Invoke(gunAmmo);
             }
-
+            Debug.Log($"Gun Bonus Dice: {GunBonusDice}");
+            Debug.Log($"Armor Reduction: {ArmorReduction}");
+            Debug.Log($"Has Armor: {HasArmor}");
+            Debug.Log($"Speed Bonus: {SpeedBonus}");
             Debug.Log($"[InventoryManager] Collected item: {item.itemName}. Total items: {items.Count}");
             NotifyChanged();
         }
@@ -170,5 +181,7 @@ namespace HauntedMansion.Items
             OnAmmoChanged?.Invoke(gunAmmo);
             Debug.Log($"[InventoryManager] Restored inventory snapshot. Total items: {items.Count}, Ammo: {gunAmmo}");
         }
+       
     }
+
 }
