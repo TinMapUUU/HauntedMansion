@@ -644,6 +644,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RoomZone
   roomName: Test Room
+  roomType: 1
+  isSafeFoyerZone: 0
 --- !u!1 &1617292945048108599
 GameObject:
   m_ObjectHideFlags: 0
@@ -1067,7 +1069,7 @@ GameObject:
   - component: {fileID: 8945333077374409363}
   - component: {fileID: -5148493550069195715}
   m_Layer: 0
-  m_Name: Room_T
+  m_Name: Room_T 4
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

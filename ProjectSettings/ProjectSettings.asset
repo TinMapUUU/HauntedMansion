@@ -665,7 +665,13 @@ PlayerSettings:
   XboxOneXTitleMemory: 8
   XboxOneOverrideIdentityName: 
   XboxOneOverrideIdentityPublisher: 
-  cloudServicesEnabled: {}
+  cloudServicesEnabled:
+    Build: 0
+    Game Performance: 0
+    Legacy Analytics: 0
+    Purchasing: 0
+    UDP: 0
+    Unity Ads: 0
   luminIcon:
     m_Name: 
     m_ModelFolderPath: 
@@ -688,11 +694,11 @@ PlayerSettings:
   activeInputHandler: 1
   windowsGamepadBackendHint: 0
   enableDirectStorage: 0
-  cloudProjectId: 2f91e751-b68d-4b6a-8c11-0a9333f132c8
+  cloudProjectId: b7e8125a-b54e-4da0-953f-dd159c8516a5
   framebufferDepthMemorylessMode: 0
   qualitySettingsNames: []
   projectName: HauntedMansion
-  organizationId: johnalexandra2204
+  organizationId: unity_0a56e5d8320b9e4e7003
   cloudEnabled: 0
   legacyClampBlendShapeWeights: 0
   hmiLoadingImage: {fileID: 0}
