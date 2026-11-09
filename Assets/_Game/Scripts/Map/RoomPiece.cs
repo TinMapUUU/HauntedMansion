@@ -61,6 +61,9 @@ public class RoomPiece : MonoBehaviour
 
     public Vector3 GetVisualCenter()
     {
+        if (placementBounds != null)
+            return placementBounds.transform.TransformPoint(placementBounds.offset);
+
         if (renderers == null || renderers.Length == 0)
             renderers = GetComponentsInChildren<Renderer>(true);
 
@@ -99,7 +102,7 @@ public class RoomPiece : MonoBehaviour
         rotationSteps = (rotationSteps + 1) % 4;
     }
 
-    public bool HasDoorFacing(DoorDirection worldDirection)
+    public DoorMarker GetDoorFacing(DoorDirection worldDirection)
     {
         if (doors == null || doors.Length == 0)
             doors = GetComponentsInChildren<DoorMarker>(true);
@@ -111,10 +114,10 @@ public class RoomPiece : MonoBehaviour
 
             DoorDirection rotatedDirection = RotateDirection(door.Direction, rotationSteps);
             if (rotatedDirection == worldDirection)
-                return true;
+                return door;
         }
 
-        return false;
+        return null;
     }
 
     public DoorDirection RotateDirection(DoorDirection direction, int steps)
@@ -140,10 +143,10 @@ public class RoomPiece : MonoBehaviour
             if (trigger == null)
             {
                 trigger = door.gameObject.AddComponent<BoxCollider2D>();
+                trigger.size = new Vector2(0.8f, 0.8f);
             }
 
             trigger.isTrigger = true;
-            trigger.size = new Vector2(0.8f, 0.8f);
 
             ExplorationDoor explorationDoor = door.GetComponent<ExplorationDoor>();
             if (explorationDoor == null)

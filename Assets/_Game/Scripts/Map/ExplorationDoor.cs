@@ -59,9 +59,9 @@ public class ExplorationDoor : MonoBehaviour
 
         blocker.isTrigger = false;
 
-        DoorDirection localDirection = direction;
-        // NOTE: direction is the rotated world direction configured for this door.
-        // Do NOT overwrite it with marker.Direction (which is unrotated prefab local direction)!
+        DoorDirection localDirection = TryGetComponent(out DoorMarker marker) ? marker.Direction : direction;
+        BoxCollider2D trigger = GetComponent<BoxCollider2D>();
+        Vector2 openingSize = trigger != null && trigger.isTrigger ? trigger.size : new Vector2(0.8f, 0.8f);
 
         blockerTransform.localPosition = Vector3.zero;
         blockerTransform.localRotation = Quaternion.identity;
@@ -70,12 +70,12 @@ public class ExplorationDoor : MonoBehaviour
         {
             case DoorDirection.North:
             case DoorDirection.South:
-                blocker.size = new Vector2(0.8f, 0.2f);
+                blocker.size = new Vector2(openingSize.x, 0.2f);
                 break;
 
             case DoorDirection.East:
             case DoorDirection.West:
-                blocker.size = new Vector2(0.2f, 0.8f);
+                blocker.size = new Vector2(0.2f, openingSize.y);
                 break;
         }
 

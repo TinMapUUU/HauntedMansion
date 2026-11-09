@@ -297,6 +297,7 @@ public class RoomPlacementManager : MonoBehaviour
         if (Keyboard.current.rKey.wasPressedThisFrame)
         {
             previewRoom.Rotate90Clockwise();
+            SnapPreviewToDoor();
             Debug.Log(IsRotationValid() ? "VALID - Door connects properly" : "INVALID - Rotate again (R)");
         }
 
@@ -335,11 +336,6 @@ public class RoomPlacementManager : MonoBehaviour
         activeDoor = door;
         entranceDirection = door.Direction;
 
-        Vector2 directionVector = DirectionToVector(entranceDirection);
-
-        // BUG FIX: Door snap distance is exact 7.0m!
-        Vector3 targetRoomCenter = door.transform.position + (Vector3)(directionVector * doorSnapDistance);
-
         RoomDefinition selectedRoom = GetRoomForDoor(door);
         if (selectedRoom == null || selectedRoom.prefab == null)
         {
@@ -354,9 +350,7 @@ public class RoomPlacementManager : MonoBehaviour
         previewRoom = Instantiate(selectedRoom.prefab, Vector3.zero, Quaternion.identity);
         previewRoom.gameObject.name = selectedRoom.roomName + "_Preview";
 
-        // Align visual center to target center
-        Vector3 visualCenter = previewRoom.GetVisualCenter();
-        previewRoom.transform.position += targetRoomCenter - visualCenter;
+        SnapPreviewToDoor();
 
         // Enable preview transparency & disable colliders
         previewRoom.SetPreview(true);
@@ -371,6 +365,19 @@ public class RoomPlacementManager : MonoBehaviour
         }
 
         Debug.Log($"[RoomPlacementManager] Previewing '{selectedRoom.roomName}' at door facing {entranceDirection}. Snap distance={doorSnapDistance}m.");
+    }
+
+    private void SnapPreviewToDoor()
+    {
+        DoorMarker matchingDoor = previewRoom.GetDoorFacing(Opposite(entranceDirection));
+        if (matchingDoor != null)
+        {
+            previewRoom.transform.position += activeDoor.transform.position - matchingDoor.transform.position;
+            return;
+        }
+
+        Vector3 targetCenter = activeDoor.transform.position + (Vector3)(DirectionToVector(entranceDirection) * doorSnapDistance);
+        previewRoom.transform.position += targetCenter - previewRoom.GetVisualCenter();
     }
 
     private RoomDefinition GetRoomForDoor(ExplorationDoor door)
@@ -573,7 +580,7 @@ public class RoomPlacementManager : MonoBehaviour
         if (def.isLibrary || def.roomName.ToLowerInvariant().Contains("library"))
         {
             GameObject libHost = zone != null ? zone.gameObject : placedPiece.gameObject;
-            if (libHost.GetComponent<LibraryClue>() == null)
+            if (placedPiece.GetComponentInChildren<LibraryClue>() == null)
             {
                 libHost.AddComponent<LibraryClue>();
                 Debug.Log($"[RoomPlacementManager] LibraryClue attached to {def.roomName}");
@@ -842,7 +849,7 @@ public class RoomPlacementManager : MonoBehaviour
             return false;
 
         DoorDirection requiredDoor = Opposite(entranceDirection);
-        return previewRoom.HasDoorFacing(requiredDoor);
+        return previewRoom.GetDoorFacing(requiredDoor) != null;
     }
 
     public DoorDirection Opposite(DoorDirection direction)
