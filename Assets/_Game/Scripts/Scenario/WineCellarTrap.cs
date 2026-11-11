@@ -728,6 +728,7 @@ namespace HauntedMansion.Scenario
                     chandelierTransform = visualObj.transform;
                     chandelierRenderer = visualObj.AddComponent<SpriteRenderer>();
                     chandelierRenderer.sprite = chandelierSprite;
+                    chandelierRenderer.sortingLayerName = "Foreground";
                     chandelierRenderer.sortingOrder = 15;
                 }
             }
@@ -950,6 +951,9 @@ namespace HauntedMansion.Scenario
             SpriteRenderer glowSr = glowObj.AddComponent<SpriteRenderer>();
             glowSr.sprite = runtimeCandleGlowSprite;
             glowSr.color = candleGlowBaseColor;
+            glowSr.sortingLayerName = chandelierRenderer != null && !string.IsNullOrEmpty(chandelierRenderer.sortingLayerName)
+                ? chandelierRenderer.sortingLayerName
+                : "Foreground";
             glowSr.sortingOrder = chandelierRenderer != null ? chandelierRenderer.sortingOrder - 1 : 14;
             return glowSr;
         }
@@ -1013,6 +1017,9 @@ namespace HauntedMansion.Scenario
             ParticleSystemRenderer psRenderer = dustObj.GetComponent<ParticleSystemRenderer>();
             if (psRenderer != null)
             {
+                psRenderer.sortingLayerName = chandelierRenderer != null && !string.IsNullOrEmpty(chandelierRenderer.sortingLayerName)
+                    ? chandelierRenderer.sortingLayerName
+                    : "Foreground";
                 psRenderer.sortingOrder = 16;
                 EnsureDustParticleMaterial(ps);
             }

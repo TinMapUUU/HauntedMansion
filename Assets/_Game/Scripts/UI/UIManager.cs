@@ -291,6 +291,13 @@ namespace HauntedMansion.UI
 
         private void HandleGamePhaseChanged(GamePhase phase)
         {
+            if (phase == GamePhase.Exploration || phase == GamePhase.Haunt)
+            {
+                showDuelResult = false;
+                duelResultTimer = 0f;
+                if (diceDuelModalView != null) diceDuelModalView.Hide();
+            }
+
             if (phase != GamePhase.GameOver)
             {
                 if (gameOverPanel != null) gameOverPanel.SetActive(false);

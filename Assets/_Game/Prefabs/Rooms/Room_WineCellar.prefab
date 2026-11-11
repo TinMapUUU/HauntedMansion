@@ -820,7 +820,6 @@ GameObject:
   m_Component:
   - component: {fileID: 2053758321519425053}
   - component: {fileID: 2671130014352462199}
-  - component: {fileID: 639695010805684528}
   m_Layer: 0
   m_Name: ChandelierTrap_Trigger
   m_TagString: Untagged
@@ -889,20 +888,6 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 2, y: 2}
   m_EdgeRadius: 0
---- !u!182 &639695010805684528
-WindZone:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1475336708580461368}
-  m_Enabled: 1
-  m_Mode: 0
-  m_Radius: 20
-  m_WindMain: 1
-  m_WindTurbulence: 1
-  m_WindPulseMagnitude: 0.5
-  m_WindPulseFrequency: 0.01
 --- !u!1 &5133663112709748092
 GameObject:
   m_ObjectHideFlags: 0

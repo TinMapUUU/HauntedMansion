@@ -3088,7 +3088,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 70a02601aef36c84a8e5d17f09176fad, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HauntedMansion.Scenario.LibraryClue
-  libraryRoom: {fileID: 0}
+  libraryRoom: {fileID: 2738003013262735657}
   requiredSanityRoll: 2
 --- !u!1 &9102568268797904549
 GameObject:

@@ -70,6 +70,7 @@ public class DeadEndDoorHandler : MonoBehaviour
             : Resources.Load<Sprite>("Square") ?? FindDefaultSquare();
         renderer.color = brickWallSprite != null ? Color.white : wallColor;
         renderer.drawMode = SpriteDrawMode.Simple;
+        renderer.sortingLayerName = "Walls";
         renderer.sortingOrder = 5;
         renderer.enabled = true;
 

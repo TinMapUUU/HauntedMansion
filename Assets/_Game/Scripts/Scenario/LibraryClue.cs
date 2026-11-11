@@ -19,9 +19,16 @@ namespace HauntedMansion.Scenario
 
         private void Awake()
         {
+            ResolveLibraryRoom();
+        }
+
+        private void ResolveLibraryRoom()
+        {
             if (libraryRoom == null)
             {
-                libraryRoom = GetComponentInParent<RoomZone>() ?? GetComponent<RoomZone>();
+                libraryRoom = GetComponentInParent<RoomZone>()
+                    ?? GetComponent<RoomZone>()
+                    ?? GetComponentInParent<RoomPiece>()?.GetRoomZone();
             }
         }
 
@@ -41,10 +48,7 @@ namespace HauntedMansion.Scenario
             if (clueClaimed)
                 return false;
 
-            if (libraryRoom == null)
-            {
-                libraryRoom = GetComponentInParent<RoomZone>() ?? GetComponent<RoomZone>();
-            }
+            ResolveLibraryRoom();
 
             if (player == null)
             {

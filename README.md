@@ -9,7 +9,7 @@
 > **Dự án:** Haunted Mansion (Digital Boardgame / Turn-Based Mystery Survival Roguelite)  
 > **Nền tảng:** Unity 6 (`6000.5.9f1`), 2D Top-Down URP  
 > **Vai trò:** Lead Game Designer & Technical Producer (10+ năm kinh nghiệm Indie Unity)  
-> **Trạng thái:** Base Code & Prefabs Tuần 1-2 Hoàn Thiện, 269/269 Automated Unit Tests Đạt Chuẩn Pass Tuyệt Đối.
+> **Trạng thái:** Base Code & Prefabs Tuần 1-2 Hoàn Thiện, 295/295 Automated Unit Tests Đạt Chuẩn Pass Tuyệt Đối.
 
 ---
 
@@ -191,7 +191,7 @@ Assets/_Game/Scripts/
 │   └── DiceDuelModalView.cs     # Popup kết quả đấu xúc xắc dùng Dice_Face_0/1/2
 │
 └── Tests/                       # Kiểm thử tự động (Quality Assurance)
-    ├── HauntedMansionUnitTests.cs # Bộ 269 automated assertions bao quát domain, trap, UI & scene wiring
+    ├── HauntedMansionUnitTests.cs # Bộ 295 automated assertions bao quát domain, trap, UI & scene wiring
     └── HauntedMansionTestRunner.cs# CLI runner cho Unity batchmode
 ```
 
@@ -260,7 +260,7 @@ Mỗi Prefab phòng trong `Assets/_Game/Prefabs/Rooms/`:
 
 ## 6. HƯỚNG DẪN CHẠY AUTOMATED UNIT TESTS
 
-Hệ thống đi kèm **269 automated assertions (Unit & Integration Tests)** chứng minh tính đúng đắn của logic game, prefabs và scene wiring mà không cần bật game thủ công.
+Hệ thống đi kèm **295 automated assertions (Unit & Integration Tests)** chứng minh tính đúng đắn của logic game, prefabs và scene wiring mà không cần bật game thủ công.
 
 ### Cách 1: Chạy trực tiếp trong Unity Editor
 1. Mở Unity Editor với project `HauntedMansion`.
@@ -268,7 +268,7 @@ Hệ thống đi kèm **269 automated assertions (Unit & Integration Tests)** ch
 3. Gắn component `HauntedMansionUnitTests` (nằm ở `Assets/_Game/Scripts/Tests/`).
 4. Click chuột phải vào component $\rightarrow$ Chọn **"Run All Unit Tests"** (hoặc tick `Run Tests On Start` rồi ấn Play).
 5. Mở Console: Bạn sẽ thấy dòng chữ xanh:  
-   `<color=green>ALL TESTS PASSED! Total: 269/269</color>`.
+   `<color=green>ALL TESTS PASSED! Total: 295/295</color>`.
 
 ### Cách 2: Chạy kiểm thử tự động từ Command Line (CLI / CI-CD)
 Chạy lệnh PowerShell sau tại thư mục gốc của project:
@@ -276,7 +276,7 @@ Chạy lệnh PowerShell sau tại thư mục gốc của project:
 Start-Process -FilePath "D:\Study\Sofware\Unity\6000.5.9f1\Editor\Unity.exe" `
   -ArgumentList '-projectPath "d:\Study\Sofware\Unity_HUb\HauntedMansion" -batchmode -executeMethod HauntedMansion.Tests.HauntedMansionTestRunner.Run -quit -logFile "test_run.log"' -Wait
 ```
-Mở file `test_run.log` để kiểm tra kết quả `ALL TESTS PASSED! Total: 269/269`.
+Mở file `test_run.log` để kiểm tra kết quả `ALL TESTS PASSED! Total: 295/295`.
 
 ---
 
@@ -399,7 +399,7 @@ Dưới vai trò Technical Producer, đây là bản phân công nhiệm vụ (S
    - Sử dụng `OverlapPointNonAlloc` hoặc `OverlapCircleNonAlloc` nếu kiểm tra va chạm tần suất cao.
 4. **Git Workflow:**
    - Mỗi thành viên làm việc trên branch riêng: `feature/member-a-combat`, `feature/member-b-rooms`, `feature/member-c-ai`, `feature/member-d-ui`.
-   - Trước khi tạo Pull Request, bắt buộc chạy lại `HauntedMansionUnitTests` đảm bảo không làm gãy bất kỳ assertion nào trong số 269 tests!
+   - Trước khi tạo Pull Request, bắt buộc chạy lại `HauntedMansionUnitTests` đảm bảo không làm gãy bất kỳ assertion nào trong số 295 tests!
 
 ---
 > *Tài liệu này được biên soạn bởi Lead Game Designer & Technical Producer cho dự án Haunted Mansion.*  
