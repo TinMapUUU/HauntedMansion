@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.Tilemaps;
 using UnityEngine.UI;
@@ -247,14 +250,174 @@ namespace HauntedMansion.Tests
             Assert(!pm.IsMovementLocked && sr.sprite == back && !sr.flipX && pm.CurrentFacing == PlayerMovement.FacingDirection.Up,
                 "PlayerMovement_Unlocked_ResumesDirectionalInput");
 
-            // Fallback safety when optional side/back sprites are null
+            // NaN / Infinity inputs are ignored safely without corrupting facing direction
+            pm.SetMoveInput(new Vector2(float.NaN, 0f));
+            Assert(sr.sprite == back && !sr.flipX && pm.CurrentFacing == PlayerMovement.FacingDirection.Up,
+                "PlayerMovement_NaNInput_IgnoredSafely");
+            pm.SetMoveInput(new Vector2(float.PositiveInfinity, -1f));
+            Assert(sr.sprite == back && !sr.flipX && pm.CurrentFacing == PlayerMovement.FacingDirection.Up,
+                "PlayerMovement_InfinityInput_IgnoredSafely");
+
+            // Replacing directional sprites immediately refreshes an already-populated SpriteRenderer
             pm.SetDirectionalSprites(front, null, null);
+            Assert(sr.sprite == front,
+                "PlayerMovement_SetDirectionalSprites_RefreshesActiveSpriteImmediately",
+                $"got={sr.sprite?.name}");
+
+            // Fallback safety when optional side/back sprites are null
             pm.SetMoveInput(Vector2.left);
             bool leftFallbackOk = sr.sprite == front;
             pm.SetMoveInput(Vector2.up);
             bool upFallbackOk = sr.sprite == front;
             Assert(leftFallbackOk && upFallbackOk,
                 "PlayerMovement_MissingSideOrBack_FallsBackToFront");
+
+            // SetMovementLocked(true) before Awake() and OnDisable() both zero Rigidbody2D velocity
+            GameObject lockGo = new GameObject("Test_PlayerMovement_LockAndDisable");
+            Rigidbody2D lockRb = lockGo.AddComponent<Rigidbody2D>();
+            lockRb.gravityScale = 0f;
+            lockRb.linearVelocity = new Vector2(3f, -2f);
+            PlayerMovement lockPm = lockGo.AddComponent<PlayerMovement>();
+            lockPm.SetMovementLocked(true);
+            Assert(lockRb.linearVelocity == Vector2.zero,
+                "PlayerMovement_LockBeforeAwake_ZerosVelocity",
+                $"vel={lockRb.linearVelocity}");
+
+            lockPm.SetMovementLocked(false);
+            lockPm.SetDirectionalSprites(front, side, back);
+            lockPm.SetMoveInput(Vector2.right);
+            MethodInfo fixedUpdateMethod = typeof(PlayerMovement).GetMethod("FixedUpdate", BindingFlags.Instance | BindingFlags.NonPublic);
+            MethodInfo updateMethod = typeof(PlayerMovement).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic);
+            MethodInfo onDisableMethod = typeof(PlayerMovement).GetMethod("OnDisable", BindingFlags.Instance | BindingFlags.NonPublic);
+            fixedUpdateMethod?.Invoke(lockPm, null);
+            bool movedRightVel = lockRb.linearVelocity.x > 0.1f && Mathf.Approximately(lockRb.linearVelocity.y, 0f);
+            onDisableMethod?.Invoke(lockPm, null);
+            Assert(movedRightVel && lockRb.linearVelocity == Vector2.zero,
+                "PlayerMovement_OnDisable_ZerosVelocity",
+                $"movedRight={movedRightVel}, afterDisable={lockRb.linearVelocity}");
+            DestroyImmediate(lockGo);
+
+            // Live InputSystem Keyboard.current polling via Update() + FixedUpdate() physics velocity
+            Keyboard prevKeyboard = Keyboard.current;
+            Keyboard testKeyboard = InputSystem.AddDevice<Keyboard>("TestKeyboard_PlayerMovement");
+            testKeyboard.MakeCurrent();
+            try
+            {
+                GameObject kbdGo = new GameObject("Test_PlayerMovement_Keyboard");
+                Rigidbody2D kbdRb = kbdGo.AddComponent<Rigidbody2D>();
+                kbdRb.gravityScale = 0f;
+                SpriteRenderer kbdSr = kbdGo.AddComponent<SpriteRenderer>();
+                PlayerMovement kbdPm = kbdGo.AddComponent<PlayerMovement>();
+                kbdPm.SetDirectionalSprites(front, side, back);
+
+                // W -> Up / backSprite / +Y velocity
+                InputSystem.QueueStateEvent(testKeyboard, new KeyboardState(Key.W));
+                InputSystem.Update();
+                updateMethod?.Invoke(kbdPm, null);
+                fixedUpdateMethod?.Invoke(kbdPm, null);
+                Assert(kbdSr.sprite == back && !kbdSr.flipX && kbdRb.linearVelocity.y > 0.1f && Mathf.Approximately(kbdRb.linearVelocity.x, 0f),
+                    "PlayerMovement_Keyboard_W_MovesUpWithBackSprite",
+                    $"sprite={kbdSr.sprite?.name}, flipX={kbdSr.flipX}, vel={kbdRb.linearVelocity}");
+
+                // D -> Right / sideSprite flipped / +X velocity
+                InputSystem.QueueStateEvent(testKeyboard, new KeyboardState(Key.D));
+                InputSystem.Update();
+                updateMethod?.Invoke(kbdPm, null);
+                fixedUpdateMethod?.Invoke(kbdPm, null);
+                Assert(kbdSr.sprite == side && kbdSr.flipX && kbdRb.linearVelocity.x > 0.1f && Mathf.Approximately(kbdRb.linearVelocity.y, 0f),
+                    "PlayerMovement_Keyboard_D_MovesRightWithFlippedSideSprite",
+                    $"sprite={kbdSr.sprite?.name}, flipX={kbdSr.flipX}, vel={kbdRb.linearVelocity}");
+
+                // LeftArrow -> Left / sideSprite unflipped / -X velocity
+                InputSystem.QueueStateEvent(testKeyboard, new KeyboardState(Key.LeftArrow));
+                InputSystem.Update();
+                updateMethod?.Invoke(kbdPm, null);
+                fixedUpdateMethod?.Invoke(kbdPm, null);
+                Assert(kbdSr.sprite == side && !kbdSr.flipX && kbdRb.linearVelocity.x < -0.1f && Mathf.Approximately(kbdRb.linearVelocity.y, 0f),
+                    "PlayerMovement_Keyboard_LeftArrow_MovesLeftWithSideSprite",
+                    $"sprite={kbdSr.sprite?.name}, flipX={kbdSr.flipX}, vel={kbdRb.linearVelocity}");
+
+                // S + D -> Diagonal Down-Right / frontSprite flipped / normalized speed
+                InputSystem.QueueStateEvent(testKeyboard, new KeyboardState(Key.S, Key.D));
+                InputSystem.Update();
+                updateMethod?.Invoke(kbdPm, null);
+                fixedUpdateMethod?.Invoke(kbdPm, null);
+                Assert(kbdSr.sprite == front && kbdSr.flipX && kbdRb.linearVelocity.x > 0.1f && kbdRb.linearVelocity.y < -0.1f,
+                    "PlayerMovement_Keyboard_SD_MovesDiagonalDownRight",
+                    $"sprite={kbdSr.sprite?.name}, flipX={kbdSr.flipX}, vel={kbdRb.linearVelocity}");
+
+                // Release all keys -> velocity zeroed, facing preserved
+                InputSystem.QueueStateEvent(testKeyboard, new KeyboardState());
+                InputSystem.Update();
+                updateMethod?.Invoke(kbdPm, null);
+                fixedUpdateMethod?.Invoke(kbdPm, null);
+                Assert(kbdRb.linearVelocity == Vector2.zero && kbdSr.sprite == front && kbdSr.flipX,
+                    "PlayerMovement_Keyboard_Release_StopsAndPreservesFacing",
+                    $"vel={kbdRb.linearVelocity}, sprite={kbdSr.sprite?.name}, flipX={kbdSr.flipX}");
+
+                // Locked while pressing W -> velocity stays zero and sprite unchanged
+                kbdPm.SetMovementLocked(true);
+                InputSystem.QueueStateEvent(testKeyboard, new KeyboardState(Key.W));
+                InputSystem.Update();
+                updateMethod?.Invoke(kbdPm, null);
+                fixedUpdateMethod?.Invoke(kbdPm, null);
+                Assert(kbdRb.linearVelocity == Vector2.zero && kbdSr.sprite == front && kbdSr.flipX,
+                    "PlayerMovement_Keyboard_Locked_BlocksMoveAndSpriteChange",
+                    $"vel={kbdRb.linearVelocity}, sprite={kbdSr.sprite?.name}");
+
+                // Out of speed points inside a RoomZone clamps outbound velocity
+                kbdPm.SetMovementLocked(false);
+                GameObject roomObj = new GameObject("Test_SpeedClampRoom");
+                RoomZone clampZone = roomObj.AddComponent<RoomZone>();
+                clampZone.ZoneCollider.size = new Vector2(12f, 12f);
+                PlayerRoomTracker tracker = kbdGo.AddComponent<PlayerRoomTracker>();
+                tracker.SetCurrentRoom(clampZone);
+                tracker.SetSpeedPoints(0);
+                kbdGo.transform.position = new Vector3(5.99f, 0f, 0f);
+                kbdRb.position = new Vector2(5.99f, 0f);
+                InputSystem.QueueStateEvent(testKeyboard, new KeyboardState(Key.D));
+                InputSystem.Update();
+                updateMethod?.Invoke(kbdPm, null);
+                fixedUpdateMethod?.Invoke(kbdPm, null);
+                Assert(Mathf.Approximately(kbdRb.linearVelocity.x, 0f) && kbdSr.sprite == side && kbdSr.flipX,
+                    "PlayerMovement_ZeroSpeedPoints_ClampsOutboundVelocityWhileFacing",
+                    $"vel={kbdRb.linearVelocity}, sprite={kbdSr.sprite?.name}");
+
+                DestroyImmediate(roomObj);
+                DestroyImmediate(kbdGo);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(testKeyboard);
+                if (prevKeyboard != null && prevKeyboard.added)
+                    prevKeyboard.MakeCurrent();
+            }
+
+#if UNITY_EDITOR
+            // Verify EnsureSpriteReferences() resolves all 3 slices even if SpriteRenderer starts on a non-front sheet pose
+            GameObject autoGo = new GameObject("Test_PlayerMovement_AutoSheet");
+            SpriteRenderer autoSr = autoGo.AddComponent<SpriteRenderer>();
+            UnityEngine.Object[] sheetAssets = UnityEditor.AssetDatabase.LoadAllAssetsAtPath("Assets/_Game/Art/Characters/Player_Detective_Sheet.png");
+            Sprite sheetWalk = null;
+            foreach (var obj in sheetAssets)
+            {
+                if (obj is Sprite s && s.name == "Detective_Walk")
+                {
+                    sheetWalk = s;
+                    break;
+                }
+            }
+            autoSr.sprite = sheetWalk;
+            PlayerMovement autoPm = autoGo.AddComponent<PlayerMovement>();
+            MethodInfo awakeMethod = typeof(PlayerMovement).GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic);
+            awakeMethod?.Invoke(autoPm, null);
+            Assert(autoPm.FrontSprite != null && autoPm.FrontSprite.name == "Detective_Front" &&
+                   autoPm.SideSprite != null && autoPm.SideSprite.name == "Detective_Walk" &&
+                   autoPm.BackSprite != null && autoPm.BackSprite.name.StartsWith("Detective_Back"),
+                "PlayerMovement_EnsureSpriteReferences_ResolvesAll3SheetSlices",
+                $"front={autoPm.FrontSprite?.name}, side={autoPm.SideSprite?.name}, back={autoPm.BackSprite?.name}");
+            DestroyImmediate(autoGo);
+#endif
 
             DestroyImmediate(go);
             DestroyImmediate(front);
@@ -1333,6 +1496,58 @@ namespace HauntedMansion.Tests
                            sceneMovement.BackSprite == detectiveBack,
                         "GameScene_PlayerMovement_DirectionalSpritesWired",
                         $"front={sceneMovement?.FrontSprite?.name}, side={sceneMovement?.SideSprite?.name}, back={sceneMovement?.BackSprite?.name}");
+
+                    if (sceneMovement != null)
+                    {
+                        GameObject playerClone = Instantiate(sceneMovement.gameObject);
+                        Keyboard prevKbd = Keyboard.current;
+                        Keyboard sceneTestKbd = InputSystem.AddDevice<Keyboard>("TestKeyboard_GameScenePlayer");
+                        sceneTestKbd.MakeCurrent();
+                        try
+                        {
+                            PlayerMovement clonePm = playerClone.GetComponent<PlayerMovement>();
+                            SpriteRenderer cloneSr = playerClone.GetComponent<SpriteRenderer>();
+                            Rigidbody2D cloneRb = playerClone.GetComponent<Rigidbody2D>();
+                            MethodInfo pmUpdate = typeof(PlayerMovement).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic);
+                            MethodInfo pmFixed = typeof(PlayerMovement).GetMethod("FixedUpdate", BindingFlags.Instance | BindingFlags.NonPublic);
+
+                            InputSystem.QueueStateEvent(sceneTestKbd, new KeyboardState(Key.W));
+                            InputSystem.Update();
+                            pmUpdate?.Invoke(clonePm, null);
+                            pmFixed?.Invoke(clonePm, null);
+                            bool upOk = cloneSr.sprite == detectiveBack && !cloneSr.flipX && cloneRb.linearVelocity.y > 0.1f;
+
+                            InputSystem.QueueStateEvent(sceneTestKbd, new KeyboardState(Key.D));
+                            InputSystem.Update();
+                            pmUpdate?.Invoke(clonePm, null);
+                            pmFixed?.Invoke(clonePm, null);
+                            bool rightOk = cloneSr.sprite == detectiveWalk && cloneSr.flipX && cloneRb.linearVelocity.x > 0.1f;
+
+                            InputSystem.QueueStateEvent(sceneTestKbd, new KeyboardState(Key.A));
+                            InputSystem.Update();
+                            pmUpdate?.Invoke(clonePm, null);
+                            pmFixed?.Invoke(clonePm, null);
+                            bool leftOk = cloneSr.sprite == detectiveWalk && !cloneSr.flipX && cloneRb.linearVelocity.x < -0.1f;
+
+                            InputSystem.QueueStateEvent(sceneTestKbd, new KeyboardState(Key.S));
+                            InputSystem.Update();
+                            pmUpdate?.Invoke(clonePm, null);
+                            pmFixed?.Invoke(clonePm, null);
+                            bool downOk = cloneSr.sprite == detectiveFront && !cloneSr.flipX && cloneRb.linearVelocity.y < -0.1f;
+
+                            Assert(upOk && rightOk && leftOk && downOk,
+                                "GameScene_PlayerClone_RuntimeKeyboardSwitchesAll3DetectiveSprites",
+                                $"up={upOk}, right={rightOk}, left={leftOk}, down={downOk}");
+                        }
+                        finally
+                        {
+                            InputSystem.RemoveDevice(sceneTestKbd);
+                            if (prevKbd != null && prevKbd.added)
+                                prevKbd.MakeCurrent();
+                            DestroyImmediate(playerClone);
+                        }
+                    }
+
                     Assert(foyerPiece != null && foyerPiece.GetRoomZone() != null && foyerPiece.GetRoomZone().IsSafeFoyerZone,
                         "GameScene_RoomFoyer_ActiveSafeRoomZone");
                     Assert(sceneRpm != null && sceneRpm.RemainingRooms != null, "GameScene_RoomPlacementManager_Present");

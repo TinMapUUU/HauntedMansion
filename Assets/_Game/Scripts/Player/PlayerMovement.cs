@@ -26,6 +26,7 @@ public class PlayerMovement : MonoBehaviour
     private bool isMovementLocked = false;
     private bool spritesExplicitlyConfigured = false;
     private FacingDirection currentFacing = FacingDirection.Down;
+    private bool facingFlipX = false;
 
     public bool IsMovementLocked => isMovementLocked;
     public FacingDirection CurrentFacing => currentFacing;
@@ -40,6 +41,17 @@ public class PlayerMovement : MonoBehaviour
         EnsureSpriteReferences();
     }
 
+    private void OnDisable()
+    {
+        moveInput = Vector2.zero;
+        if (rb == null)
+            rb = GetComponent<Rigidbody2D>();
+        if (rb != null)
+        {
+            rb.linearVelocity = Vector2.zero;
+        }
+    }
+
     public void SetDirectionalSprites(Sprite front, Sprite side, Sprite back)
     {
         spritesExplicitlyConfigured = true;
@@ -48,13 +60,9 @@ public class PlayerMovement : MonoBehaviour
         backSprite = back;
 
         if (spriteRenderer == null)
-            spriteRenderer = GetComponent<SpriteRenderer>();
+            spriteRenderer = GetComponent<SpriteRenderer>() ?? GetComponentInChildren<SpriteRenderer>();
 
-        if (spriteRenderer != null && spriteRenderer.sprite == null && frontSprite != null)
-        {
-            spriteRenderer.sprite = frontSprite;
-            spriteRenderer.flipX = false;
-        }
+        ApplyCurrentFacingVisual();
     }
 
     public void SetMovementLocked(bool locked)
@@ -63,6 +71,8 @@ public class PlayerMovement : MonoBehaviour
         if (locked)
         {
             moveInput = Vector2.zero;
+            if (rb == null)
+                rb = GetComponent<Rigidbody2D>();
             if (rb != null)
             {
                 rb.linearVelocity = Vector2.zero;
@@ -78,7 +88,13 @@ public class PlayerMovement : MonoBehaviour
             return;
         }
 
-        moveInput = rawInput.sqrMagnitude > 0.0001f ? rawInput.normalized : Vector2.zero;
+        if (!IsValidMoveInput(rawInput))
+        {
+            moveInput = Vector2.zero;
+            return;
+        }
+
+        moveInput = rawInput.normalized;
         UpdateDirectionalVisual(rawInput);
     }
 
@@ -123,6 +139,9 @@ public class PlayerMovement : MonoBehaviour
             return;
         }
 
+        if (roomTracker == null)
+            roomTracker = GetComponent<PlayerRoomTracker>();
+
         Vector2 velocity = moveInput * moveSpeed;
 
         // If player is out of Speed points, prevent crossing outside current room bounds.
@@ -142,9 +161,16 @@ public class PlayerMovement : MonoBehaviour
         rb.linearVelocity = velocity;
     }
 
+    private static bool IsValidMoveInput(Vector2 rawInput)
+    {
+        return !float.IsNaN(rawInput.x) && !float.IsNaN(rawInput.y) &&
+               !float.IsInfinity(rawInput.x) && !float.IsInfinity(rawInput.y) &&
+               rawInput.sqrMagnitude > 0.0001f;
+    }
+
     private void UpdateDirectionalVisual(Vector2 rawInput)
     {
-        if (rawInput.sqrMagnitude <= 0.0001f)
+        if (!IsValidMoveInput(rawInput))
             return;
 
         EnsureSpriteReferences();
@@ -158,35 +184,111 @@ public class PlayerMovement : MonoBehaviour
         {
             bool movingRight = rawInput.x > 0f;
             currentFacing = movingRight ? FacingDirection.Right : FacingDirection.Left;
-            Sprite targetSprite = sideSprite != null ? sideSprite : frontSprite;
-            if (targetSprite != null)
-                spriteRenderer.sprite = targetSprite;
-            spriteRenderer.flipX = movingRight;
+            facingFlipX = movingRight;
         }
         else if (rawInput.y > 0f)
         {
             currentFacing = FacingDirection.Up;
-            Sprite targetSprite = backSprite != null ? backSprite : frontSprite;
-            if (targetSprite != null)
-                spriteRenderer.sprite = targetSprite;
-            spriteRenderer.flipX = rawInput.x < 0f;
+            facingFlipX = rawInput.x < 0f;
         }
         else
         {
             currentFacing = FacingDirection.Down;
-            if (frontSprite != null)
-                spriteRenderer.sprite = frontSprite;
-            spriteRenderer.flipX = rawInput.x > 0f;
+            facingFlipX = rawInput.x > 0f;
+        }
+
+        ApplyCurrentFacingVisual();
+    }
+
+    private void ApplyCurrentFacingVisual()
+    {
+        if (spriteRenderer == null)
+            return;
+
+        Sprite targetSprite;
+        bool targetFlipX = facingFlipX;
+
+        switch (currentFacing)
+        {
+            case FacingDirection.Left:
+                targetSprite = sideSprite != null ? sideSprite : frontSprite;
+                targetFlipX = false;
+                break;
+            case FacingDirection.Right:
+                targetSprite = sideSprite != null ? sideSprite : frontSprite;
+                targetFlipX = true;
+                break;
+            case FacingDirection.Up:
+                targetSprite = backSprite != null ? backSprite : frontSprite;
+                break;
+            default:
+                targetSprite = frontSprite;
+                break;
+        }
+
+        if (targetSprite != null)
+        {
+            spriteRenderer.sprite = targetSprite;
+            spriteRenderer.flipX = targetFlipX;
         }
     }
 
     private void EnsureSpriteReferences()
     {
         if (spriteRenderer == null)
-            spriteRenderer = GetComponent<SpriteRenderer>();
+            spriteRenderer = GetComponent<SpriteRenderer>() ?? GetComponentInChildren<SpriteRenderer>();
 
         if (spritesExplicitlyConfigured)
             return;
+
+#if UNITY_EDITOR
+        bool replacedPlaceholder = false;
+        if (frontSprite == null || sideSprite == null || backSprite == null)
+        {
+            Object[] sheetSprites = UnityEditor.AssetDatabase.LoadAllAssetsAtPath(
+                "Assets/_Game/Art/Characters/Player_Detective_Sheet.png");
+            if (sheetSprites != null)
+            {
+                Sprite sheetFront = null;
+                Sprite sheetSide = null;
+                Sprite sheetBack = null;
+
+                foreach (Object asset in sheetSprites)
+                {
+                    if (!(asset is Sprite s))
+                        continue;
+
+                    if (s.name == "Detective_Front")
+                        sheetFront = s;
+                    else if (s.name == "Detective_Walk")
+                        sheetSide = s;
+                    else if (s.name == "Detective_Back." || s.name.StartsWith("Detective_Back"))
+                        sheetBack = s;
+                }
+
+                Sprite currentSrSprite = spriteRenderer != null ? spriteRenderer.sprite : null;
+                bool isPlaceholderOrSheetSprite = currentSrSprite == null ||
+                                                  currentSrSprite == sheetFront ||
+                                                  currentSrSprite == sheetSide ||
+                                                  currentSrSprite == sheetBack ||
+                                                  currentSrSprite.name == "Square" ||
+                                                  currentSrSprite.name.StartsWith("Detective_");
+
+                if (frontSprite == null && isPlaceholderOrSheetSprite)
+                    frontSprite = sheetFront;
+                if (sideSprite == null)
+                    sideSprite = sheetSide;
+                if (backSprite == null)
+                    backSprite = sheetBack;
+
+                if (spriteRenderer != null && currentSrSprite != null &&
+                    currentSrSprite.name == "Square" && frontSprite != null)
+                {
+                    replacedPlaceholder = true;
+                }
+            }
+        }
+#endif
 
         if (frontSprite == null && spriteRenderer != null && spriteRenderer.sprite != null &&
             spriteRenderer.sprite != sideSprite && spriteRenderer.sprite != backSprite)
@@ -194,30 +296,12 @@ public class PlayerMovement : MonoBehaviour
             frontSprite = spriteRenderer.sprite;
         }
 
+        if (spriteRenderer != null && frontSprite != null &&
+            (spriteRenderer.sprite == null
 #if UNITY_EDITOR
-        if (frontSprite == null || sideSprite == null || backSprite == null)
-        {
-            Object[] sheetSprites = UnityEditor.AssetDatabase.LoadAllAssetsAtPath(
-                "Assets/_Game/Art/Characters/Player_Detective_Sheet.png");
-            if (sheetSprites != null)
-            {
-                foreach (Object asset in sheetSprites)
-                {
-                    if (!(asset is Sprite s))
-                        continue;
-
-                    if (frontSprite == null && s.name == "Detective_Front")
-                        frontSprite = s;
-                    else if (sideSprite == null && s.name == "Detective_Walk")
-                        sideSprite = s;
-                    else if (backSprite == null && (s.name == "Detective_Back." || s.name.StartsWith("Detective_Back")))
-                        backSprite = s;
-                }
-            }
-        }
+             || replacedPlaceholder
 #endif
-
-        if (spriteRenderer != null && spriteRenderer.sprite == null && frontSprite != null)
+            ))
         {
             spriteRenderer.sprite = frontSprite;
             spriteRenderer.flipX = false;
