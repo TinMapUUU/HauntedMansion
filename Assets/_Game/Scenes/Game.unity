@@ -956,6 +956,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
   moveSpeed: 4
+  spriteRenderer: {fileID: 1282132122}
+  frontSprite: {fileID: 7006107361093698661, guid: 0bd784263e621aa4794e12872b28404a, type: 3}
+  sideSprite: {fileID: 5769892835522855983, guid: 0bd784263e621aa4794e12872b28404a, type: 3}
+  backSprite: {fileID: 7691300829969632909, guid: 0bd784263e621aa4794e12872b28404a, type: 3}
 --- !u!114 &1282132127
 MonoBehaviour:
   m_ObjectHideFlags: 0
