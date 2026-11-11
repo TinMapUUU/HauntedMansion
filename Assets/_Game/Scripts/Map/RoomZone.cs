@@ -43,7 +43,15 @@ public class RoomZone : MonoBehaviour
     }
 
     public RoomPiece ParentPiece => parentRoomPiece;
-    public BoxCollider2D ZoneCollider => zoneCollider;
+    public BoxCollider2D ZoneCollider
+    {
+        get
+        {
+            if (zoneCollider == null)
+                zoneCollider = GetComponent<BoxCollider2D>();
+            return zoneCollider;
+        }
+    }
 
     private void Awake()
     {
@@ -61,17 +69,18 @@ public class RoomZone : MonoBehaviour
 
     public bool ContainsPoint(Vector2 point)
     {
-        if (zoneCollider == null)
-            zoneCollider = GetComponent<BoxCollider2D>();
+        BoxCollider2D col = ZoneCollider;
+        if (col == null || !col.enabled)
+            return false;
 
-        return zoneCollider != null && zoneCollider.bounds.Contains(point);
+        Vector2 localPoint = col.transform.InverseTransformPoint(point) - (Vector3)col.offset;
+        Vector2 halfSize = col.size * 0.5f;
+        return Mathf.Abs(localPoint.x) <= halfSize.x && Mathf.Abs(localPoint.y) <= halfSize.y;
     }
 
     public Vector2 GetCenterPosition()
     {
-        if (zoneCollider == null)
-            zoneCollider = GetComponent<BoxCollider2D>();
-
-        return zoneCollider != null ? (Vector2)zoneCollider.bounds.center : (Vector2)transform.position;
+        BoxCollider2D col = ZoneCollider;
+        return col != null ? (Vector2)col.transform.TransformPoint(col.offset) : (Vector2)transform.position;
     }
 }

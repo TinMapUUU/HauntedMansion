@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using HauntedMansion.Dice;
 using HauntedMansion.Enemy;
+using HauntedMansion.Items;
 using HauntedMansion.Player;
 using HauntedMansion.Scenario;
 
@@ -89,7 +90,9 @@ namespace HauntedMansion.Core
                 playerMovement.SetMovementLocked(false);
             }
 
-            int speedStat = playerStats != null ? playerStats.Speed : 3;
+            int speedStat = playerStats != null
+                ? playerStats.GetEffectiveSpeed(InventoryManager.Instance)
+                : 3 + (InventoryManager.Instance != null ? InventoryManager.Instance.SpeedBonus : 0);
 
             // In Scenario phase, Player rolls Speed dice to determine rooms they can travel.
             // Minimum floor of 1 step (cannot get 0 steps).

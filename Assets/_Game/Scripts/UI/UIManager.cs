@@ -59,6 +59,7 @@ namespace HauntedMansion.UI
             if (InventoryManager.Instance != null)
             {
                 InventoryManager.Instance.OnInventoryChanged += UpdateInventoryUI;
+                InventoryManager.Instance.OnInventoryChanged += UpdateStatsUI;
                 InventoryManager.Instance.OnAmmoChanged += (ammo) => UpdateInventoryUI();
             }
 
@@ -134,7 +135,8 @@ namespace HauntedMansion.UI
             PlayerStats stats = FindAnyObjectByType<PlayerStats>();
             if (statsText != null && stats != null)
             {
-                statsText.text = $"MIGHT: {stats.Might} | SANITY: {stats.Sanity} | SPEED: {stats.Speed}";
+                int effectiveSpeed = stats.GetEffectiveSpeed(InventoryManager.Instance);
+                statsText.text = $"MIGHT: {stats.Might} | SANITY: {stats.Sanity} | SPEED: {effectiveSpeed}";
             }
         }
 
@@ -186,8 +188,9 @@ namespace HauntedMansion.UI
 
             if (stats != null)
             {
+                int effectiveSpeed = stats.GetEffectiveSpeed(inv);
                 GUI.Label(new Rect(20, 38, 460, 22),
-                    $"Might: {stats.Might}   Sanity: {stats.Sanity}   Speed Stat: {stats.Speed}   |   Current Speed: {(tracker != null ? tracker.SpeedPoints : 0)}",
+                    $"Might: {stats.Might}   Sanity: {stats.Sanity}   Speed Stat: {effectiveSpeed}   |   Current Speed: {(tracker != null ? tracker.SpeedPoints : 0)}",
                     statStyle);
             }
 
@@ -195,9 +198,10 @@ namespace HauntedMansion.UI
             int ammo = inv != null ? inv.GunAmmo : 0;
             bool hasGun = inv != null && inv.HasGun;
             bool hasArmor = inv != null && inv.HasArmor;
+            bool hasShoes = inv != null && inv.HasShoes;
 
             GUI.Label(new Rect(20, 60, 460, 22),
-                $"Inventory: {itemsCount} items | Gun: {(hasGun ? $"Yes ({ammo} ammo)" : "No")} | Armor: {(hasArmor ? "Equipped (-1 dmg)" : "None")}",
+                $"Inventory: {itemsCount} items | Gun: {(hasGun ? $"Yes ({ammo} ammo)" : "No")} | Armor: {(hasArmor ? "Equipped" : "None")} | Boots: {(hasShoes ? "+1 Spd" : "None")}",
                 smallStyle);
 
             string phaseText = gm != null ? gm.CurrentPhase.ToString() : "Exploration";

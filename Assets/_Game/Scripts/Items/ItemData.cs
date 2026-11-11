@@ -8,7 +8,8 @@ namespace HauntedMansion.Items
         Armor,
         Clue,
         Medical,
-        Generic
+        Generic,
+        Shoes
     }
 
     [System.Serializable]
@@ -27,6 +28,9 @@ namespace HauntedMansion.Items
         [Header("Armor Stats")]
         public int damageReduction = 1;
 
+        [Header("Shoes Stats")]
+        public int speedBonus = 1;
+
         public ItemData Clone()
         {
             return new ItemData
@@ -37,7 +41,8 @@ namespace HauntedMansion.Items
                 description = this.description,
                 ammo = this.ammo,
                 bonusDice = this.bonusDice,
-                damageReduction = this.damageReduction
+                damageReduction = this.damageReduction,
+                speedBonus = this.speedBonus
             };
         }
     }

@@ -32,13 +32,21 @@ namespace HauntedMansion.Items
 
         public bool HasGun => items.Exists(i => i.itemType == ItemType.Gun);
         public bool HasArmor => items.Exists(i => i.itemType == ItemType.Armor);
+        public bool HasShoes => items.Exists(i => i.itemType == ItemType.Shoes);
 
         public int ArmorReduction
         {
             get
             {
-                ItemData armor = items.Find(i => i.itemType == ItemType.Armor);
-                return armor != null ? armor.damageReduction : 0;
+                int best = 0;
+                foreach (var item in items)
+                {
+                    if (item != null && item.itemType == ItemType.Armor && item.damageReduction > best)
+                    {
+                        best = item.damageReduction;
+                    }
+                }
+                return best;
             }
         }
 
@@ -46,8 +54,31 @@ namespace HauntedMansion.Items
         {
             get
             {
-                ItemData gun = items.Find(i => i.itemType == ItemType.Gun);
-                return gun != null ? gun.bonusDice : 0;
+                int best = 0;
+                foreach (var item in items)
+                {
+                    if (item != null && item.itemType == ItemType.Gun && item.bonusDice > best)
+                    {
+                        best = item.bonusDice;
+                    }
+                }
+                return best;
+            }
+        }
+
+        public int SpeedBonus
+        {
+            get
+            {
+                int best = 0;
+                foreach (var item in items)
+                {
+                    if (item != null && item.itemType == ItemType.Shoes && item.speedBonus > best)
+                    {
+                        best = item.speedBonus;
+                    }
+                }
+                return best;
             }
         }
 

@@ -414,6 +414,7 @@ public class RoomPlacementManager : MonoBehaviour
 
         // Convert preview to real room
         previewRoom.SetPreview(false);
+        Physics2D.SyncTransforms();
 
         if (activeRoomDefinition != null)
         {
@@ -525,11 +526,11 @@ public class RoomPlacementManager : MonoBehaviour
             if (def.isGunRoom || lowerName.Contains("gun") || lowerName.Contains("armory"))
             {
                 item.itemId = "revolver_" + Guid.NewGuid().ToString().Substring(0, 5);
-                item.itemName = "Old Revolver";
+                item.itemName = "Pistol";
                 item.itemType = ItemType.Gun;
                 item.ammo = 4;
-                item.bonusDice = 1;
-                item.description = "A reliable six-shooter revolver. Adds +1 bonus dice to combat duels.";
+                item.bonusDice = 2;
+                item.description = "A reliable revolver. Adds +2 bonus dice to combat duels.";
                 sr.color = new Color(1f, 0.85f, 0.2f); // Gold
             }
             else if (lowerName.Contains("vault") || lowerName.Contains("armor"))

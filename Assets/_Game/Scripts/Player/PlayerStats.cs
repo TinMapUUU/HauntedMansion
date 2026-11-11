@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using HauntedMansion.Items;
 
 namespace HauntedMansion.Player
 {
@@ -38,10 +39,13 @@ namespace HauntedMansion.Player
         private int currentSanity;
         private int currentSpeed;
         private bool isDead = false;
+        private InventoryManager boundInventory;
+        private int lastSpeedBonus = 0;
 
         public int Might => currentMight;
         public int Sanity => currentSanity;
         public int Speed => currentSpeed;
+        public int EffectiveSpeed => GetEffectiveSpeed(InventoryManager.Instance);
         public bool IsDead => isDead;
 
         public event Action<int, int, int> OnStatsChanged;
@@ -50,6 +54,64 @@ namespace HauntedMansion.Player
         private void Awake()
         {
             ResetStats();
+        }
+
+        private void Start()
+        {
+            BindInventoryEvents();
+        }
+
+        private void OnEnable()
+        {
+            BindInventoryEvents();
+        }
+
+        private void OnDestroy()
+        {
+            UnbindInventoryEvents();
+        }
+
+        public int GetEffectiveSpeed(InventoryManager inventory)
+        {
+            if (isDead)
+                return 0;
+
+            int bonus = inventory != null ? inventory.SpeedBonus : 0;
+            return Mathf.Max(0, currentSpeed + bonus);
+        }
+
+        public void BindInventoryEvents(InventoryManager inventory = null)
+        {
+            InventoryManager target = inventory != null ? inventory : InventoryManager.Instance;
+            if (boundInventory == target)
+                return;
+
+            UnbindInventoryEvents();
+            boundInventory = target;
+            if (boundInventory != null)
+            {
+                lastSpeedBonus = boundInventory.SpeedBonus;
+                boundInventory.OnInventoryChanged += HandleInventoryChanged;
+            }
+        }
+
+        private void UnbindInventoryEvents()
+        {
+            if (boundInventory != null)
+            {
+                boundInventory.OnInventoryChanged -= HandleInventoryChanged;
+                boundInventory = null;
+            }
+        }
+
+        private void HandleInventoryChanged()
+        {
+            int newBonus = boundInventory != null ? boundInventory.SpeedBonus : 0;
+            if (newBonus != lastSpeedBonus)
+            {
+                lastSpeedBonus = newBonus;
+                NotifyStatsChanged();
+            }
         }
 
         public void ResetStats()

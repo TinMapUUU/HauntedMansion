@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Tilemaps;
 using HauntedMansion.Combat;
 using HauntedMansion.Core;
 using HauntedMansion.Dice;
@@ -43,6 +44,7 @@ namespace HauntedMansion.Tests
             Test_PlayerStats_SnapshotRestore();
             Test_Inventory_ItemCount_Rule();
             Test_Inventory_AmmoAndArmor();
+            Test_Shoes_SpeedBonus_Integration();
             Test_MonsterStats_HealthSoulPowerAndStun();
             Test_Combat_PlayerWins_DamageAndPushback();
             Test_Combat_MonsterWins_ArmorReduction();
@@ -54,6 +56,7 @@ namespace HauntedMansion.Tests
             Test_RoomPlacementManager_WeightedDeck();
 #if UNITY_EDITOR
             Test_DeadEndDoors_DeliveredWallSprite();
+            Test_Week1_Prefabs_Rooms_Items_And_Scene();
 #endif
 
             Debug.Log("==========================================================");
@@ -328,6 +331,56 @@ namespace HauntedMansion.Tests
             DestroyImmediate(monsterObj);
             DestroyImmediate(invObj);
             DestroyImmediate(combatObj);
+        }
+
+        // 7b. Shoes / SpeedBonus Integration into InventoryManager, PlayerStats, PlayerRoomTracker & TurnManager
+        private void Test_Shoes_SpeedBonus_Integration()
+        {
+            GameObject invObj = new GameObject("Test_Inv_Shoes");
+            InventoryManager inv = invObj.AddComponent<InventoryManager>();
+            inv.ResetInventory();
+
+            GameObject playerObj = new GameObject("Test_Player_Shoes");
+            PlayerStats stats = playerObj.AddComponent<PlayerStats>();
+            stats.ResetStats();
+            stats.BindInventoryEvents(inv);
+            PlayerRoomTracker tracker = playerObj.AddComponent<PlayerRoomTracker>();
+            tracker.BindInventory(inv);
+            tracker.StartNewTurn();
+
+            Assert(inv.SpeedBonus == 0 && !inv.HasShoes, "Shoes_InitialSpeedBonus_Zero");
+            Assert(stats.GetEffectiveSpeed(inv) == 3, "Shoes_InitialEffectiveSpeed_3");
+            Assert(tracker.GetEffectiveMaxSpeedPoints(inv) == 3 && tracker.SpeedPoints == 3, "Shoes_InitialTrackerSpeed_3");
+
+            ItemData shoes = new ItemData
+            {
+                itemId = "leather_shoes",
+                itemName = "Leather Shoes",
+                itemType = ItemType.Shoes,
+                speedBonus = 1
+            };
+            inv.AddItem(shoes);
+
+            Assert(inv.HasShoes && inv.SpeedBonus == 1, "Shoes_PickedUp_SpeedBonusIs1");
+            Assert(stats.GetEffectiveSpeed(inv) == 4, "Shoes_EffectiveSpeed_IncreasedTo4");
+            Assert(tracker.GetEffectiveMaxSpeedPoints(inv) == 4 && tracker.SpeedPoints == 4,
+                "Shoes_TrackerSpeed_IncreasedImmediatelyTo4",
+                $"max={tracker.GetEffectiveMaxSpeedPoints(inv)}, current={tracker.SpeedPoints}");
+
+            // Picking up Gun with bonusDice = 2 upgrades GunBonusDice even if starter revolver had 1
+            inv.AddItem(new ItemData { itemId = "starter", itemName = "Old Revolver", itemType = ItemType.Gun, ammo = 2, bonusDice = 1 });
+            inv.AddItem(new ItemData { itemId = "pistol", itemName = "Pistol", itemType = ItemType.Gun, ammo = 4, bonusDice = 2 });
+            Assert(inv.GunBonusDice == 2, "Inventory_GunBonusDice_UsesBestOwnedGun_2");
+
+            // Removing shoes reverts speed bonus back to 3
+            inv.RemoveItem(shoes);
+            Assert(!inv.HasShoes && inv.SpeedBonus == 0, "Shoes_Removed_SpeedBonusZero");
+            Assert(stats.GetEffectiveSpeed(inv) == 3 && tracker.SpeedPoints == 3,
+                "Shoes_Removed_SpeedRevertedTo3",
+                $"effective={stats.GetEffectiveSpeed(inv)}, points={tracker.SpeedPoints}");
+
+            DestroyImmediate(playerObj);
+            DestroyImmediate(invObj);
         }
 
         // 11. Maniac Gun Immunity & Wine Cellar Trap Instant Kill
@@ -668,5 +721,197 @@ namespace HauntedMansion.Tests
 
             DestroyImmediate(rpmObj);
         }
+
+#if UNITY_EDITOR
+        private void Test_Week1_Prefabs_Rooms_Items_And_Scene()
+        {
+            // 1. Player sprite world height check (97px / 64 PPU ~= 1.51m, <= 1.6m)
+            UnityEngine.Object[] playerAssets = UnityEditor.AssetDatabase.LoadAllAssetsAtPath("Assets/_Game/Art/Characters/Player_Detective_Sheet.png");
+            Sprite detectiveFront = null;
+            foreach (var obj in playerAssets)
+            {
+                if (obj is Sprite s && s.name == "Detective_Front")
+                {
+                    detectiveFront = s;
+                    break;
+                }
+            }
+            Assert(detectiveFront != null && detectiveFront.bounds.size.y <= 1.6f && detectiveFront.bounds.size.y >= 1.0f,
+                "Week1_PlayerSprite_WorldHeightScaled",
+                $"height={detectiveFront?.bounds.size.y}");
+
+            // 2. Item Prefabs check (clean sprites, normal collider size <= 1.2m, zero local offset, Pistol bonusDice == 2)
+            CheckItemPrefab("Assets/_Game/Prefabs/Items/Pistol.prefab", ItemType.Gun, expectedBonusDice: 2, expectedSpeedBonus: 0, "Item_Gun");
+            CheckItemPrefab("Assets/_Game/Prefabs/Items/Armor.prefab", ItemType.Armor, expectedBonusDice: 0, expectedSpeedBonus: 0, "Item_Armor");
+            CheckItemPrefab("Assets/_Game/Prefabs/Items/LeatherShoes.prefab", ItemType.Shoes, expectedBonusDice: 0, expectedSpeedBonus: 1, "Item_Boot");
+
+            // 3. Room Prefabs check (14x14 bounds, 12x12 RoomZone active, 7.0m doors, 1m perimeter Wall_DeadEnd_Flat, zero prop-wall overlap)
+            TileBase wallTile = UnityEditor.AssetDatabase.LoadAssetAtPath<TileBase>("Assets/_Game/Art/Tiles/Wall_DeadEnd_Flat.asset");
+            Assert(wallTile != null, "Week1_WallDeadEndTileAsset_Exists");
+
+            string[] roomPaths = new[]
+            {
+                "Assets/_Game/Prefabs/Rooms/Room_Foyer.prefab",
+                "Assets/_Game/Prefabs/Rooms/Room_Kitchen.prefab",
+                "Assets/_Game/Prefabs/Rooms/Room_Library.prefab",
+                "Assets/_Game/Prefabs/Rooms/Room_WineCellar.prefab",
+                "Assets/_Game/Prefabs/Rooms/Room_Corner.prefab",
+                "Assets/_Game/Prefabs/Rooms/Room_Straight.prefab",
+                "Assets/_Game/Prefabs/Rooms/Room_T.prefab"
+            };
+
+            foreach (string path in roomPaths)
+            {
+                GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                Assert(prefab != null, $"RoomPrefab_Loaded_{System.IO.Path.GetFileNameWithoutExtension(path)}");
+                if (prefab == null) continue;
+
+                string label = prefab.name;
+                RoomPiece piece = prefab.GetComponent<RoomPiece>();
+                RoomZone zone = piece != null ? piece.GetRoomZone() : null;
+                Assert(piece != null && piece.PlacementBounds != null && piece.PlacementBounds.size == new Vector2(14f, 14f),
+                    $"{label}_PlacementBounds_14x14");
+                Assert(zone != null && zone.gameObject.activeSelf && zone.ZoneCollider != null && zone.ZoneCollider.size == new Vector2(12f, 12f),
+                    $"{label}_ActiveRoomZone_12x12");
+
+                if (label == "Room_Foyer")
+                {
+                    Assert(zone != null && zone.IsSafeFoyerZone, "Room_Foyer_SafeFoyerFlag");
+                }
+
+                DoorMarker[] markers = prefab.GetComponentsInChildren<DoorMarker>(true);
+                int openDoors = 0;
+                foreach (var m in markers)
+                {
+                    if (!m.HasDoor) continue;
+                    openDoors++;
+                    float dist = Vector2.Distance(Vector2.zero, m.transform.localPosition);
+                    Assert(Mathf.Abs(dist - 7.0f) < 0.05f, $"{label}_Door_{m.Direction}_At7m", $"dist={dist}");
+                }
+                Assert(openDoors >= 2, $"{label}_HasAtLeast2Doors");
+
+                Tilemap wallMap = null;
+                Tilemap floorMap = null;
+                Tilemap propsMap = null;
+                foreach (var tm in prefab.GetComponentsInChildren<Tilemap>(true))
+                {
+                    if (tm.name == "Tilemap_Walls") wallMap = tm;
+                    else if (tm.name == "Tilemap_Floor") floorMap = tm;
+                    else if (tm.name == "Tilemap_Props") propsMap = tm;
+                }
+
+                bool walls1mAndCorrectAsset = wallMap != null;
+                if (wallMap != null)
+                {
+                    for (int y = -7; y <= 6; y++)
+                    {
+                        for (int x = -7; x <= 6; x++)
+                        {
+                            TileBase tile = wallMap.GetTile(new Vector3Int(x, y, 0));
+                            bool isPerimeter = (x == -7 || x == 6 || y == -7 || y == 6);
+                            if (tile != null)
+                            {
+                                if (!isPerimeter || (wallTile != null && tile != wallTile))
+                                {
+                                    walls1mAndCorrectAsset = false;
+                                }
+                            }
+                        }
+                    }
+                }
+                Assert(walls1mAndCorrectAsset, $"{label}_Walls_1mPerimeter_WallDeadEndFlat");
+
+                bool floorFull12x12 = floorMap != null;
+                if (floorMap != null)
+                {
+                    for (int y = -6; y <= 5; y++)
+                    {
+                        for (int x = -6; x <= 5; x++)
+                        {
+                            if (floorMap.GetTile(new Vector3Int(x, y, 0)) == null)
+                            {
+                                floorFull12x12 = false;
+                            }
+                        }
+                    }
+                }
+                Assert(floorFull12x12, $"{label}_Floor_Full12x12Interior");
+
+                bool propsNoWallOverlap = true;
+                if (propsMap != null)
+                {
+                    BoundsInt pb = propsMap.cellBounds;
+                    for (int y = pb.yMin; y < pb.yMax; y++)
+                    {
+                        for (int x = pb.xMin; x < pb.xMax; x++)
+                        {
+                            if (propsMap.GetTile(new Vector3Int(x, y, 0)) != null)
+                            {
+                                // 2x2 prop tiles (PPU=32, 64x64) must stay within [-5..4] x [-5..4] to avoid overlapping perimeter walls
+                                if (x < -5 || x > 4 || y < -5 || y > 4)
+                                {
+                                    propsNoWallOverlap = false;
+                                }
+                            }
+                        }
+                    }
+                }
+                Assert(propsNoWallOverlap, $"{label}_Props_NoWallOverlap");
+            }
+
+            // 4. Game.unity Scene check (in EditMode / batchmode)
+            if (!Application.isPlaying)
+            {
+                var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/_Game/Scenes/Game.unity", UnityEditor.SceneManagement.OpenSceneMode.Additive);
+                try
+                {
+                    PlayerRoomTracker sceneTracker = null;
+                    RoomPlacementManager sceneRpm = null;
+                    RoomPiece foyerPiece = null;
+                    foreach (GameObject root in scene.GetRootGameObjects())
+                    {
+                        if (sceneTracker == null) sceneTracker = root.GetComponentInChildren<PlayerRoomTracker>(true);
+                        if (sceneRpm == null) sceneRpm = root.GetComponentInChildren<RoomPlacementManager>(true);
+                        if (root.name == "Room_Foyer") foyerPiece = root.GetComponent<RoomPiece>();
+                    }
+
+                    Assert(sceneTracker != null && sceneTracker.MaxSpeedPoints == 3 && sceneTracker.SpeedPoints == 3,
+                        "GameScene_PlayerSpeed_Is3");
+                    Assert(foyerPiece != null && foyerPiece.GetRoomZone() != null && foyerPiece.GetRoomZone().IsSafeFoyerZone,
+                        "GameScene_RoomFoyer_ActiveSafeRoomZone");
+                    Assert(sceneRpm != null && sceneRpm.RemainingRooms != null, "GameScene_RoomPlacementManager_Present");
+                }
+                finally
+                {
+                    UnityEditor.SceneManagement.EditorSceneManager.CloseScene(scene, true);
+                }
+            }
+        }
+
+        private void CheckItemPrefab(string path, ItemType expectedType, int expectedBonusDice, int expectedSpeedBonus, string expectedSpritePrefix)
+        {
+            GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            string name = System.IO.Path.GetFileNameWithoutExtension(path);
+            Assert(prefab != null, $"ItemPrefab_{name}_Exists");
+            if (prefab == null) return;
+
+            ItemPickup pickup = prefab.GetComponent<ItemPickup>();
+            SpriteRenderer sr = prefab.GetComponent<SpriteRenderer>();
+            BoxCollider2D col = prefab.GetComponent<BoxCollider2D>();
+
+            Assert(prefab.transform.localPosition == Vector3.zero && prefab.transform.localScale == Vector3.one,
+                $"ItemPrefab_{name}_CleanTransform");
+            Assert(sr != null && sr.sprite != null && sr.sprite.name.StartsWith(expectedSpritePrefix),
+                $"ItemPrefab_{name}_PixelArtSprite", $"sprite={sr?.sprite?.name}");
+            Assert(col != null && col.isTrigger && col.size.x <= 1.2f && col.size.y <= 1.2f,
+                $"ItemPrefab_{name}_NormalTriggerCollider", $"size={col?.size}");
+            Assert(pickup != null && pickup.Item != null && pickup.Item.itemType == expectedType,
+                $"ItemPrefab_{name}_ItemType");
+            if (expectedBonusDice > 0)
+                Assert(pickup.Item.bonusDice == expectedBonusDice, $"ItemPrefab_{name}_BonusDice_{expectedBonusDice}", $"got={pickup.Item.bonusDice}");
+            if (expectedSpeedBonus > 0)
+                Assert(pickup.Item.speedBonus == expectedSpeedBonus, $"ItemPrefab_{name}_SpeedBonus_{expectedSpeedBonus}", $"got={pickup.Item.speedBonus}");
+        }
+#endif
     }
 }

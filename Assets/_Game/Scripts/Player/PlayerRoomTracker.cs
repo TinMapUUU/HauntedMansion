@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using TMPro;
+using HauntedMansion.Items;
 
 public class PlayerRoomTracker : MonoBehaviour
 {
@@ -10,9 +11,12 @@ public class PlayerRoomTracker : MonoBehaviour
     [SerializeField] private TMP_Text speedText;
 
     private RoomZone currentRoom;
+    private InventoryManager boundInventory;
+    private int appliedSpeedBonus = 0;
 
     public int SpeedPoints => speedPoints;
     public int MaxSpeedPoints => maxSpeedPoints;
+    public int EffectiveMaxSpeedPoints => GetEffectiveMaxSpeedPoints(InventoryManager.Instance);
     public RoomZone CurrentRoom => currentRoom;
 
     public event Action<RoomZone, RoomZone> OnRoomChanged;
@@ -20,6 +24,8 @@ public class PlayerRoomTracker : MonoBehaviour
 
     private void Start()
     {
+        BindInventory();
+        SyncSpeedBonusFromInventory();
         UpdateSpeedUI();
         if (currentRoom == null)
         {
@@ -36,6 +42,59 @@ public class PlayerRoomTracker : MonoBehaviour
                 }
             }
         }
+    }
+
+    private void OnDestroy()
+    {
+        if (boundInventory != null)
+        {
+            boundInventory.OnInventoryChanged -= HandleInventoryChanged;
+            boundInventory = null;
+        }
+    }
+
+    public int GetEffectiveMaxSpeedPoints(InventoryManager inventory)
+    {
+        int bonus = inventory != null ? inventory.SpeedBonus : 0;
+        return Mathf.Max(1, maxSpeedPoints + bonus);
+    }
+
+    public void BindInventory(InventoryManager inventory = null)
+    {
+        InventoryManager target = inventory != null ? inventory : InventoryManager.Instance;
+        if (boundInventory == target)
+            return;
+
+        if (boundInventory != null)
+        {
+            boundInventory.OnInventoryChanged -= HandleInventoryChanged;
+        }
+
+        boundInventory = target;
+        if (boundInventory != null)
+        {
+            boundInventory.OnInventoryChanged += HandleInventoryChanged;
+        }
+    }
+
+    private void HandleInventoryChanged()
+    {
+        SyncSpeedBonusFromInventory(boundInventory);
+    }
+
+    public void SyncSpeedBonusFromInventory(InventoryManager inventory = null)
+    {
+        InventoryManager activeInv = inventory != null ? inventory : (boundInventory != null ? boundInventory : InventoryManager.Instance);
+        int targetBonus = activeInv != null ? activeInv.SpeedBonus : 0;
+        int delta = targetBonus - appliedSpeedBonus;
+        if (delta == 0)
+            return;
+
+        appliedSpeedBonus = targetBonus;
+        speedPoints = Mathf.Max(0, speedPoints + delta);
+        UpdateSpeedUI();
+        OnSpeedChanged?.Invoke(speedPoints);
+        Debug.Log($"[PlayerRoomTracker] SpeedBonus updated ({delta:+#;-#;0}). SpeedPoints: {speedPoints}, EffectiveMax: {GetEffectiveMaxSpeedPoints(activeInv)}");
     }
 
     public void SetCurrentRoom(RoomZone room)
@@ -71,13 +130,16 @@ public class PlayerRoomTracker : MonoBehaviour
 
     public void StartNewTurn(int rolledSpeed = -1)
     {
+        InventoryManager activeInv = boundInventory != null ? boundInventory : InventoryManager.Instance;
+        appliedSpeedBonus = activeInv != null ? activeInv.SpeedBonus : 0;
+
         if (rolledSpeed >= 1)
         {
             speedPoints = rolledSpeed;
         }
         else
         {
-            speedPoints = maxSpeedPoints;
+            speedPoints = GetEffectiveMaxSpeedPoints(activeInv);
         }
 
         UpdateSpeedUI();
