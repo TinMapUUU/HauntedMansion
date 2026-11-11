@@ -45,6 +45,7 @@ namespace HauntedMansion.Tests
             Test_DiceSystem_SpeedDiceMinFloor();
             Test_PlayerStats_DamageAndDeath();
             Test_PlayerStats_SnapshotRestore();
+            Test_PlayerMovement_DirectionalSprites();
             Test_Inventory_ItemCount_Rule();
             Test_Inventory_AmmoAndArmor();
             Test_Shoes_SpeedBonus_Integration();
@@ -178,6 +179,88 @@ namespace HauntedMansion.Tests
             Assert(stats.Sanity == 3 && go.transform.position == new Vector3(5f, 5f, 0f), "PlayerStats_RestoreSnapshot_RestoresStateAndPosition");
 
             DestroyImmediate(go);
+        }
+
+        // 5b. Player Movement Directional Sprites (Front / Side / Back + FlipX + Lock + Idle Retention)
+        private void Test_PlayerMovement_DirectionalSprites()
+        {
+            Texture2D tex = new Texture2D(16, 16);
+            Sprite front = Sprite.Create(tex, new Rect(0, 0, 16, 16), new Vector2(0.5f, 0f), 16f);
+            Sprite side = Sprite.Create(tex, new Rect(0, 0, 16, 16), new Vector2(0.5f, 0f), 16f);
+            Sprite back = Sprite.Create(tex, new Rect(0, 0, 16, 16), new Vector2(0.5f, 0f), 16f);
+
+            GameObject go = new GameObject("Test_PlayerMovement_Visuals");
+            SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+            PlayerMovement pm = go.AddComponent<PlayerMovement>();
+            pm.SetDirectionalSprites(front, side, back);
+
+            Assert(sr.sprite == front && !sr.flipX && pm.CurrentFacing == PlayerMovement.FacingDirection.Down,
+                "PlayerMovement_InitialVisual_FrontFacing");
+
+            pm.SetMoveInput(Vector2.up);
+            Assert(sr.sprite == back && !sr.flipX && pm.CurrentFacing == PlayerMovement.FacingDirection.Up,
+                "PlayerMovement_MoveUp_UsesBackSprite");
+
+            pm.SetMoveInput(Vector2.left);
+            Assert(sr.sprite == side && !sr.flipX && pm.CurrentFacing == PlayerMovement.FacingDirection.Left,
+                "PlayerMovement_MoveLeft_UsesSideSpriteUnflipped");
+
+            pm.SetMoveInput(Vector2.right);
+            Assert(sr.sprite == side && sr.flipX && pm.CurrentFacing == PlayerMovement.FacingDirection.Right,
+                "PlayerMovement_MoveRight_UsesSideSpriteFlippedX");
+
+            pm.SetMoveInput(Vector2.down);
+            Assert(sr.sprite == front && !sr.flipX && pm.CurrentFacing == PlayerMovement.FacingDirection.Down,
+                "PlayerMovement_MoveDown_UsesFrontSprite");
+
+            // Diagonals
+            pm.SetMoveInput(new Vector2(-1f, 1f));
+            Assert(sr.sprite == back && sr.flipX && pm.CurrentFacing == PlayerMovement.FacingDirection.Up,
+                "PlayerMovement_MoveUpLeft_UsesBackSpriteFlippedX");
+
+            pm.SetMoveInput(new Vector2(1f, 1f));
+            Assert(sr.sprite == back && !sr.flipX && pm.CurrentFacing == PlayerMovement.FacingDirection.Up,
+                "PlayerMovement_MoveUpRight_UsesBackSpriteUnflipped");
+
+            pm.SetMoveInput(new Vector2(1f, -1f));
+            Assert(sr.sprite == front && sr.flipX && pm.CurrentFacing == PlayerMovement.FacingDirection.Down,
+                "PlayerMovement_MoveDownRight_UsesFrontSpriteFlippedX");
+
+            pm.SetMoveInput(new Vector2(-1f, -1f));
+            Assert(sr.sprite == front && !sr.flipX && pm.CurrentFacing == PlayerMovement.FacingDirection.Down,
+                "PlayerMovement_MoveDownLeft_UsesFrontSpriteUnflipped");
+
+            // Idle preserves last facing direction
+            pm.SetMoveInput(Vector2.right);
+            pm.SetMoveInput(Vector2.zero);
+            Assert(sr.sprite == side && sr.flipX && pm.CurrentFacing == PlayerMovement.FacingDirection.Right,
+                "PlayerMovement_Idle_PreservesLastDirection");
+
+            // Movement lock preserves facing and ignores new directional input
+            pm.SetMovementLocked(true);
+            pm.SetMoveInput(Vector2.up);
+            Assert(pm.IsMovementLocked && sr.sprite == side && sr.flipX && pm.CurrentFacing == PlayerMovement.FacingDirection.Right,
+                "PlayerMovement_Locked_IgnoresDirectionalInput");
+
+            pm.SetMovementLocked(false);
+            pm.SetMoveInput(Vector2.up);
+            Assert(!pm.IsMovementLocked && sr.sprite == back && !sr.flipX && pm.CurrentFacing == PlayerMovement.FacingDirection.Up,
+                "PlayerMovement_Unlocked_ResumesDirectionalInput");
+
+            // Fallback safety when optional side/back sprites are null
+            pm.SetDirectionalSprites(front, null, null);
+            pm.SetMoveInput(Vector2.left);
+            bool leftFallbackOk = sr.sprite == front;
+            pm.SetMoveInput(Vector2.up);
+            bool upFallbackOk = sr.sprite == front;
+            Assert(leftFallbackOk && upFallbackOk,
+                "PlayerMovement_MissingSideOrBack_FallsBackToFront");
+
+            DestroyImmediate(go);
+            DestroyImmediate(front);
+            DestroyImmediate(side);
+            DestroyImmediate(back);
+            DestroyImmediate(tex);
         }
 
         // 6. Inventory ItemCount Rule for Minions AI
@@ -1074,20 +1157,29 @@ namespace HauntedMansion.Tests
 #if UNITY_EDITOR
         private void Test_Week1_Prefabs_Rooms_Items_And_Scene()
         {
-            // 1. Player sprite world height check (97px / 64 PPU ~= 1.51m, <= 1.6m)
+            // 1. Player sprite world height & 3-pose sheet check (Front, Side/Walk, Back at PPU=64 ~= 1.48-1.52m, bottom-center pivot)
             UnityEngine.Object[] playerAssets = UnityEditor.AssetDatabase.LoadAllAssetsAtPath("Assets/_Game/Art/Characters/Player_Detective_Sheet.png");
             Sprite detectiveFront = null;
+            Sprite detectiveWalk = null;
+            Sprite detectiveBack = null;
             foreach (var obj in playerAssets)
             {
-                if (obj is Sprite s && s.name == "Detective_Front")
-                {
-                    detectiveFront = s;
-                    break;
-                }
+                if (!(obj is Sprite s)) continue;
+                if (s.name == "Detective_Front") detectiveFront = s;
+                else if (s.name == "Detective_Walk") detectiveWalk = s;
+                else if (s.name == "Detective_Back." || s.name.StartsWith("Detective_Back")) detectiveBack = s;
             }
             Assert(detectiveFront != null && detectiveFront.bounds.size.y <= 1.6f && detectiveFront.bounds.size.y >= 1.0f,
                 "Week1_PlayerSprite_WorldHeightScaled",
                 $"height={detectiveFront?.bounds.size.y}");
+            Assert(detectiveFront != null && detectiveWalk != null && detectiveBack != null &&
+                   Mathf.Approximately(detectiveFront.pivot.y, 0f) &&
+                   Mathf.Approximately(detectiveWalk.pivot.y, 0f) &&
+                   Mathf.Approximately(detectiveBack.pivot.y, 0f) &&
+                   detectiveWalk.bounds.size.y <= 1.6f && detectiveWalk.bounds.size.y >= 1.0f &&
+                   detectiveBack.bounds.size.y <= 1.6f && detectiveBack.bounds.size.y >= 1.0f,
+                "Week1_PlayerSpriteSheet_All3DirectionalSlicesValid",
+                $"front={detectiveFront != null}, walk={detectiveWalk != null}, back={detectiveBack != null}");
 
             // 2. Item Prefabs check (clean sprites, normal collider size <= 1.2m, zero local offset, Pistol bonusDice == 2)
             CheckItemPrefab("Assets/_Game/Prefabs/Items/Pistol.prefab", ItemType.Gun, expectedBonusDice: 2, expectedSpeedBonus: 0, "Item_Gun");
@@ -1215,17 +1307,32 @@ namespace HauntedMansion.Tests
                 try
                 {
                     PlayerRoomTracker sceneTracker = null;
+                    PlayerMovement sceneMovement = null;
+                    SpriteRenderer scenePlayerSr = null;
                     RoomPlacementManager sceneRpm = null;
                     RoomPiece foyerPiece = null;
                     foreach (GameObject root in scene.GetRootGameObjects())
                     {
                         if (sceneTracker == null) sceneTracker = root.GetComponentInChildren<PlayerRoomTracker>(true);
+                        if (sceneMovement == null) sceneMovement = root.GetComponentInChildren<PlayerMovement>(true);
+                        if (scenePlayerSr == null && root.GetComponentInChildren<PlayerRoomTracker>(true) != null)
+                            scenePlayerSr = root.GetComponentInChildren<SpriteRenderer>(true);
                         if (sceneRpm == null) sceneRpm = root.GetComponentInChildren<RoomPlacementManager>(true);
                         if (root.name == "Room_Foyer") foyerPiece = root.GetComponent<RoomPiece>();
                     }
 
                     Assert(sceneTracker != null && sceneTracker.MaxSpeedPoints == 3 && sceneTracker.SpeedPoints == 3,
                         "GameScene_PlayerSpeed_Is3");
+                    Assert(scenePlayerSr != null && scenePlayerSr.sortingLayerName == "Entities" &&
+                           scenePlayerSr.sprite == detectiveFront,
+                        "GameScene_Player_SpriteAndEntitiesLayer",
+                        $"layer={scenePlayerSr?.sortingLayerName}, sprite={scenePlayerSr?.sprite?.name}");
+                    Assert(sceneMovement != null &&
+                           sceneMovement.FrontSprite == detectiveFront &&
+                           sceneMovement.SideSprite == detectiveWalk &&
+                           sceneMovement.BackSprite == detectiveBack,
+                        "GameScene_PlayerMovement_DirectionalSpritesWired",
+                        $"front={sceneMovement?.FrontSprite?.name}, side={sceneMovement?.SideSprite?.name}, back={sceneMovement?.BackSprite?.name}");
                     Assert(foyerPiece != null && foyerPiece.GetRoomZone() != null && foyerPiece.GetRoomZone().IsSafeFoyerZone,
                         "GameScene_RoomFoyer_ActiveSafeRoomZone");
                     Assert(sceneRpm != null && sceneRpm.RemainingRooms != null, "GameScene_RoomPlacementManager_Present");
