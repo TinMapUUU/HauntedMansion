@@ -1,3 +1,10 @@
+## Bàn giao Tuần 1 — thành viên A
+
+- **Thái Văn Quý — Lead Core & Map.** Mục này dùng phân công A hiện tại. Phần phân công trong README cũ bên dưới có thể đã lỗi thời.
+- Phạm vi gồm snap cửa 7 m, ba vùng sảnh an toàn và xử lý cửa cụt hai chiều. A tích hợp và kiểm tra bốn prefab do C bàn giao.
+- Bộ kiểm thử sau tích hợp đạt **99 pass, 0 fail** trước đợt chỉnh hình tường/cửa hiện tại.
+- [Xem bản bàn giao Tuần 1 của thành viên A](docs/HANDOFF_MEMBER_A_WEEK1.md)
+
 # 🏰 HAUNTED MANSION — GAME DESIGN & TECHNICAL ARCHITECTURE BIBLE
 > **Dự án:** Haunted Mansion (Digital Boardgame / Turn-Based Mystery Survival Roguelite)  
 > **Nền tảng:** Unity 6 (`6000.5.9f1`), 2D Top-Down URP  

@@ -2,7 +2,7 @@
 %TAG !u! tag:unity3d.com,2011:
 --- !u!78 &1
 TagManager:
-  serializedVersion: 2
+  serializedVersion: 3
   tags: []
   layers:
   - Default
@@ -11,12 +11,12 @@ TagManager:
   - 
   - Water
   - UI
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
+  - Floor
+  - Walls
+  - Props
+  - Entities
+  - Foreground
+  - RoomBounds
   - 
   - 
   - 
@@ -41,3 +41,21 @@ TagManager:
   - name: Default
     uniqueID: 0
     locked: 0
+  - name: Floor
+    uniqueID: 820014557
+    locked: 0
+  - name: Walls
+    uniqueID: 1105151565
+    locked: 0
+  - name: Props
+    uniqueID: 4220036347
+    locked: 0
+  - name: Entities
+    uniqueID: 123025377
+    locked: 0
+  - name: Foreground
+    uniqueID: 3889813157
+    locked: 0
+  m_RenderingLayers:
+  - Default
+  m_MigratedRenderPipelines: []
