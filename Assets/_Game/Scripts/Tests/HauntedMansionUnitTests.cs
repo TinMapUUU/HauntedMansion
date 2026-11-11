@@ -57,6 +57,7 @@ namespace HauntedMansion.Tests
 #if UNITY_EDITOR
             Test_DeadEndDoors_DeliveredWallSprite();
             Test_Week1_Prefabs_Rooms_Items_And_Scene();
+            Test_Week1_Integration_BuildSettings_Items_And_DeckLeak();
 #endif
 
             Debug.Log("==========================================================");
@@ -473,6 +474,24 @@ namespace HauntedMansion.Tests
             scenario.RegisterEventRoomDiscovery(room2, ScenarioType.Ghost);
             Assert(scenario.HauntTriggered && scenario.ActiveScenario == ScenarioType.Ghost, "ScenarioManager_2EventRooms_HauntTriggered");
 
+            // Also verify Maniac scenario is reachable via Wine Cellar (Maniac) + wild Event room (None)
+            scenario.ResetScenarios();
+            GameObject wineObj = new GameObject("EventRoom_Wine");
+            RoomZone wineRoom = wineObj.AddComponent<RoomZone>();
+            wineRoom.roomName = "Wine Cellar";
+            GameObject ritualObj = new GameObject("EventRoom_Ritual");
+            RoomZone ritualRoom = ritualObj.AddComponent<RoomZone>();
+            ritualRoom.roomName = "Ritual Chamber";
+
+            scenario.RegisterEventRoomDiscovery(wineRoom, ScenarioType.Maniac);
+            Assert(!scenario.HauntTriggered, "ScenarioManager_Maniac_1EventRoom_NotYetTriggered");
+            scenario.RegisterEventRoomDiscovery(ritualRoom, ScenarioType.None);
+            Assert(scenario.HauntTriggered && scenario.ActiveScenario == ScenarioType.Maniac,
+                "ScenarioManager_Maniac_TriggeredWithWildEventRoom",
+                $"triggered={scenario.HauntTriggered}, active={scenario.ActiveScenario}");
+
+            DestroyImmediate(wineObj);
+            DestroyImmediate(ritualObj);
             DestroyImmediate(room1Obj);
             DestroyImmediate(room2Obj);
             DestroyImmediate(scenObj);
@@ -611,6 +630,8 @@ namespace HauntedMansion.Tests
                             Assert(blocker.enabled && !blocker.isTrigger, caseName + "_SolidBlocker");
                             Assert(wall != null && wall.sprite == wallSprite && wall.color == Color.white,
                                 caseName + "_DeliveredSprite");
+                            Assert(wall != null && wall.sortingLayerName == "Walls",
+                                caseName + "_SortingLayerWalls", $"layer={wall?.sortingLayerName}");
                             Assert(wall != null
                                 && Vector2.Distance(wall.bounds.center, blocker.bounds.center) < 0.001f
                                 && Vector2.Distance(wall.bounds.size, blocker.bounds.size) < 0.001f,
@@ -911,6 +932,99 @@ namespace HauntedMansion.Tests
                 Assert(pickup.Item.bonusDice == expectedBonusDice, $"ItemPrefab_{name}_BonusDice_{expectedBonusDice}", $"got={pickup.Item.bonusDice}");
             if (expectedSpeedBonus > 0)
                 Assert(pickup.Item.speedBonus == expectedSpeedBonus, $"ItemPrefab_{name}_SpeedBonus_{expectedSpeedBonus}", $"got={pickup.Item.speedBonus}");
+        }
+
+        private void Test_Week1_Integration_BuildSettings_Items_And_DeckLeak()
+        {
+            // 1. EditorBuildSettings must include Game.unity enabled at index 0
+            var scenes = UnityEditor.EditorBuildSettings.scenes;
+            Assert(scenes != null && scenes.Length > 0 && scenes[0].enabled && scenes[0].path == "Assets/_Game/Scenes/Game.unity",
+                "BuildSettings_GameScene_EnabledAtIndex0",
+                $"count={scenes?.Length}, first={(scenes != null && scenes.Length > 0 ? scenes[0].path : "none")}");
+
+            // 2. Cleanups on Room_WineCellar, Room_Library, and Prop_Bookshelf.asset
+            GameObject winePrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Rooms/Room_WineCellar.prefab");
+            Assert(winePrefab != null && winePrefab.GetComponentInChildren<WindZone>(true) == null,
+                "RoomWineCellar_NoStrayWindZone");
+
+            GameObject libPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Rooms/Room_Library.prefab");
+            LibraryClue libClue = libPrefab != null ? libPrefab.GetComponentInChildren<LibraryClue>(true) : null;
+            var libSo = libClue != null ? new UnityEditor.SerializedObject(libClue) : null;
+            Assert(libSo != null && libSo.FindProperty("libraryRoom")?.objectReferenceValue != null,
+                "RoomLibrary_LibraryClue_WiredToRoomZone");
+
+            TileBase bookshelfTile = UnityEditor.AssetDatabase.LoadAssetAtPath<TileBase>("Assets/_Game/Art/Tiles/Prop_Bookshelf.asset");
+            Assert(bookshelfTile != null, "ArtTiles_PropBookshelfAsset_InTilesFolder");
+
+            // 3. RoomPlacementManager Item spawning (Props sorting layer, Pistol +2, Armor, Shoes +1) & Deck Leak Fix
+            GameObject rpmObj = new GameObject("Test_W1_RPM_Integration");
+            RoomPlacementManager rpm = rpmObj.AddComponent<RoomPlacementManager>();
+            rpm.ForceInitializeDeck();
+
+            GameObject itemRoomObj = new GameObject("Test_ItemRoom");
+            RoomPiece itemPiece = itemRoomObj.AddComponent<RoomPiece>();
+            GameObject itemZoneObj = new GameObject("RoomZone");
+            itemZoneObj.transform.SetParent(itemRoomObj.transform, false);
+            itemZoneObj.AddComponent<RoomZone>();
+
+            var armoryDef = new RoomDefinition { roomName = "Armory", roomType = RoomType.Item, isGunRoom = true };
+            rpm.SetupRoomInteractions(itemPiece, armoryDef);
+            var gunPickup = itemPiece.GetComponentInChildren<ItemPickup>(true);
+            var gunSr = gunPickup != null ? gunPickup.GetComponent<SpriteRenderer>() : null;
+            Assert(gunPickup != null && gunPickup.Item.itemType == ItemType.Gun && gunPickup.Item.bonusDice == 2 &&
+                   gunSr != null && gunSr.sortingLayerName == "Props",
+                "RPM_Armory_SpawnsVisiblePistolOnPropsLayer");
+            if (gunPickup != null) DestroyImmediate(gunPickup.gameObject);
+
+            var vaultDef = new RoomDefinition { roomName = "Vault", roomType = RoomType.Item };
+            rpm.SetupRoomInteractions(itemPiece, vaultDef);
+            var armorPickup = itemPiece.GetComponentInChildren<ItemPickup>(true);
+            var armorSr = armorPickup != null ? armorPickup.GetComponent<SpriteRenderer>() : null;
+            Assert(armorPickup != null && armorPickup.Item.itemType == ItemType.Armor &&
+                   armorSr != null && armorSr.sortingLayerName == "Props",
+                "RPM_Vault_SpawnsVisibleArmorOnPropsLayer");
+            if (armorPickup != null) DestroyImmediate(armorPickup.gameObject);
+
+            var labDef = new RoomDefinition { roomName = "Laboratory", roomType = RoomType.Item };
+            rpm.SetupRoomInteractions(itemPiece, labDef);
+            var shoesPickup = itemPiece.GetComponentInChildren<ItemPickup>(true);
+            var shoesSr = shoesPickup != null ? shoesPickup.GetComponent<SpriteRenderer>() : null;
+            Assert(shoesPickup != null && shoesPickup.Item.itemType == ItemType.Shoes && shoesPickup.Item.speedBonus == 1 &&
+                   shoesSr != null && shoesSr.sortingLayerName == "Props",
+                "RPM_Laboratory_SpawnsVisibleShoesOnPropsLayer");
+            if (shoesPickup != null) DestroyImmediate(shoesPickup.gameObject);
+            DestroyImmediate(itemRoomObj);
+
+            // 4. Deck reservation return when cancelled door is sealed as dead-end
+            int initialDeckCount = rpm.RemainingRooms.Count;
+            GameObject oldRoom = new GameObject("Test_Leak_OldRoom");
+            GameObject newRoom = new GameObject("Test_Leak_NewRoom");
+            oldRoom.transform.position = new Vector3(300f, 300f, 0f);
+            newRoom.transform.position = new Vector3(303f, 300f, 0f);
+            oldRoom.AddComponent<RoomPiece>();
+            RoomPiece newPiece = newRoom.AddComponent<RoomPiece>();
+            oldRoom.AddComponent<RoomZone>();
+            newRoom.AddComponent<RoomZone>();
+            oldRoom.GetComponent<BoxCollider2D>().size = new Vector2(3f, 3f);
+            newRoom.GetComponent<BoxCollider2D>().size = new Vector2(3f, 3f);
+
+            GameObject oldDoorObj = new GameObject("CancelledDoor");
+            oldDoorObj.transform.SetParent(oldRoom.transform, false);
+            oldDoorObj.transform.localPosition = new Vector3(1.5f, 0f, 0f);
+            ExplorationDoor oldDoor = oldDoorObj.AddComponent<ExplorationDoor>();
+            oldDoor.Configure(DoorDirection.East, rpm);
+
+            RoomDefinition reserved = rpm.GetRoomForDoor(oldDoor);
+            Assert(reserved != null && rpm.RemainingRooms.Count == initialDeckCount - 1,
+                "RPM_ReservedDoor_PopsFromDeck");
+            rpm.ResolveDeadEndDoorsBidirectional(newPiece);
+            Assert(rpm.RemainingRooms.Count == initialDeckCount,
+                "RPM_DeadEndSeal_ReturnsReservedCardToDeck",
+                $"remaining={rpm.RemainingRooms.Count}, expected={initialDeckCount}");
+
+            DestroyImmediate(oldRoom);
+            DestroyImmediate(newRoom);
+            DestroyImmediate(rpmObj);
         }
 #endif
     }

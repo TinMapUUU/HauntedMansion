@@ -25,6 +25,11 @@ public class RoomPlacementManager : MonoBehaviour
     [Header("Dead End Walls")]
     [SerializeField] private Sprite deadEndWallSprite;
 
+    [Header("Item Pickups")]
+    [SerializeField] private ItemPickup pistolPrefab;
+    [SerializeField] private ItemPickup armorPrefab;
+    [SerializeField] private ItemPickup shoesPrefab;
+
     // Remaining rooms in deck
     private readonly List<RoomDefinition> remainingRooms = new List<RoomDefinition>();
 
@@ -210,7 +215,7 @@ public class RoomPlacementManager : MonoBehaviour
                 prefab = fallbackPrefab,
                 roomType = RoomType.Item,
                 isGunRoom = false,
-                description = index == 2 ? "Contains a heavy reinforced security vest." : "Contains medical supplies."
+                description = index == 2 ? "Contains a heavy reinforced security vest." : "Alchemy lab containing swift Leather Shoes (+1 Speed)."
             });
         }
 
@@ -380,8 +385,11 @@ public class RoomPlacementManager : MonoBehaviour
         previewRoom.transform.position += targetCenter - previewRoom.GetVisualCenter();
     }
 
-    private RoomDefinition GetRoomForDoor(ExplorationDoor door)
+    public RoomDefinition GetRoomForDoor(ExplorationDoor door)
     {
+        if (door == null)
+            return null;
+
         if (chosenRoomByDoor.TryGetValue(door, out RoomDefinition chosen))
         {
             return chosen;
@@ -398,6 +406,21 @@ public class RoomPlacementManager : MonoBehaviour
 
         chosenRoomByDoor.Add(door, newRoom);
         return newRoom;
+    }
+
+    private void ReleaseReservedRoom(ExplorationDoor door)
+    {
+        if (door == null)
+            return;
+
+        if (chosenRoomByDoor.TryGetValue(door, out RoomDefinition unplaced))
+        {
+            chosenRoomByDoor.Remove(door);
+            if (unplaced != null && !remainingRooms.Contains(unplaced))
+            {
+                remainingRooms.Add(unplaced);
+            }
+        }
     }
 
     // =========================================================
@@ -496,7 +519,7 @@ public class RoomPlacementManager : MonoBehaviour
         isPlacing = false;
     }
 
-    private void SetupRoomInteractions(RoomPiece placedPiece, RoomDefinition def)
+    public void SetupRoomInteractions(RoomPiece placedPiece, RoomDefinition def)
     {
         if (placedPiece == null || def == null)
             return;
@@ -507,52 +530,86 @@ public class RoomPlacementManager : MonoBehaviour
         // 1. ITEM ROOM: Spawn ItemPickup if room type is Item
         if (def.roomType == RoomType.Item)
         {
-            GameObject pickupObj = new GameObject("ItemPickup_" + def.roomName);
-            pickupObj.transform.SetParent(placedPiece.transform);
-            pickupObj.transform.position = center;
-
-            CircleCollider2D col = pickupObj.AddComponent<CircleCollider2D>();
-            col.radius = 0.8f;
-            col.isTrigger = true;
-
-            SpriteRenderer sr = pickupObj.AddComponent<SpriteRenderer>();
-            sr.sprite = CreateItemIconSprite();
-            sr.sortingOrder = 6;
-
-            ItemPickup pickup = pickupObj.AddComponent<ItemPickup>();
-            ItemData item = new ItemData();
-
+            ResolveEditorFallbackItemPrefabs();
             string lowerName = def.roomName.ToLowerInvariant();
+            ItemPickup chosenPrefab = null;
+            ItemData fallbackItem = new ItemData();
+            string fallbackSpritePath = null;
+            Color fallbackTint = Color.white;
+
             if (def.isGunRoom || lowerName.Contains("gun") || lowerName.Contains("armory"))
             {
-                item.itemId = "revolver_" + Guid.NewGuid().ToString().Substring(0, 5);
-                item.itemName = "Pistol";
-                item.itemType = ItemType.Gun;
-                item.ammo = 4;
-                item.bonusDice = 2;
-                item.description = "A reliable revolver. Adds +2 bonus dice to combat duels.";
-                sr.color = new Color(1f, 0.85f, 0.2f); // Gold
+                chosenPrefab = pistolPrefab;
+                fallbackItem.itemId = "revolver_" + Guid.NewGuid().ToString().Substring(0, 5);
+                fallbackItem.itemName = "Pistol";
+                fallbackItem.itemType = ItemType.Gun;
+                fallbackItem.ammo = 4;
+                fallbackItem.bonusDice = 2;
+                fallbackItem.description = "A reliable revolver. Adds +2 bonus dice to combat duels.";
+                fallbackSpritePath = "Assets/_Game/Art/Props/Item_Gun.png";
             }
             else if (lowerName.Contains("vault") || lowerName.Contains("armor"))
             {
-                item.itemId = "armor_" + Guid.NewGuid().ToString().Substring(0, 5);
-                item.itemName = "Reinforced Vest";
-                item.itemType = ItemType.Armor;
-                item.damageReduction = 1;
-                item.description = "Heavy Kevlar-weave vest. Reduces monster duel damage by 1.";
-                sr.color = new Color(0.3f, 0.7f, 1f); // Blue
+                chosenPrefab = armorPrefab;
+                fallbackItem.itemId = "armor_" + Guid.NewGuid().ToString().Substring(0, 5);
+                fallbackItem.itemName = "Armor";
+                fallbackItem.itemType = ItemType.Armor;
+                fallbackItem.damageReduction = 1;
+                fallbackItem.description = "Heavy Kevlar-weave vest. Reduces monster duel damage by 1.";
+                fallbackSpritePath = "Assets/_Game/Art/Props/Item_Armor.png";
+            }
+            else if (lowerName.Contains("medical") || lowerName.Contains("medkit"))
+            {
+                fallbackItem.itemId = "medical_" + Guid.NewGuid().ToString().Substring(0, 5);
+                fallbackItem.itemName = "First Aid Kit";
+                fallbackItem.itemType = ItemType.Medical;
+                fallbackItem.description = "Emergency medical supplies to treat wounds.";
+                fallbackTint = new Color(0.3f, 1f, 0.4f);
             }
             else
             {
-                item.itemId = "medical_" + Guid.NewGuid().ToString().Substring(0, 5);
-                item.itemName = "First Aid Kit";
-                item.itemType = ItemType.Medical;
-                item.description = "Emergency medical supplies to treat wounds.";
-                sr.color = new Color(0.3f, 1f, 0.4f); // Green
+                chosenPrefab = shoesPrefab;
+                fallbackItem.itemId = "shoes_" + Guid.NewGuid().ToString().Substring(0, 5);
+                fallbackItem.itemName = "Leather Shoes";
+                fallbackItem.itemType = ItemType.Shoes;
+                fallbackItem.speedBonus = 1;
+                fallbackItem.description = "Sturdy boots. Grants +1 Speed movement.";
+                fallbackSpritePath = "Assets/_Game/Art/Props/Item_Boot.png";
             }
 
-            pickup.Configure(item);
-            Debug.Log($"[RoomPlacementManager] Spawned {item.itemName} in {def.roomName} at {center}");
+            if (chosenPrefab != null)
+            {
+                ItemPickup spawnedPickup = Instantiate(chosenPrefab, center, Quaternion.identity, placedPiece.transform);
+                spawnedPickup.name = "ItemPickup_" + def.roomName;
+                SpriteRenderer spawnedSr = spawnedPickup.GetComponent<SpriteRenderer>();
+                if (spawnedSr != null)
+                {
+                    spawnedSr.sortingLayerName = "Props";
+                    if (spawnedSr.sortingOrder < 2)
+                        spawnedSr.sortingOrder = 2;
+                }
+                Debug.Log($"[RoomPlacementManager] Spawned {spawnedPickup.Item.itemName} prefab in {def.roomName} at {center}");
+            }
+            else
+            {
+                GameObject pickupObj = new GameObject("ItemPickup_" + def.roomName);
+                pickupObj.transform.SetParent(placedPiece.transform);
+                pickupObj.transform.position = center;
+
+                BoxCollider2D col = pickupObj.AddComponent<BoxCollider2D>();
+                col.size = new Vector2(0.9f, 0.9f);
+                col.isTrigger = true;
+
+                SpriteRenderer sr = pickupObj.AddComponent<SpriteRenderer>();
+                sr.sprite = LoadEditorItemSprite(fallbackSpritePath) ?? CreateItemIconSprite();
+                sr.color = sr.sprite != null && fallbackSpritePath != null ? Color.white : fallbackTint;
+                sr.sortingLayerName = "Props";
+                sr.sortingOrder = 2;
+
+                ItemPickup pickup = pickupObj.AddComponent<ItemPickup>();
+                pickup.Configure(fallbackItem);
+                Debug.Log($"[RoomPlacementManager] Spawned {fallbackItem.itemName} in {def.roomName} at {center}");
+            }
         }
 
         // 2. EVENT ROOM: Add EventTrigger
@@ -587,6 +644,27 @@ public class RoomPlacementManager : MonoBehaviour
                 Debug.Log($"[RoomPlacementManager] LibraryClue attached to {def.roomName}");
             }
         }
+    }
+
+    private void ResolveEditorFallbackItemPrefabs()
+    {
+#if UNITY_EDITOR
+        if (pistolPrefab == null)
+            pistolPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<ItemPickup>("Assets/_Game/Prefabs/Items/Pistol.prefab");
+        if (armorPrefab == null)
+            armorPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<ItemPickup>("Assets/_Game/Prefabs/Items/Armor.prefab");
+        if (shoesPrefab == null)
+            shoesPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<ItemPickup>("Assets/_Game/Prefabs/Items/LeatherShoes.prefab");
+#endif
+    }
+
+    private static Sprite LoadEditorItemSprite(string assetPath)
+    {
+#if UNITY_EDITOR
+        if (!string.IsNullOrEmpty(assetPath))
+            return UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>(assetPath);
+#endif
+        return null;
     }
 
     private Sprite CreateItemIconSprite()
@@ -652,6 +730,8 @@ public class RoomPlacementManager : MonoBehaviour
                 if (matchingDoor != null)
                 {
                     // They connect!
+                    ReleaseReservedRoom(door);
+                    ReleaseReservedRoom(matchingDoor);
                     door.MarkExplored();
                     matchingDoor.MarkExplored();
                     if (MansionGraph.Instance != null && newZone != null)
@@ -663,6 +743,7 @@ public class RoomPlacementManager : MonoBehaviour
                 {
                     // Facing solid wall of adjacent room -> DEAD END!
                     Debug.Log($"[RoomPlacementManager] Dead-end detected: Door '{door.name}' faces solid wall of '{adjacentZone.roomName}'. Sealing into solid wall.");
+                    ReleaseReservedRoom(door);
                     door.SealAsDeadEnd();
                 }
             }
@@ -684,6 +765,8 @@ public class RoomPlacementManager : MonoBehaviour
                 ExplorationDoor matchingOnNew = FindMatchingOppositeDoor(door);
                 if (matchingOnNew != null)
                 {
+                    ReleaseReservedRoom(door);
+                    ReleaseReservedRoom(matchingOnNew);
                     door.MarkExplored();
                     matchingOnNew.MarkExplored();
                     RoomZone otherZone = door.GetComponentInParent<RoomPiece>()?.GetRoomZone();
@@ -696,6 +779,7 @@ public class RoomPlacementManager : MonoBehaviour
                 {
                     // Existing door faces solid perimeter wall of the new room -> DEAD END!
                     Debug.Log($"[RoomPlacementManager] Dead-end detected: Existing door '{door.name}' faces solid wall of new room '{newZone.roomName}'. Sealing into solid wall.");
+                    ReleaseReservedRoom(door);
                     door.SealAsDeadEnd();
                 }
             }
@@ -746,6 +830,7 @@ public class RoomPlacementManager : MonoBehaviour
         {
             if (!door.IsExplored)
             {
+                ReleaseReservedRoom(door);
                 door.SealAsDeadEnd();
                 sealedCount++;
             }
@@ -804,6 +889,8 @@ public class RoomPlacementManager : MonoBehaviour
             ExplorationDoor matchingDoor = FindMatchingOppositeDoor(door);
             if (matchingDoor != null)
             {
+                ReleaseReservedRoom(door);
+                ReleaseReservedRoom(matchingDoor);
                 door.MarkExplored();
                 matchingDoor.MarkExplored();
 
@@ -818,6 +905,7 @@ public class RoomPlacementManager : MonoBehaviour
             else
             {
                 // Faces solid wall -> dead end
+                ReleaseReservedRoom(door);
                 door.SealAsDeadEnd();
                 return true;
             }

@@ -580,7 +580,7 @@ MonoBehaviour:
     isGunRoom: 0
     isWineCellar: 0
     isLibrary: 0
-    description: Alchemy lab with emergency medical kit.
+    description: Alchemy lab containing swift Leather Shoes (+1 Speed).
   - roomName: Library
     prefab: {fileID: 5362515433640111724, guid: 29a47ea04ae107b4a8333dd586996534, type: 3}
     roomType: 1
@@ -624,13 +624,16 @@ MonoBehaviour:
   - roomName: Ritual Chamber
     prefab: {fileID: -5148493550069195715, guid: 99eff7ef4bddd7a4292ac168f31fcf1c, type: 3}
     roomType: 3
-    scenarioAffinity: 1
+    scenarioAffinity: 0
     isGunRoom: 0
     isWineCellar: 0
     isLibrary: 0
     description: Dark circle drawn in ash on the floorboards.
   doorSnapDistance: 7
   deadEndWallSprite: {fileID: 21300000, guid: 74abdb6c2f00ca34ba4b9115a28aaa6f, type: 3}
+  pistolPrefab: {fileID: 3347838645601746274, guid: 2bc64f1530e3dea418c8738363b19c05, type: 3}
+  armorPrefab: {fileID: 4315451047966318037, guid: 477f28a3d38950649b5def8a4da831c5, type: 3}
+  shoesPrefab: {fileID: 1052517423321303966, guid: 77e793d30ad5ec94786ceed739dd6d21, type: 3}
 --- !u!1001 &1009978569
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -191,7 +191,18 @@ namespace HauntedMansion.Core
         {
             Debug.Log("[GameManager] Restarting Game...");
             Scene activeScene = SceneManager.GetActiveScene();
-            SceneManager.LoadScene(activeScene.buildIndex);
+            if (activeScene.buildIndex >= 0)
+            {
+                SceneManager.LoadScene(activeScene.buildIndex);
+            }
+            else if (!string.IsNullOrEmpty(activeScene.path))
+            {
+                SceneManager.LoadScene(activeScene.path);
+            }
+            else
+            {
+                SceneManager.LoadScene(0);
+            }
         }
     }
 }

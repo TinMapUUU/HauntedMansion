@@ -62,10 +62,21 @@ namespace HauntedMansion.Scenario
 
             if (affinity == ScenarioType.None)
             {
-                // Default to Ghost or alternate
-                affinity = discoveredEventCounts[ScenarioType.Ghost] <= discoveredEventCounts[ScenarioType.Maniac]
-                    ? ScenarioType.Ghost
-                    : ScenarioType.Maniac;
+                // Reinforce the leading scenario, or choose evenly on a tie so both Ghost and Maniac remain reachable
+                int ghostCount = discoveredEventCounts[ScenarioType.Ghost];
+                int maniacCount = discoveredEventCounts[ScenarioType.Maniac];
+                if (maniacCount > ghostCount)
+                {
+                    affinity = ScenarioType.Maniac;
+                }
+                else if (ghostCount > maniacCount)
+                {
+                    affinity = ScenarioType.Ghost;
+                }
+                else
+                {
+                    affinity = UnityEngine.Random.value < 0.5f ? ScenarioType.Ghost : ScenarioType.Maniac;
+                }
             }
 
             if (!visitedEventRoomNames.Add(eventRoom.roomName))
