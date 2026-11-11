@@ -160,7 +160,7 @@
 * **Công việc cụ thể:**
   1. Dựng tiếp 6 Prefabs phòng: `Room_Armory`, `Room_Attic`, `Room_MirrorRoom`, `Room_Laboratory`, `Room_Conservatory`, `Room_Crypt`.
   2. **Bố trí Props cản đường (Kiting Cover):** Đặt bàn tiệc dài ($2\times 6$), kệ sách ($1\times 4$), thùng rượu đôi sao cho hành lang chạy trốn rộng tối thiểu **$2.5\text{m}$** (đủ cho 2 nhân vật tránh nhau).
-  3. Cài đặt bẫy trong `Room_WineCellar`: Gắn component `WineCellarTrap.cs` vào cần gạt. Người chơi bấm 'E' (Might $\ge 2$ hoặc có Súng) thả đèn chùm đè chết Maniac!
+  3. Cài đặt bẫy trong `Room_WineCellar`: Gắn component `WineCellarTrap.cs` (kết nối sprite `Trap_Chandelier_Hanging.png` treo trên cao, `Light2D` nến vàng ấm, và `ParticleSystem` khói bụi). Người chơi bấm 'E' (Might $\ge 2$ hoặc có Súng) thả đèn chùm lao xuống đè chết Maniac!
   4. Cài đặt `LibraryClue.cs` trong `Room_Library`: Gieo Sanity $\ge 2$ nhận +1 Sanity và manh mối diệt quái.
 * **Đầu ra bàn giao:** Đủ bộ 10 Prefabs phòng có chướng ngại vật kiting; bẫy đèn chùm Hầm Rượu kích hoạt đè chết Maniac mượt mà.
 

@@ -40,6 +40,13 @@ public class MansionGraph : MonoBehaviour
         RegisterExistingRooms();
     }
 
+    public void ResetAndRegisterExistingRooms()
+    {
+        allRooms.Clear();
+        adjacencyList.Clear();
+        RegisterExistingRooms();
+    }
+
     /// <summary>
     /// Registers all starting rooms found in the scene (such as Foyer, Entrance Hall, Grand Hall).
     /// </summary>

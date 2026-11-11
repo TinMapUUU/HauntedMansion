@@ -25,6 +25,10 @@ public class RoomPlacementManager : MonoBehaviour
     [Header("Dead End Walls")]
     [SerializeField] private Sprite deadEndWallSprite;
 
+    [Header("Trap & Scenario Visuals")]
+    [SerializeField] private WineCellarTrap wineCellarTrapPrefab;
+    [SerializeField] private Sprite wineCellarChandelierSprite;
+
     // Remaining rooms in deck
     private readonly List<RoomDefinition> remainingRooms = new List<RoomDefinition>();
 
@@ -569,10 +573,31 @@ public class RoomPlacementManager : MonoBehaviour
             // Special: Wine Cellar Trap
             if (def.isWineCellar || def.roomName.ToLowerInvariant().Contains("wine"))
             {
-                if (triggerHost.GetComponent<WineCellarTrap>() == null)
+                WineCellarTrap existingTrap = placedPiece.GetComponentInChildren<WineCellarTrap>(true);
+                Sprite chandelierSprite = ResolveWineCellarChandelierSprite();
+                if (existingTrap == null)
                 {
-                    triggerHost.AddComponent<WineCellarTrap>();
-                    Debug.Log($"[RoomPlacementManager] WineCellarTrap attached to {def.roomName}");
+                    if (wineCellarTrapPrefab != null)
+                    {
+                        WineCellarTrap spawnedTrap = Instantiate(
+                            wineCellarTrapPrefab,
+                            center,
+                            Quaternion.identity,
+                            placedPiece.transform);
+                        spawnedTrap.name = "Trap_Chandelier";
+                        spawnedTrap.Configure(zone, chandelierSprite);
+                        Debug.Log($"[RoomPlacementManager] Trap_Chandelier prefab attached to {def.roomName}");
+                    }
+                    else
+                    {
+                        WineCellarTrap addedTrap = triggerHost.AddComponent<WineCellarTrap>();
+                        addedTrap.Configure(zone, chandelierSprite);
+                        Debug.Log($"[RoomPlacementManager] WineCellarTrap attached to {def.roomName}");
+                    }
+                }
+                else
+                {
+                    existingTrap.Configure(zone, chandelierSprite);
                 }
             }
         }
@@ -587,6 +612,18 @@ public class RoomPlacementManager : MonoBehaviour
                 Debug.Log($"[RoomPlacementManager] LibraryClue attached to {def.roomName}");
             }
         }
+    }
+
+    private Sprite ResolveWineCellarChandelierSprite()
+    {
+        if (wineCellarChandelierSprite != null)
+            return wineCellarChandelierSprite;
+
+#if UNITY_EDITOR
+        wineCellarChandelierSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>(
+            "Assets/_Game/Art/Props/Trap_Chandelier_Hanging.png");
+#endif
+        return wineCellarChandelierSprite;
     }
 
     private Sprite CreateItemIconSprite()

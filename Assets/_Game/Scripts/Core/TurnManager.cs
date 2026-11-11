@@ -46,7 +46,12 @@ namespace HauntedMansion.Core
 
         private void Update()
         {
-            if (isProcessingTurn)
+            if (isProcessingTurn || WineCellarTrap.IsAnyTrapDropping)
+                return;
+
+            if (GameManager.Instance != null &&
+                (GameManager.Instance.CurrentPhase == GamePhase.GameOver ||
+                 GameManager.Instance.CurrentPhase == GamePhase.Victory))
                 return;
 
             if (Keyboard.current == null || !Keyboard.current.spaceKey.wasPressedThisFrame)
@@ -69,6 +74,14 @@ namespace HauntedMansion.Core
             }
         }
 
+        public void ResetForNewRun()
+        {
+            StopAllCoroutines();
+            isProcessingTurn = false;
+            turnNumber = 0;
+            currentPhase = TurnPhase.Exploration;
+        }
+
         public void StartHauntTurns()
         {
             turnNumber = 0;
@@ -77,6 +90,14 @@ namespace HauntedMansion.Core
 
         public void StartPlayerTurn()
         {
+            if (WineCellarTrap.IsAnyTrapDropping)
+                return;
+
+            if (GameManager.Instance != null &&
+                (GameManager.Instance.CurrentPhase == GamePhase.GameOver ||
+                 GameManager.Instance.CurrentPhase == GamePhase.Victory))
+                return;
+
             turnNumber++;
             currentPhase = TurnPhase.PlayerTurn;
             isProcessingTurn = false;
@@ -110,7 +131,12 @@ namespace HauntedMansion.Core
 
         public void EndPlayerTurn()
         {
-            if (currentPhase != TurnPhase.PlayerTurn || isProcessingTurn)
+            if (currentPhase != TurnPhase.PlayerTurn || isProcessingTurn || WineCellarTrap.IsAnyTrapDropping)
+                return;
+
+            if (GameManager.Instance != null &&
+                (GameManager.Instance.CurrentPhase == GamePhase.GameOver ||
+                 GameManager.Instance.CurrentPhase == GamePhase.Victory))
                 return;
 
             StartCoroutine(ExecuteMonsterTurnRoutine());
@@ -168,6 +194,11 @@ namespace HauntedMansion.Core
             }
 
             yield return new WaitForSeconds(0.3f);
+
+            while (WineCellarTrap.IsAnyTrapDropping)
+            {
+                yield return null;
+            }
 
             // Check if game ended during monster turn
             if (GameManager.Instance != null &&

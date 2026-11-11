@@ -24,6 +24,7 @@ namespace HauntedMansion.Scenario
             if (Instance == null)
             {
                 Instance = this;
+                ResolveEditorFallbackPrefabs();
             }
             else if (Instance != this)
             {
@@ -31,8 +32,27 @@ namespace HauntedMansion.Scenario
             }
         }
 
+        private void ResolveEditorFallbackPrefabs()
+        {
+#if UNITY_EDITOR
+            if (ghostPrefab == null)
+                ghostPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Enemies/Ghost.prefab");
+            if (minionPrefab == null)
+                minionPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Enemies/Minion.prefab");
+            if (maniacPrefab == null)
+                maniacPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Enemies/Maniac.prefab");
+#endif
+        }
+
+        public void ResetForNewRun()
+        {
+            spawnedBoss = null;
+            spawnedMinions.Clear();
+        }
+
         public void SpawnHaunt(ScenarioType scenario, RoomZone playerCurrentRoom)
         {
+            ResolveEditorFallbackPrefabs();
             spawnedMinions.Clear();
 
             switch (scenario)

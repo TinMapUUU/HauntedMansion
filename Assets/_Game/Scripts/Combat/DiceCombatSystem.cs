@@ -14,6 +14,8 @@ namespace HauntedMansion.Combat
         public bool isTie;
         public int playerRoll;
         public int monsterRoll;
+        public int[] playerRolls;
+        public int[] monsterRolls;
         public int delta;
         public int damage;
         public bool monsterStunned;
@@ -68,10 +70,10 @@ namespace HauntedMansion.Combat
             int monsterDiceCount = Mathf.Max(1, monster != null ? monster.Might : 3);
 
             // 3. Roll special D6 dice [0, 0, 1, 1, 1, 2]
-            int playerRoll = DiceSystem.RollTotal(playerDiceCount, "Player Combat Roll");
-            int monsterRoll = DiceSystem.RollTotal(monsterDiceCount, "Monster Combat Roll");
+            int playerRoll = DiceSystem.RollTotal(playerDiceCount, "Player Combat Roll", out int[] playerRolls);
+            int monsterRoll = DiceSystem.RollTotal(monsterDiceCount, "Monster Combat Roll", out int[] monsterRolls);
 
-            return ExecuteDuelWithRolls(player, monster, playerTracker, playerMovement, playerRoll, monsterRoll);
+            return ExecuteDuelWithRolls(player, monster, playerTracker, playerMovement, playerRoll, monsterRoll, null, null, playerRolls, monsterRolls);
         }
 
         /// <summary>
@@ -85,7 +87,9 @@ namespace HauntedMansion.Combat
             int playerRoll, 
             int monsterRoll,
             InventoryManager inventory = null,
-            MansionGraph graph = null)
+            MansionGraph graph = null,
+            int[] playerRolls = null,
+            int[] monsterRolls = null)
         {
             if (playerMovement != null)
             {
@@ -96,6 +100,8 @@ namespace HauntedMansion.Combat
             {
                 playerRoll = playerRoll,
                 monsterRoll = monsterRoll,
+                playerRolls = playerRolls ?? DecomposeTotalToFaces(playerRoll),
+                monsterRolls = monsterRolls ?? DecomposeTotalToFaces(monsterRoll),
                 delta = Mathf.Abs(playerRoll - monsterRoll)
             };
 
@@ -161,6 +167,19 @@ namespace HauntedMansion.Combat
 
             OnDuelCompleted?.Invoke(result);
             return result;
+        }
+
+        private static int[] DecomposeTotalToFaces(int total)
+        {
+            if (total <= 0)
+                return new[] { 0 };
+
+            int twos = total / 2;
+            int ones = total % 2;
+            int[] faces = new int[twos + ones];
+            for (int i = 0; i < twos; i++) faces[i] = 2;
+            if (ones > 0) faces[twos] = 1;
+            return faces;
         }
     }
 }

@@ -44,13 +44,19 @@ namespace HauntedMansion.Dice
         /// </summary>
         public static int RollTotal(int count, string rollContext = "")
         {
+            return RollTotal(count, rollContext, out _);
+        }
+
+        public static int RollTotal(int count, string rollContext, out int[] rolls)
+        {
             if (count <= 0)
             {
-                OnDiceRolled?.Invoke(0, Array.Empty<int>(), rollContext);
+                rolls = Array.Empty<int>();
+                OnDiceRolled?.Invoke(0, rolls, rollContext);
                 return 0;
             }
 
-            int[] rolls = RollDice(count);
+            rolls = RollDice(count);
             int total = 0;
             for (int i = 0; i < rolls.Length; i++)
             {

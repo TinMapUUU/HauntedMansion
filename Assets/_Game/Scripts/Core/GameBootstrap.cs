@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using HauntedMansion.Combat;
 using HauntedMansion.Enemy;
 using HauntedMansion.Items;
@@ -14,21 +15,62 @@ namespace HauntedMansion.Core
     /// </summary>
     public static class GameBootstrap
     {
+        private static bool sceneLoadedSubscribed = false;
+
+        private static GameObject activeManagersRoot = null;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void OnSceneLoaded()
         {
             EnsureManagers();
             EnsurePlayerComponents();
+
+            if (!sceneLoadedSubscribed)
+            {
+                sceneLoadedSubscribed = true;
+                SceneManager.sceneLoaded += OnUnitySceneLoaded;
+            }
+        }
+
+        private static void OnUnitySceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                if (root.name == "[System_Managers]" && activeManagersRoot != null && root != activeManagersRoot)
+                {
+                    Object.Destroy(root);
+                }
+            }
+
+            EnsureManagers();
+            MansionGraph.Instance?.ResetAndRegisterExistingRooms();
+            ScenarioManager.Instance?.ResetScenarios();
+            HauntSpawnManager.Instance?.ResetForNewRun();
+            TurnManager.Instance?.ResetForNewRun();
+
+            if (InventoryManager.Instance != null)
+            {
+                InventoryManager.Instance.ResetInventory();
+                if (InventoryManager.Instance.ItemCount == 0)
+                {
+                    GrantStartingRevolver(InventoryManager.Instance);
+                }
+            }
+
+            EnsurePlayerComponents();
+            GameManager.Instance?.ResetForNewRun();
+            UIManager.Instance?.ResetForNewRun();
         }
 
         public static void EnsureManagers()
         {
-            GameObject managersRoot = GameObject.Find("[System_Managers]");
+            GameObject managersRoot = activeManagersRoot != null ? activeManagersRoot : GameObject.Find("[System_Managers]");
             if (managersRoot == null)
             {
                 managersRoot = new GameObject("[System_Managers]");
-                Object.DontDestroyOnLoad(managersRoot);
             }
+            activeManagersRoot = managersRoot;
+            Object.DontDestroyOnLoad(managersRoot);
 
             if (MansionGraph.Instance == null)
             {
@@ -77,18 +119,11 @@ namespace HauntedMansion.Core
                 GameObject obj = new GameObject("InventoryManager");
                 obj.transform.SetParent(managersRoot.transform);
                 InventoryManager inv = obj.AddComponent<InventoryManager>();
-
-                // Provide starting investigator equipment
-                ItemData startingGun = new ItemData
-                {
-                    itemId = "starting_revolver",
-                    itemName = "Old Revolver",
-                    itemType = ItemType.Gun,
-                    ammo = 4,
-                    bonusDice = 1,
-                    description = "A reliable snub-nosed revolver. Consumes 1 ammo per duel."
-                };
-                inv.AddItem(startingGun);
+                GrantStartingRevolver(inv);
+            }
+            else if (InventoryManager.Instance.ItemCount == 0)
+            {
+                GrantStartingRevolver(InventoryManager.Instance);
             }
 
             if (UIManager.Instance == null)
@@ -120,6 +155,23 @@ namespace HauntedMansion.Core
                 playerObj.AddComponent<PlayerGunCombat>();
                 Debug.Log("[GameBootstrap] Added PlayerGunCombat to Player GameObject.");
             }
+        }
+
+        private static void GrantStartingRevolver(InventoryManager inv)
+        {
+            if (inv == null)
+                return;
+
+            ItemData startingGun = new ItemData
+            {
+                itemId = "starting_revolver",
+                itemName = "Old Revolver",
+                itemType = ItemType.Gun,
+                ammo = 4,
+                bonusDice = 1,
+                description = "A reliable snub-nosed revolver. Consumes 1 ammo per duel."
+            };
+            inv.AddItem(startingGun);
         }
     }
 }

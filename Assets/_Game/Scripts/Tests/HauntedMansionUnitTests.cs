@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.Tilemaps;
+using UnityEngine.UI;
 using HauntedMansion.Combat;
 using HauntedMansion.Core;
 using HauntedMansion.Dice;
@@ -9,6 +11,7 @@ using HauntedMansion.Enemy;
 using HauntedMansion.Items;
 using HauntedMansion.Player;
 using HauntedMansion.Scenario;
+using HauntedMansion.UI;
 
 namespace HauntedMansion.Tests
 {
@@ -49,6 +52,10 @@ namespace HauntedMansion.Tests
             Test_Combat_PlayerWins_DamageAndPushback();
             Test_Combat_MonsterWins_ArmorReduction();
             Test_Maniac_TrapDefeat();
+            Test_WineCellarTrap_VisualCrushAndReset();
+            Test_WineCellarTrap_EdgeCases_RequirementsAndWrongRoom();
+            Test_WineCellarTrap_RotatedRoomAndVictoryDelay();
+            Test_CameraFollow_TriggerShake();
             Test_LibraryClue_SanityInvestigation();
             Test_ScenarioManager_HauntTrigger();
             Test_MansionGraph_BFS_FurthestRoom_And_DeadEndPush();
@@ -57,6 +64,7 @@ namespace HauntedMansion.Tests
 #if UNITY_EDITOR
             Test_DeadEndDoors_DeliveredWallSprite();
             Test_Week1_Prefabs_Rooms_Items_And_Scene();
+            Test_Week2_UI_EnemyPrefabs_And_Carpets();
 #endif
 
             Debug.Log("==========================================================");
@@ -418,6 +426,326 @@ namespace HauntedMansion.Tests
             DestroyImmediate(playerObj);
             DestroyImmediate(roomObj);
             DestroyImmediate(trapObj);
+        }
+
+        // 11b. Wine Cellar Trap Single-Sprite Visual Sequence, Crush Transform, Light/Particles & Reset
+        private void Test_WineCellarTrap_VisualCrushAndReset()
+        {
+            GameObject roomObj = new GameObject("WineCellarRoom_Visual");
+            RoomZone room = roomObj.AddComponent<RoomZone>();
+            room.roomName = "Wine Cellar";
+
+            GameObject playerObj = new GameObject("Test_Player_TrapVisual");
+            PlayerStats pStats = playerObj.AddComponent<PlayerStats>();
+            pStats.ResetStats();
+            PlayerRoomTracker tracker = playerObj.AddComponent<PlayerRoomTracker>();
+            tracker.SetCurrentRoom(room);
+
+            GameObject monsterObj = new GameObject("Test_Maniac_TrapVisual");
+            MonsterStats maniac = monsterObj.AddComponent<MonsterStats>();
+            maniac.Configure(MonsterType.Maniac, mightVal: 4, speedVal: 2, soulVal: 0, gunImmunity: true, healthVal: 10);
+            maniac.SetCurrentRoom(room);
+            monsterObj.transform.position = new Vector3(2.5f, -1.5f, 0f);
+
+            GameObject trapObj = new GameObject("Trap_Visual");
+            trapObj.transform.SetParent(roomObj.transform, false);
+
+            GameObject chandelierObj = new GameObject("Chandelier");
+            chandelierObj.transform.SetParent(trapObj.transform, false);
+            chandelierObj.transform.localPosition = new Vector3(0f, 3.5f, 0f);
+
+            Texture2D tex = new Texture2D(16, 16);
+            Sprite testSprite = Sprite.Create(tex, new Rect(0, 0, 16, 16), new Vector2(0.5f, 0.5f), 16f);
+            SpriteRenderer sr = chandelierObj.AddComponent<SpriteRenderer>();
+            sr.sprite = testSprite;
+            sr.color = Color.white;
+
+            GameObject lightObj = new GameObject("CandleLight");
+            lightObj.transform.SetParent(chandelierObj.transform, false);
+            Light2D candleLight = lightObj.AddComponent<Light2D>();
+            candleLight.lightType = Light2D.LightType.Point;
+            candleLight.color = Color.white;
+
+            GameObject dustObj = new GameObject("DustParticles");
+            dustObj.transform.SetParent(trapObj.transform, false);
+            ParticleSystem dustPs = dustObj.AddComponent<ParticleSystem>();
+
+            WineCellarTrap trap = trapObj.AddComponent<WineCellarTrap>();
+            trap.Configure(room);
+            trap.ConfigureVisuals(chandelierObj.transform, sr, candleLight, dustPs);
+
+            Assert(!trap.IsTriggered && candleLight.enabled && sr.color == Color.white,
+                "WineCellarTrap_InitialState_ArmedWithCandleLightOn");
+
+            bool triggered = trap.CheckAndTriggerTrapImmediate(tracker, maniac);
+            Assert(triggered && trap.IsTriggered && maniac.Health == 0,
+                "WineCellarTrap_ImmediateImpact_KillsManiac");
+
+            bool secondTriggerRejected = trap.CheckAndTriggerTrap(tracker, maniac);
+            Assert(!secondTriggerRejected, "WineCellarTrap_DoubleTrigger_Rejected");
+
+            bool landedOnManiac = Mathf.Approximately(chandelierObj.transform.position.x, 2.5f) &&
+                                  Mathf.Approximately(chandelierObj.transform.position.y, -1.5f);
+            Assert(landedOnManiac, "WineCellarTrap_Impact_LandedAtManiacPosition");
+
+            float zDelta = Mathf.Abs(Mathf.DeltaAngle(45f, chandelierObj.transform.localEulerAngles.z));
+            Assert(zDelta < 0.01f, "WineCellarTrap_Impact_Rotated45Degrees");
+            Assert(Mathf.Approximately(chandelierObj.transform.localScale.y, 0.6f) &&
+                   Mathf.Approximately(chandelierObj.transform.localScale.x, 1f),
+                "WineCellarTrap_Impact_SquashedScaleYTo60Percent");
+            Assert(sr.color == Color.gray, "WineCellarTrap_Impact_ColorGrayToExtinguishCandles");
+            Assert(!candleLight.enabled, "WineCellarTrap_Impact_CandleLightDisabled");
+            Assert(dustPs.isPlaying, "WineCellarTrap_Impact_DustParticlesTriggered");
+
+            // Reset trap (e.g. for Restart/Respawn at Setpoint)
+            trap.ResetTrap();
+            Assert(!trap.IsTriggered && !trap.IsDropping, "WineCellarTrap_Reset_ClearsTriggeredState");
+            Assert(chandelierObj.transform.localPosition == new Vector3(0f, 3.5f, 0f),
+                "WineCellarTrap_Reset_RestoresHangingPosition");
+            float resetZDelta = Mathf.Abs(Mathf.DeltaAngle(0f, chandelierObj.transform.localEulerAngles.z));
+            Assert(resetZDelta < 0.01f && chandelierObj.transform.localScale == Vector3.one,
+                "WineCellarTrap_Reset_RestoresRotationAndScale");
+            Assert(sr.color == Color.white && candleLight.enabled && !dustPs.isPlaying,
+                "WineCellarTrap_Reset_RestoresColorCandleLightAndStopsParticles");
+
+            // Can trigger again after reset
+            GameObject monster2Obj = new GameObject("Test_Maniac_Respawned");
+            MonsterStats maniac2 = monster2Obj.AddComponent<MonsterStats>();
+            maniac2.Configure(MonsterType.Maniac, mightVal: 4, speedVal: 2, soulVal: 0, gunImmunity: true, healthVal: 10);
+            maniac2.SetCurrentRoom(room);
+            Assert(trap.CheckAndTriggerTrapImmediate(tracker, maniac2) && maniac2.Health == 0,
+                "WineCellarTrap_AfterReset_CanTriggerAgain");
+
+            DestroyImmediate(monsterObj);
+            DestroyImmediate(monster2Obj);
+            DestroyImmediate(playerObj);
+            DestroyImmediate(roomObj);
+            DestroyImmediate(testSprite);
+            DestroyImmediate(tex);
+        }
+
+        // 11c. Wine Cellar Trap Edge Cases (Wrong room, Low Might without Gun, Gun fallback, Dead Maniac)
+        private void Test_WineCellarTrap_EdgeCases_RequirementsAndWrongRoom()
+        {
+            GameObject wineRoomObj = new GameObject("WineCellar_Edge");
+            RoomZone wineRoom = wineRoomObj.AddComponent<RoomZone>();
+            wineRoom.roomName = "Wine Cellar";
+
+            GameObject kitchenRoomObj = new GameObject("Kitchen_Edge");
+            RoomZone kitchenRoom = kitchenRoomObj.AddComponent<RoomZone>();
+            kitchenRoom.roomName = "Kitchen";
+
+            GameObject playerObj = new GameObject("Test_Player_TrapEdge");
+            PlayerStats pStats = playerObj.AddComponent<PlayerStats>();
+            pStats.ResetStats();
+            PlayerRoomTracker tracker = playerObj.AddComponent<PlayerRoomTracker>();
+
+            GameObject monsterObj = new GameObject("Test_Maniac_TrapEdge");
+            MonsterStats maniac = monsterObj.AddComponent<MonsterStats>();
+            maniac.Configure(MonsterType.Maniac, mightVal: 4, speedVal: 2, soulVal: 0, gunImmunity: true, healthVal: 10);
+            maniac.SetCurrentRoom(wineRoom);
+
+            GameObject trapObj = new GameObject("Trap_Edge");
+            WineCellarTrap trap = trapObj.AddComponent<WineCellarTrap>();
+            trap.Configure(wineRoom);
+
+            // 1. Player in wrong room
+            tracker.SetCurrentRoom(kitchenRoom);
+            Assert(!trap.CheckAndTriggerTrap(tracker, maniac) && !trap.IsTriggered,
+                "WineCellarTrap_WrongRoom_Fails");
+
+            // 2. Player in Wine Cellar, Might < 2, No Gun
+            tracker.SetCurrentRoom(wineRoom);
+            pStats.TakeDamage(StatType.Might, 2); // Might = 1
+
+            InventoryManager existingInv = InventoryManager.Instance;
+            InventorySnapshot savedSnapshot = default;
+            bool hadExistingInv = existingInv != null;
+            if (hadExistingInv)
+            {
+                savedSnapshot = existingInv.CreateSnapshot();
+                existingInv.ResetInventory();
+            }
+
+            Assert(!trap.CheckAndTriggerTrap(tracker, maniac) && !trap.IsTriggered,
+                "WineCellarTrap_LowMightAndNoGun_Fails");
+
+            // 3. Player with Might < 2 BUT HasGun = true
+            GameObject invObj = null;
+            InventoryManager activeInv = existingInv;
+            if (!hadExistingInv)
+            {
+                invObj = new GameObject("Test_Trap_Inv");
+                activeInv = invObj.AddComponent<InventoryManager>();
+                activeInv.ResetInventory();
+            }
+
+            activeInv.AddItem(new ItemData { itemId = "trap_gun", itemName = "Revolver", itemType = ItemType.Gun, ammo = 1 });
+            Assert(trap.CheckAndTriggerTrapImmediate(tracker, maniac) && maniac.Health == 0,
+                "WineCellarTrap_LowMightWithGun_Succeeds");
+
+            // 4. Dead Maniac cannot re-trigger after reset
+            trap.ResetTrap();
+            Assert(!trap.CheckAndTriggerTrap(tracker, maniac) && !trap.IsTriggered,
+                "WineCellarTrap_DeadManiac_Fails");
+
+            if (hadExistingInv)
+            {
+                existingInv.RestoreSnapshot(savedSnapshot);
+            }
+            if (invObj != null)
+            {
+                DestroyImmediate(invObj);
+            }
+            DestroyImmediate(monsterObj);
+            DestroyImmediate(playerObj);
+            DestroyImmediate(wineRoomObj);
+            DestroyImmediate(kitchenRoomObj);
+            DestroyImmediate(trapObj);
+        }
+
+        // 11d. Rotated Room Orientation, Auto-Created Chandelier Visual & Victory UI Delay
+        private void Test_WineCellarTrap_RotatedRoomAndVictoryDelay()
+        {
+            GameObject roomPieceObj = new GameObject("RotatedWineCellarPiece");
+            RoomPiece piece = roomPieceObj.AddComponent<RoomPiece>();
+
+            GameObject zoneObj = new GameObject("RoomZone");
+            zoneObj.transform.SetParent(roomPieceObj.transform, false);
+            BoxCollider2D zoneCol = zoneObj.AddComponent<BoxCollider2D>();
+            zoneCol.isTrigger = true;
+            zoneCol.offset = new Vector2(-0.5f, 1.5f);
+            zoneCol.size = new Vector2(5f, 5f);
+            RoomZone wineZone = zoneObj.AddComponent<RoomZone>();
+            wineZone.roomName = "Wine Cellar";
+
+            // Rotate room 180 degrees (2 clockwise steps) like RoomPlacementManager
+            piece.Rotate90Clockwise();
+            piece.Rotate90Clockwise();
+            Physics2D.SyncTransforms();
+
+            Texture2D tex = new Texture2D(32, 32);
+            Sprite chandelierSprite = Sprite.Create(tex, new Rect(0, 0, 32, 32), new Vector2(0.5f, 0.5f), 32f);
+
+            WineCellarTrap trap = zoneObj.AddComponent<WineCellarTrap>();
+            trap.Configure(wineZone, chandelierSprite);
+
+            Vector2 center = wineZone.GetCenterPosition();
+            bool createdOverhead = trap.HasVisualChandelier &&
+                                   trap.ChandelierTransform != null &&
+                                   trap.ChandelierTransform.position.y > center.y + 0.5f &&
+                                   trap.ChandelierTransform.position.y <= center.y + 2.5f;
+            float uprightDelta = trap.ChandelierTransform != null
+                ? Mathf.Abs(Mathf.DeltaAngle(0f, trap.ChandelierTransform.eulerAngles.z))
+                : 999f;
+            Assert(createdOverhead && uprightDelta < 0.01f,
+                "WineCellarTrap_RotatedRoom_HangsUprightAboveCenter",
+                $"created={trap.HasVisualChandelier}, posY={trap.ChandelierTransform?.position.y}, centerY={center.y}, uprightDelta={uprightDelta}");
+
+            // Manually rotated parent without RoomPiece.Rotate90Clockwise(), and disabled BoxCollider2D before SyncTransforms
+            GameObject manualParent = new GameObject("ManualRotatedWineCellar");
+            manualParent.transform.rotation = Quaternion.Euler(0f, 0f, -90f);
+            BoxCollider2D manualCol = manualParent.AddComponent<BoxCollider2D>();
+            manualCol.offset = new Vector2(-0.5f, 1.5f);
+            manualCol.size = new Vector2(5f, 5f);
+            manualCol.enabled = false;
+            RoomZone manualZone = manualParent.AddComponent<RoomZone>();
+            manualZone.roomName = "Wine Cellar";
+            Vector2 manualCenter = manualZone.GetCenterPosition();
+            Vector2 expectedManualCenter = manualParent.transform.TransformPoint(manualCol.offset);
+            Assert(Vector2.Distance(manualCenter, expectedManualCenter) < 0.01f,
+                "RoomZone_GetCenterPosition_AccurateWhileColliderDisabledAndRotated",
+                $"got={manualCenter}, expected={expectedManualCenter}");
+
+            GameObject childTrapObj = new GameObject("ChildTrap");
+            childTrapObj.transform.SetParent(manualParent.transform, false);
+            GameObject childVisualObj = new GameObject("Chandelier");
+            childVisualObj.transform.SetParent(childTrapObj.transform, false);
+            childVisualObj.transform.localPosition = new Vector3(0f, 2f, 0f);
+            SpriteRenderer childSr = childVisualObj.AddComponent<SpriteRenderer>();
+            childSr.sprite = chandelierSprite;
+            WineCellarTrap manualTrap = childTrapObj.AddComponent<WineCellarTrap>();
+            manualTrap.Configure(manualZone, chandelierSprite);
+            float manualUprightDelta = Mathf.Abs(Mathf.DeltaAngle(0f, childVisualObj.transform.eulerAngles.z));
+            Assert(manualUprightDelta < 0.01f && Vector2.Distance(childTrapObj.transform.position, expectedManualCenter) < 0.01f,
+                "WineCellarTrap_ManuallyRotatedParent_HangsUprightAtCenter",
+                $"uprightDelta={manualUprightDelta}, pos={childTrapObj.transform.position}, expected={expectedManualCenter}");
+
+            // Dead player with Gun cannot trigger trap
+            GameObject deadPlayerObj = new GameObject("DeadPlayerWithGun");
+            PlayerStats deadStats = deadPlayerObj.AddComponent<PlayerStats>();
+            deadStats.ResetStats();
+            PlayerRoomTracker deadTracker = deadPlayerObj.AddComponent<PlayerRoomTracker>();
+            deadTracker.SetCurrentRoom(manualZone);
+            deadStats.TakeDamage(StatType.Sanity, 10);
+            GameObject gunInvObj = new GameObject("DeadPlayerGunInv");
+            InventoryManager gunInv = gunInvObj.AddComponent<InventoryManager>();
+            gunInv.ResetInventory();
+            gunInv.AddItem(new ItemData { itemId = "dead_gun", itemName = "Revolver", itemType = ItemType.Gun, ammo = 2 });
+            GameObject mObj = new GameObject("LiveManiac");
+            MonsterStats liveManiac = mObj.AddComponent<MonsterStats>();
+            liveManiac.Configure(MonsterType.Maniac, 4, 2, 0, true, 10);
+            liveManiac.SetCurrentRoom(manualZone);
+            Assert(!manualTrap.CheckAndTriggerTrapImmediate(deadTracker, liveManiac) && !manualTrap.IsTriggered,
+                "WineCellarTrap_DeadPlayerWithGun_Rejected");
+
+            DestroyImmediate(mObj);
+            DestroyImmediate(gunInvObj);
+            DestroyImmediate(deadPlayerObj);
+            DestroyImmediate(manualParent);
+
+            GameManager existingGm = GameManager.Instance;
+            GameObject gmObj = null;
+            GameManager gm = existingGm;
+            GamePhase previousPhase = existingGm != null ? existingGm.CurrentPhase : GamePhase.Exploration;
+            if (gm == null)
+            {
+                gmObj = new GameObject("Test_GameManager_VictoryDelay");
+                gm = gmObj.AddComponent<GameManager>();
+            }
+
+            gm.SetGamePhase(GamePhase.Haunt);
+            gm.TriggerVictory("Chandelier crushed Maniac!", 0.7f);
+            Assert(gm.CurrentPhase == GamePhase.Victory && Mathf.Approximately(gm.VictoryUiDelaySeconds, 0.7f),
+                "GameManager_TriggerVictory_SetsPhaseImmediatelyAndPreservesUiDelay");
+
+            gm.SetGamePhase(GamePhase.Haunt);
+            Assert(Mathf.Approximately(gm.VictoryUiDelaySeconds, 0f),
+                "GameManager_SetGamePhase_ClearsVictoryUiDelay");
+
+            gm.ResetForNewRun();
+            Assert(gm.CurrentPhase == GamePhase.Exploration && Mathf.Approximately(gm.VictoryUiDelaySeconds, 0f) && !gm.HasSetpoint,
+                "GameManager_ResetForNewRun_RestoresExplorationAndClearsDelay");
+
+            if (existingGm != null)
+            {
+                existingGm.SetGamePhase(previousPhase);
+            }
+            if (gmObj != null)
+            {
+                DestroyImmediate(gmObj);
+            }
+            DestroyImmediate(roomPieceObj);
+            DestroyImmediate(chandelierSprite);
+            DestroyImmediate(tex);
+        }
+
+        // 11e. CameraFollow Shake Activation and Input Validation
+        private void Test_CameraFollow_TriggerShake()
+        {
+            GameObject camObj = new GameObject("Test_CameraFollow");
+            CameraFollow cam = camObj.AddComponent<CameraFollow>();
+
+            Assert(!cam.IsShaking, "CameraFollow_InitialState_NotShaking");
+
+            cam.TriggerShake(0f, 0.5f);
+            cam.TriggerShake(0.25f, 0f);
+            Assert(!cam.IsShaking, "CameraFollow_NonPositiveParams_Ignored");
+
+            cam.TriggerShake(0.25f, 0.28f);
+            Assert(cam.IsShaking, "CameraFollow_TriggerShake_ActivatesShaking");
+
+            DestroyImmediate(camObj);
         }
 
         // 12. Library Clue Sanity Investigation
@@ -911,6 +1239,382 @@ namespace HauntedMansion.Tests
                 Assert(pickup.Item.bonusDice == expectedBonusDice, $"ItemPrefab_{name}_BonusDice_{expectedBonusDice}", $"got={pickup.Item.bonusDice}");
             if (expectedSpeedBonus > 0)
                 Assert(pickup.Item.speedBonus == expectedSpeedBonus, $"ItemPrefab_{name}_SpeedBonus_{expectedSpeedBonus}", $"got={pickup.Item.speedBonus}");
+        }
+
+        // 18. Week 2 Assets, Enemy Prefabs, HUD Canvas, Dice Duel Modal, Carpet Tiles & Game Scene Wiring
+        private void Test_Week2_UI_EnemyPrefabs_And_Carpets()
+        {
+            // 1. Carpet Tile Assets & Palette
+            TileBase libCarpetTile = UnityEditor.AssetDatabase.LoadAssetAtPath<TileBase>("Assets/_Game/Art/Tiles/Tile_Carpet_Library.asset");
+            TileBase wineCarpetTile = UnityEditor.AssetDatabase.LoadAssetAtPath<TileBase>("Assets/_Game/Art/Tiles/Tile_Carpet_Floor_Wine.asset");
+            Assert(libCarpetTile != null, "Week2_TileCarpetLibrary_AssetExists");
+            Assert(wineCarpetTile != null, "Week2_TileCarpetWine_AssetExists");
+
+            GameObject palettePrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Tiles/Palettes/Mansion_Palette.prefab");
+            Assert(palettePrefab != null, "Week2_MansionPalette_Exists");
+            if (palettePrefab != null)
+            {
+                Tilemap palMap = palettePrefab.GetComponentInChildren<Tilemap>(true);
+                bool hasLibTile = false;
+                bool hasWineTile = false;
+                if (palMap != null)
+                {
+                    BoundsInt pb = palMap.cellBounds;
+                    for (int y = pb.yMin; y < pb.yMax; y++)
+                    {
+                        for (int x = pb.xMin; x < pb.xMax; x++)
+                        {
+                            TileBase t = palMap.GetTile(new Vector3Int(x, y, 0));
+                            if (t == libCarpetTile) hasLibTile = true;
+                            if (t == wineCarpetTile) hasWineTile = true;
+                        }
+                    }
+                }
+                Assert(hasLibTile && hasWineTile, "Week2_MansionPalette_ContainsCarpetTiles");
+            }
+
+            // Room_Library and Room_WineCellar use their carpet tiles
+            GameObject roomLib = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Rooms/Room_Library.prefab");
+            GameObject roomWine = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Rooms/Room_WineCellar.prefab");
+            Assert(RoomHasFloorTile(roomLib, libCarpetTile), "Week2_RoomLibrary_UsesLibraryCarpetTile");
+            Assert(RoomHasFloorTile(roomWine, wineCarpetTile), "Week2_RoomWineCellar_UsesWineCarpetTile");
+
+            // 2. Enemy Prefabs (Maniac, Ghost, Minion)
+            CheckEnemyPrefab("Assets/_Game/Prefabs/Enemies/Maniac.prefab", MonsterType.Maniac, expectedMight: 4, expectedSpeed: 2, expectedImmune: true, expectedSpritePrefix: "Char_Maniac", isMinion: false);
+            CheckEnemyPrefab("Assets/_Game/Prefabs/Enemies/Ghost.prefab", MonsterType.Ghost, expectedMight: 3, expectedSpeed: 2, expectedImmune: false, expectedSpritePrefix: "Char_Ghost", isMinion: false);
+            CheckEnemyPrefab("Assets/_Game/Prefabs/Enemies/Minion.prefab", MonsterType.Minion, expectedMight: 1, expectedSpeed: 1, expectedImmune: false, expectedSpritePrefix: "Char_Minion", isMinion: true);
+
+            // Runtime spawn test via HauntSpawnManager using fallback/serialized Enemy prefabs
+            MansionGraph prevGraph = MansionGraph.Instance;
+            bool createdGraph = prevGraph == null;
+            GameObject graphObj = createdGraph ? new GameObject("Test_W2_Graph") : null;
+            MansionGraph activeGraph = createdGraph ? graphObj.AddComponent<MansionGraph>() : prevGraph;
+            if (createdGraph) MansionGraph.SetInstance(activeGraph);
+
+            bool createdSpawnMgr = HauntSpawnManager.Instance == null;
+            GameObject spawnObj = createdSpawnMgr ? new GameObject("Test_W2_HauntSpawn") : null;
+            HauntSpawnManager spawnMgr = createdSpawnMgr ? spawnObj.AddComponent<HauntSpawnManager>() : HauntSpawnManager.Instance;
+
+            GameObject foyerRoomObj = new GameObject("Test_W2_Foyer");
+            RoomZone foyerRoom = foyerRoomObj.AddComponent<RoomZone>();
+            foyerRoom.roomName = "Foyer";
+            GameObject farRoomObj = new GameObject("Test_W2_Far");
+            RoomZone farRoom = farRoomObj.AddComponent<RoomZone>();
+            farRoom.roomName = "Cellar";
+            activeGraph.RegisterRoom(foyerRoom);
+            activeGraph.RegisterRoom(farRoom);
+            activeGraph.AddConnection(foyerRoom, farRoom);
+
+            spawnMgr.SpawnHaunt(ScenarioType.Maniac, foyerRoom);
+            SpriteRenderer spawnedManiacSr = spawnMgr.SpawnedBoss != null ? spawnMgr.SpawnedBoss.GetComponentInChildren<SpriteRenderer>(true) : null;
+            Assert(spawnMgr.SpawnedBoss != null &&
+                   spawnMgr.SpawnedBoss.Type == MonsterType.Maniac &&
+                   spawnedManiacSr != null &&
+                   spawnedManiacSr.sprite != null &&
+                   spawnedManiacSr.sprite.name.StartsWith("Char_Maniac"),
+                "Week2_HauntSpawnManager_SpawnsManiacWithCharManiacSprite");
+            if (spawnMgr.SpawnedBoss != null) DestroyImmediate(spawnMgr.SpawnedBoss.gameObject);
+            spawnMgr.ResetForNewRun();
+
+            spawnMgr.SpawnHaunt(ScenarioType.Ghost, foyerRoom);
+            SpriteRenderer spawnedGhostSr = spawnMgr.SpawnedBoss != null ? spawnMgr.SpawnedBoss.GetComponentInChildren<SpriteRenderer>(true) : null;
+            bool minionsOk = spawnMgr.SpawnedMinions.Count == 2;
+            foreach (var min in spawnMgr.SpawnedMinions)
+            {
+                SpriteRenderer msr = min != null ? min.GetComponentInChildren<SpriteRenderer>(true) : null;
+                if (msr == null || msr.sprite == null || !msr.sprite.name.StartsWith("Char_Minion"))
+                {
+                    minionsOk = false;
+                }
+            }
+            Assert(spawnMgr.SpawnedBoss != null &&
+                   spawnedGhostSr != null &&
+                   spawnedGhostSr.sprite != null &&
+                   spawnedGhostSr.sprite.name.StartsWith("Char_Ghost") &&
+                   minionsOk,
+                "Week2_HauntSpawnManager_SpawnsGhostAndMinionsWithSprites");
+            if (spawnMgr.SpawnedBoss != null) DestroyImmediate(spawnMgr.SpawnedBoss.gameObject);
+            foreach (var min in spawnMgr.SpawnedMinions)
+            {
+                if (min != null) DestroyImmediate(min.gameObject);
+            }
+            spawnMgr.ResetForNewRun();
+            DestroyImmediate(foyerRoomObj);
+            DestroyImmediate(farRoomObj);
+            if (!createdGraph && activeGraph != null)
+            {
+                activeGraph.ResetAndRegisterExistingRooms();
+            }
+            if (spawnObj != null) DestroyImmediate(spawnObj);
+            if (graphObj != null)
+            {
+                DestroyImmediate(graphObj);
+                MansionGraph.SetInstance(prevGraph);
+            }
+
+            // 3. HUD Canvas Prefab & Live Update Check
+            GameObject hudPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/UI/HUD_Canvas.prefab");
+            Assert(hudPrefab != null, "Week2_HUDCanvasPrefab_Exists");
+            if (hudPrefab != null)
+            {
+                GameObject hudInst = Instantiate(hudPrefab);
+                HUDCanvasView hud = hudInst.GetComponent<HUDCanvasView>();
+                Canvas hudCanvas = hudInst.GetComponent<Canvas>();
+                CanvasScaler hudScaler = hudInst.GetComponent<CanvasScaler>();
+
+                Assert(hud != null && hudCanvas != null && hudScaler != null, "Week2_HUDCanvasPrefab_HasRequiredComponents");
+                if (hud != null)
+                {
+                    Assert(hud.MightValueText != null && hud.SanityValueText != null && hud.SpeedValueText != null,
+                        "Week2_HUDCanvas_StatTextsWired");
+                    Assert(hud.GunSlotText != null && hud.ArmorSlotText != null && hud.ShoesSlotText != null &&
+                           hud.GunSlotIcon != null && hud.GunSlotIcon.sprite != null && hud.GunSlotIcon.sprite.name.StartsWith("Item_Gun") &&
+                           hud.ArmorSlotIcon != null && hud.ArmorSlotIcon.sprite != null && hud.ArmorSlotIcon.sprite.name.StartsWith("Item_Armor") &&
+                           hud.ShoesSlotIcon != null && hud.ShoesSlotIcon.sprite != null && hud.ShoesSlotIcon.sprite.name.StartsWith("Item_Boot"),
+                        "Week2_HUDCanvas_InventorySlotsAndIconsWired");
+                    Assert(hud.GameOverPanel != null && !hud.GameOverPanel.activeSelf &&
+                           hud.VictoryPanel != null && !hud.VictoryPanel.activeSelf,
+                        "Week2_HUDCanvas_EndModalsInitiallyHidden");
+                    Assert(hud.RespawnSetpointButton != null && hud.RestartButton != null && hud.PlayAgainButton != null,
+                        "Week2_HUDCanvas_ButtonsWired");
+
+                    var so = new UnityEditor.SerializedObject(hud);
+                    Image mightImg = so.FindProperty("mightIcon")?.objectReferenceValue as Image;
+                    Image sanityImg = so.FindProperty("sanityIcon")?.objectReferenceValue as Image;
+                    Image speedImg = so.FindProperty("speedIcon")?.objectReferenceValue as Image;
+                    Assert(mightImg != null && mightImg.sprite != null && mightImg.sprite.name.StartsWith("Icon_Might") &&
+                           sanityImg != null && sanityImg.sprite != null && sanityImg.sprite.name.StartsWith("Icon_Sanity") &&
+                           speedImg != null && speedImg.sprite != null && speedImg.sprite.name.StartsWith("Icon_Speed"),
+                        "Week2_HUDCanvas_StatIconsWired");
+
+                    // Live refresh verification
+                    GameObject testPlayerObj = new GameObject("Test_HUD_Player");
+                    PlayerStats pStats = testPlayerObj.AddComponent<PlayerStats>();
+                    pStats.ResetStats();
+                    PlayerRoomTracker pTracker = testPlayerObj.AddComponent<PlayerRoomTracker>();
+                    GameObject testInvObj = new GameObject("Test_HUD_Inv");
+                    InventoryManager inv = testInvObj.AddComponent<InventoryManager>();
+                    inv.ResetInventory();
+                    inv.AddItem(new ItemData { itemId = "gun", itemName = "Pistol", itemType = ItemType.Gun, ammo = 4, bonusDice = 2 });
+                    inv.AddItem(new ItemData { itemId = "boots", itemName = "Boots", itemType = ItemType.Shoes, speedBonus = 1 });
+                    pTracker.SyncSpeedBonusFromInventory(inv);
+
+                    hud.RefreshHeader("Library", "Exploration | Test");
+                    hud.RefreshStats(pStats, pTracker, inv);
+                    hud.RefreshInventory(inv);
+
+                    Assert(hud.SpeedValueText.text.Contains("4") &&
+                           hud.GunSlotText.text.Contains("AMMO 4") &&
+                           hud.ShoesSlotText.text.Contains("+1 SPD"),
+                        "Week2_HUDCanvas_LiveRefreshReflectsStatsAndItems",
+                        $"speed={hud.SpeedValueText.text}, gun={hud.GunSlotText.text}, shoes={hud.ShoesSlotText.text}");
+
+                    DestroyImmediate(testPlayerObj);
+                    DestroyImmediate(testInvObj);
+                }
+                DestroyImmediate(hudInst);
+            }
+
+            // 4. Dice Duel Modal Prefab & Face Sprite Wiring
+            GameObject duelPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/UI/DiceDuel_Modal.prefab");
+            Assert(duelPrefab != null, "Week2_DiceDuelModalPrefab_Exists");
+            if (duelPrefab != null)
+            {
+                GameObject modalInst = Instantiate(duelPrefab);
+                DiceDuelModalView modal = modalInst.GetComponent<DiceDuelModalView>();
+                Assert(modal != null, "Week2_DiceDuelModalPrefab_HasView");
+                if (modal != null)
+                {
+                    Assert(modal.DiceFace0 != null && modal.DiceFace0.name.StartsWith("Dice_Face_0") &&
+                           modal.DiceFace1 != null && modal.DiceFace1.name.StartsWith("Dice_Face_1") &&
+                           modal.DiceFace2 != null && modal.DiceFace2.name.StartsWith("Dice_Face_2"),
+                        "Week2_DiceDuelModal_FaceSpritesWired");
+                    Assert(!modal.IsShowing, "Week2_DiceDuelModal_StartsHidden");
+                    Assert(modal.PlayerDiceSlots != null && modal.PlayerDiceSlots.Length >= 6 &&
+                           modal.MonsterDiceSlots != null && modal.MonsterDiceSlots.Length >= 6,
+                        "Week2_DiceDuelModal_Has6PlusDiceSlotsPerSide");
+
+                    DuelResult mockDuel = new DuelResult
+                    {
+                        isPlayerWinner = true,
+                        playerRoll = 3,
+                        monsterRoll = 1,
+                        playerRolls = new[] { 0, 1, 2 },
+                        monsterRolls = new[] { 1 },
+                        delta = 2,
+                        damage = 2,
+                        message = "Victory!"
+                    };
+                    modal.ShowDuel(mockDuel);
+
+                    Assert(modal.IsShowing &&
+                           modal.PlayerDiceSlots[0].gameObject.activeSelf && modal.PlayerDiceSlots[0].sprite == modal.DiceFace0 &&
+                           modal.PlayerDiceSlots[1].gameObject.activeSelf && modal.PlayerDiceSlots[1].sprite == modal.DiceFace1 &&
+                           modal.PlayerDiceSlots[2].gameObject.activeSelf && modal.PlayerDiceSlots[2].sprite == modal.DiceFace2 &&
+                           !modal.PlayerDiceSlots[3].gameObject.activeSelf &&
+                           modal.MonsterDiceSlots[0].gameObject.activeSelf && modal.MonsterDiceSlots[0].sprite == modal.DiceFace1,
+                        "Week2_DiceDuelModal_ShowDuelDisplaysExactFaceSpritesAndHidesUnused");
+
+                    modal.Hide();
+                    Assert(!modal.IsShowing, "Week2_DiceDuelModal_HideClosesModal");
+
+                    // End-to-end DiceCombatSystem -> UIManager -> DiceDuelModalView check
+                    DiceCombatSystem prevCombat = DiceCombatSystem.Instance;
+                    bool createdCombat = prevCombat == null;
+                    bool createdUi = UIManager.Instance == null;
+                    GameObject combatObj = createdCombat ? new GameObject("Test_W2_Combat") : null;
+                    DiceCombatSystem combat = createdCombat ? combatObj.AddComponent<DiceCombatSystem>() : prevCombat;
+                    if (createdCombat) DiceCombatSystem.SetInstance(combat);
+                    GameObject uiObj = createdUi ? new GameObject("Test_W2_UI") : null;
+                    UIManager uiMgr = createdUi ? uiObj.AddComponent<UIManager>() : UIManager.Instance;
+
+                    var uiSo = new UnityEditor.SerializedObject(uiMgr);
+                    var prevModalProp = uiSo.FindProperty("diceDuelModalView").objectReferenceValue;
+                    uiSo.FindProperty("diceDuelModalView").objectReferenceValue = modal;
+                    uiSo.ApplyModifiedPropertiesWithoutUndo();
+                    uiMgr.ResetForNewRun();
+
+                    GameObject pObj = new GameObject("Test_Duel_P");
+                    PlayerStats ps = pObj.AddComponent<PlayerStats>();
+                    ps.ResetStats();
+                    PlayerRoomTracker pt = pObj.AddComponent<PlayerRoomTracker>();
+                    GameObject mObj = new GameObject("Test_Duel_M");
+                    MonsterStats ms = mObj.AddComponent<MonsterStats>();
+                    ms.Configure(MonsterType.Ghost, 3, 2, 0, false);
+
+                    DuelResult liveResult = combat.ExecuteDuel(ps, ms, pt, null);
+                    bool rollsInBounds = liveResult.playerRolls != null && liveResult.playerRolls.Length >= 3 &&
+                                         liveResult.monsterRolls != null && liveResult.monsterRolls.Length >= 3;
+                    if (rollsInBounds)
+                    {
+                        foreach (int f in liveResult.playerRolls) if (f < 0 || f > 2) rollsInBounds = false;
+                        foreach (int f in liveResult.monsterRolls) if (f < 0 || f > 2) rollsInBounds = false;
+                    }
+                    Assert(rollsInBounds && modal.IsShowing, "Week2_DiceCombat_TriggersDiceDuelModalWithRolls");
+
+                    uiSo.FindProperty("diceDuelModalView").objectReferenceValue = prevModalProp;
+                    uiSo.ApplyModifiedPropertiesWithoutUndo();
+                    DestroyImmediate(pObj);
+                    DestroyImmediate(mObj);
+                    if (uiObj != null) DestroyImmediate(uiObj);
+                    if (combatObj != null)
+                    {
+                        DestroyImmediate(combatObj);
+                        DiceCombatSystem.SetInstance(prevCombat);
+                    }
+                }
+                DestroyImmediate(modalInst);
+            }
+
+            // 5. Game.unity Scene Week 2 Wiring Check (EditMode / batchmode)
+            if (!Application.isPlaying)
+            {
+                var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/_Game/Scenes/Game.unity", UnityEditor.SceneManagement.OpenSceneMode.Additive);
+                try
+                {
+                    HUDCanvasView sceneHud = null;
+                    DiceDuelModalView sceneModal = null;
+                    RoomPlacementManager sceneRpm = null;
+                    HauntSpawnManager sceneHsm = null;
+                    UIManager sceneUiMgr = null;
+                    SpriteRenderer scenePlayerSr = null;
+
+                    foreach (GameObject root in scene.GetRootGameObjects())
+                    {
+                        if (sceneHud == null) sceneHud = root.GetComponentInChildren<HUDCanvasView>(true);
+                        if (sceneModal == null) sceneModal = root.GetComponentInChildren<DiceDuelModalView>(true);
+                        if (sceneRpm == null) sceneRpm = root.GetComponentInChildren<RoomPlacementManager>(true);
+                        if (sceneHsm == null) sceneHsm = root.GetComponentInChildren<HauntSpawnManager>(true);
+                        if (sceneUiMgr == null) sceneUiMgr = root.GetComponentInChildren<UIManager>(true);
+                        if (scenePlayerSr == null && root.GetComponentInChildren<PlayerRoomTracker>(true) != null)
+                            scenePlayerSr = root.GetComponentInChildren<SpriteRenderer>(true);
+                    }
+
+                    Assert(sceneHud != null && sceneModal != null, "Week2_GameScene_HasHUDCanvasAndDiceDuelModal");
+                    Assert(scenePlayerSr != null && scenePlayerSr.sprite != null && scenePlayerSr.sprite.name.StartsWith("Detective_Front"),
+                        "Week2_GameScene_PlayerHasDetectiveSprite");
+
+                    if (sceneRpm != null)
+                    {
+                        var rpmSo = new UnityEditor.SerializedObject(sceneRpm);
+                        var trapPrefab = rpmSo.FindProperty("wineCellarTrapPrefab")?.objectReferenceValue as WineCellarTrap;
+                        var chanSprite = rpmSo.FindProperty("wineCellarChandelierSprite")?.objectReferenceValue as Sprite;
+                        var wallSprite = rpmSo.FindProperty("deadEndWallSprite")?.objectReferenceValue as Sprite;
+                        Assert(trapPrefab != null && trapPrefab.gameObject.name == "Trap_Chandelier" &&
+                               chanSprite != null && wallSprite != null,
+                            "Week2_GameScene_RoomPlacementManager_TrapAndSpritesWired");
+                    }
+                    else
+                    {
+                        Assert(false, "Week2_GameScene_RoomPlacementManager_Present");
+                    }
+
+                    Assert(sceneHsm != null && sceneUiMgr != null, "Week2_GameScene_SystemManagersPresent");
+                    if (sceneHsm != null)
+                    {
+                        var hsmSo = new UnityEditor.SerializedObject(sceneHsm);
+                        Assert(hsmSo.FindProperty("ghostPrefab")?.objectReferenceValue != null &&
+                               hsmSo.FindProperty("minionPrefab")?.objectReferenceValue != null &&
+                               hsmSo.FindProperty("maniacPrefab")?.objectReferenceValue != null,
+                            "Week2_GameScene_HauntSpawnManager_All3EnemyPrefabsWired");
+                    }
+                    if (sceneUiMgr != null)
+                    {
+                        var uimSo = new UnityEditor.SerializedObject(sceneUiMgr);
+                        Assert(uimSo.FindProperty("hudView")?.objectReferenceValue != null &&
+                               uimSo.FindProperty("diceDuelModalView")?.objectReferenceValue != null &&
+                               uimSo.FindProperty("hudPrefab")?.objectReferenceValue != null &&
+                               uimSo.FindProperty("diceDuelModalPrefab")?.objectReferenceValue != null,
+                            "Week2_GameScene_UIManager_HUDAndDuelModalWired");
+                    }
+                }
+                finally
+                {
+                    UnityEditor.SceneManagement.EditorSceneManager.CloseScene(scene, true);
+                }
+            }
+        }
+
+        private bool RoomHasFloorTile(GameObject roomPrefab, TileBase targetTile)
+        {
+            if (roomPrefab == null || targetTile == null) return false;
+            foreach (var tm in roomPrefab.GetComponentsInChildren<Tilemap>(true))
+            {
+                if (tm.name != "Tilemap_Floor") continue;
+                BoundsInt b = tm.cellBounds;
+                for (int y = b.yMin; y < b.yMax; y++)
+                {
+                    for (int x = b.xMin; x < b.xMax; x++)
+                    {
+                        if (tm.GetTile(new Vector3Int(x, y, 0)) == targetTile)
+                            return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private void CheckEnemyPrefab(string path, MonsterType expectedType, int expectedMight, int expectedSpeed, bool expectedImmune, string expectedSpritePrefix, bool isMinion)
+        {
+            GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            string label = System.IO.Path.GetFileNameWithoutExtension(path);
+            Assert(prefab != null, $"EnemyPrefab_{label}_Exists");
+            if (prefab == null) return;
+
+            MonsterStats stats = prefab.GetComponent<MonsterStats>();
+            SpriteRenderer sr = prefab.GetComponentInChildren<SpriteRenderer>(true);
+            Collider2D col = prefab.GetComponent<Collider2D>();
+
+            Assert(stats != null && stats.Type == expectedType && stats.Might == expectedMight &&
+                   stats.Speed == expectedSpeed && stats.ImmuneToGun == expectedImmune,
+                $"EnemyPrefab_{label}_MonsterStatsConfigured");
+            Assert(isMinion ? prefab.GetComponent<MinionController>() != null : prefab.GetComponent<MonsterController>() != null,
+                $"EnemyPrefab_{label}_ControllerAttached");
+            Assert(sr != null && sr.sprite != null && sr.sprite.name.StartsWith(expectedSpritePrefix) &&
+                   sr.sortingLayerName == "Entities",
+                $"EnemyPrefab_{label}_SpriteAndSortingLayer",
+                $"sprite={sr?.sprite?.name}, layer={sr?.sortingLayerName}");
+            Assert(col != null && col.isTrigger, $"EnemyPrefab_{label}_TriggerCollider");
         }
 #endif
     }

@@ -40,9 +40,11 @@ namespace HauntedMansion.Core
         [SerializeField] private GamePhase currentPhase = GamePhase.Exploration;
 
         private SetpointSnapshot setpointSnapshot = null;
+        private PlayerStats boundPlayerStats = null;
 
         public GamePhase CurrentPhase => currentPhase;
         public bool HasSetpoint => setpointSnapshot != null && setpointSnapshot.isValid;
+        public float VictoryUiDelaySeconds { get; private set; }
 
         public event Action<GamePhase> OnGamePhaseChanged;
         public event Action<string> OnGameOverTriggered;
@@ -61,23 +63,63 @@ namespace HauntedMansion.Core
             }
         }
 
+        private void OnDestroy()
+        {
+            if (boundPlayerStats != null)
+            {
+                boundPlayerStats.OnPlayerDied -= HandlePlayerDied;
+                boundPlayerStats = null;
+            }
+
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+        }
+
         private void Start()
         {
             SetGamePhase(GamePhase.Exploration);
+            BindPlayerEvents();
+        }
 
+        public void ResetForNewRun()
+        {
+            setpointSnapshot = null;
+            SetGamePhase(GamePhase.Exploration);
+            BindPlayerEvents();
+        }
+
+        public void BindPlayerEvents()
+        {
             PlayerStats playerStats = FindAnyObjectByType<PlayerStats>();
-            if (playerStats != null)
+            if (boundPlayerStats == playerStats)
+                return;
+
+            if (boundPlayerStats != null)
             {
-                playerStats.OnPlayerDied += (cause) =>
-                {
-                    TriggerGameOver(cause, $"Your {cause} dropped to 0! You perished in the mansion.");
-                };
+                boundPlayerStats.OnPlayerDied -= HandlePlayerDied;
             }
+
+            boundPlayerStats = playerStats;
+            if (boundPlayerStats != null)
+            {
+                boundPlayerStats.OnPlayerDied += HandlePlayerDied;
+            }
+        }
+
+        private void HandlePlayerDied(StatType cause)
+        {
+            TriggerGameOver(cause, $"Your {cause} dropped to 0! You perished in the mansion.");
         }
 
         public void SetGamePhase(GamePhase phase)
         {
             currentPhase = phase;
+            if (phase != GamePhase.Victory)
+            {
+                VictoryUiDelaySeconds = 0f;
+            }
             Debug.Log($"[GameManager] Game Phase changed to: {phase}");
             OnGamePhaseChanged?.Invoke(phase);
         }
@@ -131,6 +173,13 @@ namespace HauntedMansion.Core
                 Destroy(m.gameObject);
             }
 
+            // 3b. Reset any triggered Wine Cellar chandelier traps
+            WineCellarTrap[] traps = FindObjectsByType<WineCellarTrap>();
+            foreach (var trap in traps)
+            {
+                trap.ResetTrap();
+            }
+
             // 4. Re-spawn Haunt from saved scenario
             if (HauntSpawnManager.Instance != null && tracker != null)
             {
@@ -169,11 +218,12 @@ namespace HauntedMansion.Core
             OnGameOverTriggered?.Invoke(fullMessage);
         }
 
-        public void TriggerVictory(string message = "")
+        public void TriggerVictory(string message = "", float uiDelaySeconds = 0f)
         {
             if (currentPhase == GamePhase.GameOver || currentPhase == GamePhase.Victory)
                 return;
 
+            VictoryUiDelaySeconds = Mathf.Max(0f, uiDelaySeconds);
             SetGamePhase(GamePhase.Victory);
 
             PlayerMovement movement = FindAnyObjectByType<PlayerMovement>();

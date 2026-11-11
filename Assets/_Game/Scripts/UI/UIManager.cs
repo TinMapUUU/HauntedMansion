@@ -16,6 +16,12 @@ namespace HauntedMansion.UI
         public static UIManager Instance { get; private set; }
 
         [Header("Optional Canvas UI References")]
+        [SerializeField] private HUDCanvasView hudView;
+        [SerializeField] private DiceDuelModalView diceDuelModalView;
+        [SerializeField] private HUDCanvasView hudPrefab;
+        [SerializeField] private DiceDuelModalView diceDuelModalPrefab;
+
+        [Header("Legacy TMP References (Optional)")]
         [SerializeField] private TMP_Text statsText;
         [SerializeField] private TMP_Text speedText;
         [SerializeField] private TMP_Text inventoryText;
@@ -30,6 +36,15 @@ namespace HauntedMansion.UI
         private float duelResultTimer = 0f;
         private string gameOverReason = "";
         private string victoryReason = "";
+        private bool victoryOverlayReady = false;
+        private Coroutine victoryRevealCoroutine;
+        private bool managersSubscribed = false;
+        private PlayerStats boundPlayerStats = null;
+        private PlayerRoomTracker boundRoomTracker = null;
+        private HUDCanvasView wiredHudButtons = null;
+
+        public HUDCanvasView HudView => hudView;
+        public DiceDuelModalView DuelModalView => diceDuelModalView;
 
         private void Awake()
         {
@@ -45,34 +60,140 @@ namespace HauntedMansion.UI
 
         private void Start()
         {
+            EnsureUIViews();
             SubscribeEvents();
+            RefreshAllUI();
+
+            if (GameManager.Instance != null && GameManager.Instance.CurrentPhase == GamePhase.Victory)
+            {
+                HandleVictoryTriggered(victoryReason);
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (victoryRevealCoroutine != null)
+            {
+                StopCoroutine(victoryRevealCoroutine);
+                victoryRevealCoroutine = null;
+            }
+        }
+
+        private void OnDestroy()
+        {
+            UnbindPlayerEvents();
+
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+        }
+
+        public void ResetForNewRun()
+        {
+            if (victoryRevealCoroutine != null)
+            {
+                StopCoroutine(victoryRevealCoroutine);
+                victoryRevealCoroutine = null;
+            }
+
+            lastBannerMessage = "";
+            bannerTimer = 0f;
+            showDuelResult = false;
+            duelResultTimer = 0f;
+            gameOverReason = "";
+            victoryReason = "";
+            victoryOverlayReady = false;
+
+            EnsureUIViews();
+
+            if (gameOverPanel != null) gameOverPanel.SetActive(false);
+            if (victoryPanel != null) victoryPanel.SetActive(false);
+            if (hudView != null)
+            {
+                hudView.SetBanner("");
+                hudView.ShowGameOver(false);
+                hudView.ShowVictory(false);
+            }
+            if (diceDuelModalView != null)
+            {
+                diceDuelModalView.Hide();
+            }
+
+            SubscribeEvents();
+            RefreshAllUI();
+        }
+
+        public void EnsureUIViews()
+        {
+            if (hudView == null)
+            {
+                hudView = FindAnyObjectByType<HUDCanvasView>();
+                if (hudView == null && hudPrefab != null)
+                {
+                    hudView = Instantiate(hudPrefab);
+                }
+            }
+
+            if (diceDuelModalView == null)
+            {
+                diceDuelModalView = FindAnyObjectByType<DiceDuelModalView>();
+                if (diceDuelModalView == null && diceDuelModalPrefab != null)
+                {
+                    diceDuelModalView = Instantiate(diceDuelModalPrefab);
+                }
+            }
+
+            if (hudView != null && wiredHudButtons != hudView)
+            {
+                wiredHudButtons = hudView;
+                if (hudView.RespawnSetpointButton != null)
+                {
+                    hudView.RespawnSetpointButton.onClick.RemoveListener(OnRespawnClicked);
+                    hudView.RespawnSetpointButton.onClick.AddListener(OnRespawnClicked);
+                }
+                if (hudView.RestartButton != null)
+                {
+                    hudView.RestartButton.onClick.RemoveListener(OnRestartClicked);
+                    hudView.RestartButton.onClick.AddListener(OnRestartClicked);
+                }
+                if (hudView.PlayAgainButton != null)
+                {
+                    hudView.PlayAgainButton.onClick.RemoveListener(OnRestartClicked);
+                    hudView.PlayAgainButton.onClick.AddListener(OnRestartClicked);
+                }
+            }
+        }
+
+        private void OnRespawnClicked()
+        {
+            GameManager.Instance?.RestoreSetpointSnapshot();
+        }
+
+        private void OnRestartClicked()
+        {
+            GameManager.Instance?.RestartGame();
         }
 
         private void SubscribeEvents()
         {
-            PlayerStats stats = FindAnyObjectByType<PlayerStats>();
-            if (stats != null)
-            {
-                stats.OnStatsChanged += (m, s, sp) => UpdateStatsUI();
-            }
+            BindPlayerEvents();
+
+            if (managersSubscribed)
+                return;
+
+            managersSubscribed = true;
 
             if (InventoryManager.Instance != null)
             {
-                InventoryManager.Instance.OnInventoryChanged += UpdateInventoryUI;
-                InventoryManager.Instance.OnInventoryChanged += UpdateStatsUI;
-                InventoryManager.Instance.OnAmmoChanged += (ammo) => UpdateInventoryUI();
+                InventoryManager.Instance.OnInventoryChanged += HandleInventoryChanged;
+                InventoryManager.Instance.OnAmmoChanged += HandleAmmoChanged;
             }
 
             if (ScenarioManager.Instance != null)
             {
-                ScenarioManager.Instance.OnHauntTriggered += (scenario) =>
-                {
-                    ShowBanner($"HAUNT TRIGGERED!\nScenario: {scenario}\nSurvive the mansion!");
-                };
-                ScenarioManager.Instance.OnScenarioClueRevealed += (clue) =>
-                {
-                    ShowBanner(clue, 7f);
-                };
+                ScenarioManager.Instance.OnHauntTriggered += HandleHauntTriggered;
+                ScenarioManager.Instance.OnScenarioClueRevealed += HandleScenarioClueRevealed;
             }
 
             if (DiceCombatSystem.Instance != null)
@@ -82,16 +203,165 @@ namespace HauntedMansion.UI
 
             if (GameManager.Instance != null)
             {
-                GameManager.Instance.OnGameOverTriggered += (msg) =>
+                GameManager.Instance.OnGamePhaseChanged += HandleGamePhaseChanged;
+                GameManager.Instance.OnGameOverTriggered += HandleGameOverTriggered;
+                GameManager.Instance.OnVictoryTriggered += HandleVictoryTriggered;
+            }
+
+            if (TurnManager.Instance != null)
+            {
+                TurnManager.Instance.OnPhaseChanged += HandleTurnChanged;
+                TurnManager.Instance.OnTurnStarted += HandleTurnNumberChanged;
+            }
+        }
+
+        private void BindPlayerEvents()
+        {
+            PlayerStats stats = FindAnyObjectByType<PlayerStats>();
+            if (boundPlayerStats != stats)
+            {
+                if (boundPlayerStats != null)
+                    boundPlayerStats.OnStatsChanged -= HandleStatsChanged;
+
+                boundPlayerStats = stats;
+                if (boundPlayerStats != null)
+                    boundPlayerStats.OnStatsChanged += HandleStatsChanged;
+            }
+
+            PlayerRoomTracker tracker = FindAnyObjectByType<PlayerRoomTracker>();
+            if (boundRoomTracker != tracker)
+            {
+                if (boundRoomTracker != null)
                 {
-                    gameOverReason = msg;
-                    if (gameOverPanel != null) gameOverPanel.SetActive(true);
-                };
-                GameManager.Instance.OnVictoryTriggered += (msg) =>
+                    boundRoomTracker.OnRoomChanged -= HandleRoomChanged;
+                    boundRoomTracker.OnSpeedChanged -= HandleSpeedPointsChanged;
+                }
+
+                boundRoomTracker = tracker;
+                if (boundRoomTracker != null)
                 {
-                    victoryReason = msg;
-                    if (victoryPanel != null) victoryPanel.SetActive(true);
-                };
+                    boundRoomTracker.OnRoomChanged += HandleRoomChanged;
+                    boundRoomTracker.OnSpeedChanged += HandleSpeedPointsChanged;
+                }
+            }
+        }
+
+        private void UnbindPlayerEvents()
+        {
+            if (boundPlayerStats != null)
+            {
+                boundPlayerStats.OnStatsChanged -= HandleStatsChanged;
+                boundPlayerStats = null;
+            }
+
+            if (boundRoomTracker != null)
+            {
+                boundRoomTracker.OnRoomChanged -= HandleRoomChanged;
+                boundRoomTracker.OnSpeedChanged -= HandleSpeedPointsChanged;
+                boundRoomTracker = null;
+            }
+        }
+
+        private void HandleStatsChanged(int might, int sanity, int speed) => RefreshAllUI();
+        private void HandleInventoryChanged() => RefreshAllUI();
+        private void HandleAmmoChanged(int ammo) => RefreshAllUI();
+        private void HandleRoomChanged(RoomZone prev, RoomZone next) => UpdateHeaderUI();
+        private void HandleSpeedPointsChanged(int points) => UpdateStatsUI();
+        private void HandleTurnChanged(TurnPhase phase) => UpdateHeaderUI();
+        private void HandleTurnNumberChanged(int turn) => UpdateHeaderUI();
+
+        private void HandleHauntTriggered(ScenarioType scenario)
+        {
+            ShowBanner($"HAUNT TRIGGERED!\nScenario: {scenario}\nSurvive the mansion!");
+            UpdateHeaderUI();
+        }
+
+        private void HandleScenarioClueRevealed(string clue) => ShowBanner(clue, 7f);
+
+        private void HandleGameOverTriggered(string msg)
+        {
+            gameOverReason = msg;
+            if (gameOverPanel != null) gameOverPanel.SetActive(true);
+            if (hudView != null)
+            {
+                bool hasSetpoint = GameManager.Instance != null && GameManager.Instance.HasSetpoint;
+                hudView.ShowGameOver(true, gameOverReason, hasSetpoint);
+            }
+        }
+
+        private void HandleGamePhaseChanged(GamePhase phase)
+        {
+            if (phase != GamePhase.GameOver)
+            {
+                if (gameOverPanel != null) gameOverPanel.SetActive(false);
+                if (hudView != null) hudView.ShowGameOver(false);
+            }
+
+            if (phase != GamePhase.Victory)
+            {
+                if (victoryRevealCoroutine != null)
+                {
+                    StopCoroutine(victoryRevealCoroutine);
+                    victoryRevealCoroutine = null;
+                }
+                victoryOverlayReady = false;
+                if (victoryPanel != null) victoryPanel.SetActive(false);
+                if (hudView != null) hudView.ShowVictory(false);
+            }
+
+            UpdateHeaderUI();
+        }
+
+        private void HandleVictoryTriggered(string msg)
+        {
+            if (!string.IsNullOrEmpty(msg))
+            {
+                victoryReason = msg;
+            }
+
+            float delay = GameManager.Instance != null ? GameManager.Instance.VictoryUiDelaySeconds : 0f;
+
+            if (victoryRevealCoroutine != null)
+            {
+                StopCoroutine(victoryRevealCoroutine);
+                victoryRevealCoroutine = null;
+            }
+
+            if (delay > 0f && Application.isPlaying && gameObject.activeInHierarchy)
+            {
+                victoryOverlayReady = false;
+                if (!string.IsNullOrEmpty(victoryReason))
+                {
+                    ShowBanner(victoryReason, Mathf.Max(4.5f, delay + 2.5f));
+                }
+                victoryRevealCoroutine = StartCoroutine(RevealVictoryOverlayAfterDelay(delay));
+            }
+            else
+            {
+                RevealVictoryOverlayNow();
+            }
+        }
+
+        private IEnumerator RevealVictoryOverlayAfterDelay(float delay)
+        {
+            yield return new WaitForSecondsRealtime(delay);
+            victoryRevealCoroutine = null;
+            if (GameManager.Instance != null && GameManager.Instance.CurrentPhase == GamePhase.Victory)
+            {
+                RevealVictoryOverlayNow();
+            }
+        }
+
+        private void RevealVictoryOverlayNow()
+        {
+            victoryOverlayReady = true;
+            if (victoryPanel != null)
+            {
+                victoryPanel.SetActive(true);
+            }
+            if (hudView != null)
+            {
+                hudView.ShowVictory(true, victoryReason);
             }
         }
 
@@ -103,6 +373,7 @@ namespace HauntedMansion.UI
                 if (bannerTimer <= 0f)
                 {
                     lastBannerMessage = "";
+                    if (hudView != null) hudView.SetBanner("");
                 }
             }
 
@@ -112,6 +383,7 @@ namespace HauntedMansion.UI
                 if (duelResultTimer <= 0f)
                 {
                     showDuelResult = false;
+                    if (diceDuelModalView != null) diceDuelModalView.Hide();
                 }
             }
         }
@@ -120,6 +392,10 @@ namespace HauntedMansion.UI
         {
             lastBannerMessage = message;
             bannerTimer = duration;
+            if (hudView != null)
+            {
+                hudView.SetBanner(message);
+            }
         }
 
         private void HandleDuelCompleted(DuelResult result)
@@ -128,54 +404,90 @@ namespace HauntedMansion.UI
             showDuelResult = true;
             duelResultTimer = 4.0f;
             ShowBanner(result.message, 4.0f);
+
+            if (diceDuelModalView != null)
+            {
+                diceDuelModalView.ShowDuel(result);
+            }
+        }
+
+        public void RefreshAllUI()
+        {
+            UpdateHeaderUI();
+            UpdateStatsUI();
+            UpdateInventoryUI();
+        }
+
+        public void UpdateHeaderUI()
+        {
+            PlayerRoomTracker tracker = boundRoomTracker != null ? boundRoomTracker : FindAnyObjectByType<PlayerRoomTracker>();
+            GameManager gm = GameManager.Instance;
+            TurnManager tm = TurnManager.Instance;
+
+            string currentRoomName = tracker != null && tracker.CurrentRoom != null ? tracker.CurrentRoom.roomName : "Hallway";
+            string phaseText = gm != null ? gm.CurrentPhase.ToString() : "Exploration";
+            string turnInfo = tm != null && gm != null && gm.CurrentPhase == GamePhase.Haunt
+                ? $"Turn {tm.TurnNumber} ({tm.CurrentPhase}) [Space: End Turn]"
+                : "WASD: Move | E: Interact/Attack | R: Rotate Room";
+
+            if (turnText != null)
+            {
+                turnText.text = $"{phaseText} | {turnInfo}";
+            }
+
+            if (hudView != null)
+            {
+                hudView.RefreshHeader(currentRoomName, $"{phaseText}  |  {turnInfo}");
+            }
         }
 
         public void UpdateStatsUI()
         {
-            PlayerStats stats = FindAnyObjectByType<PlayerStats>();
+            PlayerStats stats = boundPlayerStats != null ? boundPlayerStats : FindAnyObjectByType<PlayerStats>();
+            PlayerRoomTracker tracker = boundRoomTracker != null ? boundRoomTracker : FindAnyObjectByType<PlayerRoomTracker>();
+            InventoryManager inv = InventoryManager.Instance;
+
             if (statsText != null && stats != null)
             {
-                int effectiveSpeed = stats.GetEffectiveSpeed(InventoryManager.Instance);
-                statsText.text = $"MIGHT: {stats.Might} | SANITY: {stats.Sanity} | SPEED: {effectiveSpeed}";
+                statsText.text = $"MIGHT: {stats.Might} | SANITY: {stats.Sanity} | SPEED: {stats.GetEffectiveSpeed(inv)}";
+            }
+
+            if (speedText != null && tracker != null)
+            {
+                speedText.text = $"SPEED: {tracker.SpeedPoints}";
+            }
+
+            if (hudView != null)
+            {
+                hudView.RefreshStats(stats, tracker, inv);
             }
         }
 
         public void UpdateInventoryUI()
         {
-            if (inventoryText != null && InventoryManager.Instance != null)
+            InventoryManager inv = InventoryManager.Instance;
+            if (inventoryText != null && inv != null)
             {
-                inventoryText.text = $"ITEMS: {InventoryManager.Instance.ItemCount} | AMMO: {InventoryManager.Instance.GunAmmo}";
+                inventoryText.text = $"ITEMS: {inv.ItemCount} | AMMO: {inv.GunAmmo}";
+            }
+
+            if (hudView != null)
+            {
+                hudView.RefreshInventory(inv);
             }
         }
 
         // =========================================================
-        // ONGUI RUNTIME HUD (GUARANTEES 100% USABILITY WITHOUT MANUAL CANVAS SETUP)
+        // ONGUI FALLBACK RUNTIME HUD (USED WHEN CANVAS PREFABS ARE NOT IN SCENE)
         // =========================================================
 
         private void OnGUI()
         {
-            PlayerStats stats = FindAnyObjectByType<PlayerStats>();
-            PlayerRoomTracker tracker = FindAnyObjectByType<PlayerRoomTracker>();
+            PlayerStats stats = boundPlayerStats != null ? boundPlayerStats : FindAnyObjectByType<PlayerStats>();
+            PlayerRoomTracker tracker = boundRoomTracker != null ? boundRoomTracker : FindAnyObjectByType<PlayerRoomTracker>();
             InventoryManager inv = InventoryManager.Instance;
             GameManager gm = GameManager.Instance;
             TurnManager tm = TurnManager.Instance;
-
-            // 1. TOP HUD BAR
-            GUI.Box(new Rect(10, 10, 480, 105), "");
-
-            GUIStyle titleStyle = new GUIStyle(GUI.skin.label)
-            {
-                fontSize = 15,
-                fontStyle = FontStyle.Bold,
-                normal = { textColor = Color.yellow }
-            };
-
-            GUIStyle statStyle = new GUIStyle(GUI.skin.label)
-            {
-                fontSize = 13,
-                fontStyle = FontStyle.Bold,
-                normal = { textColor = Color.white }
-            };
 
             GUIStyle smallStyle = new GUIStyle(GUI.skin.label)
             {
@@ -183,49 +495,68 @@ namespace HauntedMansion.UI
                 normal = { textColor = Color.cyan }
             };
 
-            string currentRoomName = tracker != null && tracker.CurrentRoom != null ? tracker.CurrentRoom.roomName : "Hallway";
-            GUI.Label(new Rect(20, 14, 460, 24), $"HAUNTED MANSION  |  Room: [{currentRoomName}]", titleStyle);
-
-            if (stats != null)
+            if (hudView == null)
             {
-                int effectiveSpeed = stats.GetEffectiveSpeed(inv);
-                GUI.Label(new Rect(20, 38, 460, 22),
-                    $"Might: {stats.Might}   Sanity: {stats.Sanity}   Speed Stat: {effectiveSpeed}   |   Current Speed: {(tracker != null ? tracker.SpeedPoints : 0)}",
-                    statStyle);
-            }
+                // 1. TOP HUD BAR
+                GUI.Box(new Rect(10, 10, 480, 105), "");
 
-            int itemsCount = inv != null ? inv.ItemCount : 0;
-            int ammo = inv != null ? inv.GunAmmo : 0;
-            bool hasGun = inv != null && inv.HasGun;
-            bool hasArmor = inv != null && inv.HasArmor;
-            bool hasShoes = inv != null && inv.HasShoes;
-
-            GUI.Label(new Rect(20, 60, 460, 22),
-                $"Inventory: {itemsCount} items | Gun: {(hasGun ? $"Yes ({ammo} ammo)" : "No")} | Armor: {(hasArmor ? "Equipped" : "None")} | Boots: {(hasShoes ? "+1 Spd" : "None")}",
-                smallStyle);
-
-            string phaseText = gm != null ? gm.CurrentPhase.ToString() : "Exploration";
-            string turnInfo = tm != null && gm != null && gm.CurrentPhase == GamePhase.Haunt
-                ? $"Turn {tm.TurnNumber} ({tm.CurrentPhase}) [Space: End Turn]"
-                : "WASD: Move | E: Interact/Attack | R: Rotate Room";
-
-            GUI.Label(new Rect(20, 82, 460, 22), $"Phase: {phaseText} | {turnInfo}", smallStyle);
-
-            // 2. HAUNT BANNER / NOTIFICATION
-            if (!string.IsNullOrEmpty(lastBannerMessage))
-            {
-                GUIStyle bannerStyle = new GUIStyle(GUI.skin.box)
+                GUIStyle titleStyle = new GUIStyle(GUI.skin.label)
                 {
-                    fontSize = 14,
+                    fontSize = 15,
                     fontStyle = FontStyle.Bold,
-                    alignment = TextAnchor.MiddleCenter,
                     normal = { textColor = Color.yellow }
                 };
-                GUI.Box(new Rect(Screen.width * 0.5f - 250, 120, 500, 70), lastBannerMessage, bannerStyle);
+
+                GUIStyle statStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 13,
+                    fontStyle = FontStyle.Bold,
+                    normal = { textColor = Color.white }
+                };
+
+                string currentRoomName = tracker != null && tracker.CurrentRoom != null ? tracker.CurrentRoom.roomName : "Hallway";
+                GUI.Label(new Rect(20, 14, 460, 24), $"HAUNTED MANSION  |  Room: [{currentRoomName}]", titleStyle);
+
+                if (stats != null)
+                {
+                    GUI.Label(new Rect(20, 38, 460, 22),
+                        $"Might: {stats.Might}   Sanity: {stats.Sanity}   Speed Stat: {stats.GetEffectiveSpeed(inv)}   |   Current Speed: {(tracker != null ? tracker.SpeedPoints : 0)}",
+                        statStyle);
+                }
+
+                int itemsCount = inv != null ? inv.ItemCount : 0;
+                int ammo = inv != null ? inv.GunAmmo : 0;
+                bool hasGun = inv != null && inv.HasGun;
+                bool hasArmor = inv != null && inv.HasArmor;
+                bool hasShoes = inv != null && inv.HasShoes;
+
+                GUI.Label(new Rect(20, 60, 460, 22),
+                    $"Inventory: {itemsCount} items | Gun: {(hasGun ? $"Yes ({ammo} ammo)" : "No")} | Armor: {(hasArmor ? "Equipped" : "None")} | Boots: {(hasShoes ? "+1 Spd" : "None")}",
+                    smallStyle);
+
+                string phaseText = gm != null ? gm.CurrentPhase.ToString() : "Exploration";
+                string turnInfo = tm != null && gm != null && gm.CurrentPhase == GamePhase.Haunt
+                    ? $"Turn {tm.TurnNumber} ({tm.CurrentPhase}) [Space: End Turn]"
+                    : "WASD: Move | E: Interact/Attack | R: Rotate Room";
+
+                GUI.Label(new Rect(20, 82, 460, 22), $"Phase: {phaseText} | {turnInfo}", smallStyle);
+
+                // 2. HAUNT BANNER / NOTIFICATION
+                if (!string.IsNullOrEmpty(lastBannerMessage))
+                {
+                    GUIStyle bannerStyle = new GUIStyle(GUI.skin.box)
+                    {
+                        fontSize = 14,
+                        fontStyle = FontStyle.Bold,
+                        alignment = TextAnchor.MiddleCenter,
+                        normal = { textColor = Color.yellow }
+                    };
+                    GUI.Box(new Rect(Screen.width * 0.5f - 250, 120, 500, 70), lastBannerMessage, bannerStyle);
+                }
             }
 
-            // 3. COMBAT DUEL POPUP
-            if (showDuelResult)
+            // 3. COMBAT DUEL POPUP (Fallback if DiceDuel_Modal is not present)
+            if (diceDuelModalView == null && showDuelResult)
             {
                 GUIStyle duelBoxStyle = new GUIStyle(GUI.skin.box)
                 {
@@ -239,8 +570,8 @@ namespace HauntedMansion.UI
                     duelBoxStyle);
             }
 
-            // 4. GAME OVER MODAL
-            if (gm != null && gm.CurrentPhase == GamePhase.GameOver)
+            // 4. GAME OVER MODAL (Fallback if HUDCanvasView is not present)
+            if (hudView == null && gm != null && gm.CurrentPhase == GamePhase.GameOver)
             {
                 GUI.Box(new Rect(Screen.width * 0.5f - 200, Screen.height * 0.5f - 110, 400, 220), "");
 
@@ -269,8 +600,8 @@ namespace HauntedMansion.UI
                 }
             }
 
-            // 5. VICTORY MODAL
-            if (gm != null && gm.CurrentPhase == GamePhase.Victory)
+            // 5. VICTORY MODAL (Fallback if HUDCanvasView is not present)
+            if (hudView == null && gm != null && gm.CurrentPhase == GamePhase.Victory && victoryOverlayReady)
             {
                 GUI.Box(new Rect(Screen.width * 0.5f - 200, Screen.height * 0.5f - 90, 400, 180), "");
 
