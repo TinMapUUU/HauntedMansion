@@ -40,6 +40,7 @@ namespace HauntedMansion.Core
         [SerializeField] private GamePhase currentPhase = GamePhase.Exploration;
 
         private SetpointSnapshot setpointSnapshot = null;
+        private PlayerStats boundPlayerStats;
 
         public GamePhase CurrentPhase => currentPhase;
         public bool HasSetpoint => setpointSnapshot != null && setpointSnapshot.isValid;
@@ -65,14 +66,29 @@ namespace HauntedMansion.Core
         {
             SetGamePhase(GamePhase.Exploration);
 
-            PlayerStats playerStats = FindAnyObjectByType<PlayerStats>();
-            if (playerStats != null)
+            boundPlayerStats = FindAnyObjectByType<PlayerStats>();
+            if (boundPlayerStats != null)
             {
-                playerStats.OnPlayerDied += (cause) =>
-                {
-                    TriggerGameOver(cause, $"Your {cause} dropped to 0! You perished in the mansion.");
-                };
+                boundPlayerStats.OnPlayerDied += HandlePlayerDied;
             }
+        }
+
+        private void OnDestroy()
+        {
+            if (!ReferenceEquals(boundPlayerStats, null))
+            {
+                boundPlayerStats.OnPlayerDied -= HandlePlayerDied;
+            }
+
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+        }
+
+        private void HandlePlayerDied(StatType cause)
+        {
+            TriggerGameOver(cause, $"Your {cause} dropped to 0! You perished in the mansion.");
         }
 
         public void SetGamePhase(GamePhase phase)

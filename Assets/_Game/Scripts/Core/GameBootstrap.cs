@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using HauntedMansion.Combat;
 using HauntedMansion.Enemy;
 using HauntedMansion.Items;
@@ -9,13 +10,27 @@ using HauntedMansion.UI;
 namespace HauntedMansion.Core
 {
     /// <summary>
-    /// Automatic zero-config bootstrap that guarantees all singletons and player components
-    /// are initialized and wired as soon as any scene is loaded in Editor or Build.
+    /// Initializes the managers and Player for each single-scene game load.
     /// </summary>
     public static class GameBootstrap
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        private static void OnSceneLoaded()
+        private static void InitializeGame()
+        {
+            // Bootstrap the first scene directly and listen for subsequent single-scene loads.
+            // Re-register safely when entering Play Mode with domain reload disabled.
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+            SceneManager.sceneLoaded += OnSceneLoaded;
+            InitializeScene();
+        }
+
+        private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (mode == LoadSceneMode.Single)
+                InitializeScene();
+        }
+
+        private static void InitializeScene()
         {
             EnsureManagers();
             EnsurePlayerComponents();
@@ -26,8 +41,8 @@ namespace HauntedMansion.Core
             GameObject managersRoot = GameObject.Find("[System_Managers]");
             if (managersRoot == null)
             {
+                // The scene owns the whole run, including state, subscriptions and turn coroutines.
                 managersRoot = new GameObject("[System_Managers]");
-                Object.DontDestroyOnLoad(managersRoot);
             }
 
             if (MansionGraph.Instance == null)

@@ -41,6 +41,14 @@ namespace HauntedMansion.Scenario
             ResetScenarios();
         }
 
+        private void OnDestroy()
+        {
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+        }
+
         public void ResetScenarios()
         {
             discoveredEventCounts.Clear();

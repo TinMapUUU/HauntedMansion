@@ -31,6 +31,14 @@ namespace HauntedMansion.Scenario
             }
         }
 
+        private void OnDestroy()
+        {
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+        }
+
         public void SpawnHaunt(ScenarioType scenario, RoomZone playerCurrentRoom)
         {
             spawnedMinions.Clear();
