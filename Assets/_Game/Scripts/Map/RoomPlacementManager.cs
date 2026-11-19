@@ -196,6 +196,9 @@ public class RoomPlacementManager : MonoBehaviour
         if (!string.IsNullOrEmpty(roomName))
         {
             string sanitized = roomName.Replace(" ", "");
+            if (sanitized == "Vault") sanitized = "Attic";
+            if (sanitized == "Study") sanitized = "Conservatory";
+            if (sanitized == "RitualChamber") sanitized = "MirrorRoom";
             string path = $"Assets/_Game/Prefabs/Rooms/Room_{sanitized}.prefab";
             RoomPiece found = UnityEditor.AssetDatabase.LoadAssetAtPath<RoomPiece>(path);
             if (found != null)
@@ -570,7 +573,7 @@ public class RoomPlacementManager : MonoBehaviour
                 fallbackItem.description = "A reliable revolver. Adds +2 bonus dice to combat duels.";
                 fallbackSpritePath = "Assets/_Game/Art/Props/Item_Gun.png";
             }
-            else if (lowerName.Contains("vault") || lowerName.Contains("armor"))
+            else if (lowerName.Contains("vault") || lowerName.Contains("armor") || lowerName.Contains("attic"))
             {
                 chosenPrefab = armorPrefab;
                 fallbackItem.itemId = "armor_" + Guid.NewGuid().ToString().Substring(0, 5);

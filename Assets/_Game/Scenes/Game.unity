@@ -547,7 +547,7 @@ MonoBehaviour:
   maxTotalRooms: 10
   roomDeck:
   - roomName: Armory
-    prefab: {fileID: -5148493550069195715, guid: 84c3c5c71e9f1564dba9d89cafb45aa0, type: 3}
+    prefab: {fileID: 5362515433640111724, guid: cb23c8ab0bb94952a8f86351eb597214, type: 3}
     roomType: 2
     scenarioAffinity: 0
     isGunRoom: 1
@@ -555,7 +555,7 @@ MonoBehaviour:
     isLibrary: 0
     description: Ancient rack of firearms. An Old Revolver rests here.
   - roomName: Vault
-    prefab: {fileID: -5148493550069195715, guid: 29e92d49e3195b84bb6939dd41a7ec88, type: 3}
+    prefab: {fileID: 5362515433640111724, guid: 4a0be64e1cdc488ba6719b3393d94033, type: 3}
     roomType: 2
     scenarioAffinity: 0
     isGunRoom: 0
@@ -563,7 +563,7 @@ MonoBehaviour:
     isLibrary: 0
     description: Reinforced safe containing ballistic body armor.
   - roomName: Laboratory
-    prefab: {fileID: -5148493550069195715, guid: 99eff7ef4bddd7a4292ac168f31fcf1c, type: 3}
+    prefab: {fileID: 5362515433640111724, guid: aa8ce4ab09cc4632b93bdc1a28e16639, type: 3}
     roomType: 2
     scenarioAffinity: 0
     isGunRoom: 0
@@ -587,7 +587,7 @@ MonoBehaviour:
     isLibrary: 0
     description: Cold Victorian kitchen.
   - roomName: Study
-    prefab: {fileID: -5148493550069195715, guid: 99eff7ef4bddd7a4292ac168f31fcf1c, type: 3}
+    prefab: {fileID: 5362515433640111724, guid: 243c102169b14f878e72f9327a460e6d, type: 3}
     roomType: 1
     scenarioAffinity: 0
     isGunRoom: 0
@@ -603,7 +603,7 @@ MonoBehaviour:
     isLibrary: 0
     description: Dark damp cellar with a massive iron chandelier overhead.
   - roomName: Crypt
-    prefab: {fileID: -5148493550069195715, guid: 29e92d49e3195b84bb6939dd41a7ec88, type: 3}
+    prefab: {fileID: 5362515433640111724, guid: ece622840d784596874462d17dc96278, type: 3}
     roomType: 3
     scenarioAffinity: 1
     isGunRoom: 0
@@ -611,7 +611,7 @@ MonoBehaviour:
     isLibrary: 0
     description: Ancient stone sarcophagi and cold spectral air.
   - roomName: Ritual Chamber
-    prefab: {fileID: -5148493550069195715, guid: 99eff7ef4bddd7a4292ac168f31fcf1c, type: 3}
+    prefab: {fileID: 5362515433640111724, guid: f98b932dddc24390bf40783b009e0dbf, type: 3}
     roomType: 3
     scenarioAffinity: 0
     isGunRoom: 0

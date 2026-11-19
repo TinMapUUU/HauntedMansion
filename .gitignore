@@ -38,6 +38,7 @@ desktop.ini
 
 # Crash reports
 sysinfo.txt
+*.log
 
 # Builds
 *.apk

@@ -2051,6 +2051,45 @@ namespace HauntedMansion.Tests
                         Assert(wineIsManiac && ritualIsNeutral,
                             "Week2_GameScene_RoomDeckScenarioAffinitiesBalanced",
                             $"wineIsManiac={wineIsManiac}, ritualIsNeutral={ritualIsNeutral}");
+
+                        // Verify that all 9 rooms in Game.unity roomDeck are assigned non-null bespoke prefabs (no Room_T/Corner/Straight placeholders)
+                        bool allDeckPrefabsAssigned = true;
+                        bool hasWeek2Armory = false;
+                        bool hasWeek2Laboratory = false;
+                        bool hasWeek2Crypt = false;
+                        bool hasWeek2Attic = false;
+                        bool hasWeek2Conservatory = false;
+                        bool hasWeek2MirrorRoom = false;
+
+                        if (deckProp != null && deckProp.arraySize == 9)
+                        {
+                            for (int i = 0; i < deckProp.arraySize; i++)
+                            {
+                                var el = deckProp.GetArrayElementAtIndex(i);
+                                var prefabObj = el.FindPropertyRelative("prefab")?.objectReferenceValue as RoomPiece;
+                                if (prefabObj == null) { allDeckPrefabsAssigned = false; break; }
+                                string pName = prefabObj.gameObject.name;
+                                if (pName == "Room_T" || pName == "Room_Corner" || pName == "Room_Straight")
+                                {
+                                    allDeckPrefabsAssigned = false;
+                                }
+                                if (pName == "Room_Armory") hasWeek2Armory = true;
+                                if (pName == "Room_Laboratory") hasWeek2Laboratory = true;
+                                if (pName == "Room_Crypt") hasWeek2Crypt = true;
+                                if (pName == "Room_Attic") hasWeek2Attic = true;
+                                if (pName == "Room_Conservatory") hasWeek2Conservatory = true;
+                                if (pName == "Room_MirrorRoom") hasWeek2MirrorRoom = true;
+                            }
+                        }
+                        else
+                        {
+                            allDeckPrefabsAssigned = false;
+                        }
+
+                        Assert(allDeckPrefabsAssigned && hasWeek2Armory && hasWeek2Laboratory && hasWeek2Crypt &&
+                               hasWeek2Attic && hasWeek2Conservatory && hasWeek2MirrorRoom,
+                            "Week2_GameScene_RoomDeck_AllMemberC_6RoomsWiredWithoutGenericPlaceholders",
+                            $"allAssigned={allDeckPrefabsAssigned}, armory={hasWeek2Armory}, lab={hasWeek2Laboratory}, crypt={hasWeek2Crypt}, attic={hasWeek2Attic}, cons={hasWeek2Conservatory}, mirror={hasWeek2MirrorRoom}");
                     }
                     else
                     {
