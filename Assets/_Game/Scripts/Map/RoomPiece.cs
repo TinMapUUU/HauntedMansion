@@ -101,11 +101,86 @@ public class RoomPiece : MonoBehaviour
 
         rotationSteps = (rotationSteps + 1) % 4;
 
+        CounterRotateProps(center);
+
         UprightPropVisual[] uprights = GetComponentsInChildren<UprightPropVisual>(true);
         foreach (UprightPropVisual upright in uprights)
         {
             if (upright != null)
                 upright.AlignUpright();
+        }
+
+        Physics2D.SyncTransforms();
+    }
+
+    /// <summary>
+    /// Counter-rotates props containers and standalone props around the room center so their
+    /// world positions and orientations remain stationary instead of orbiting when the room rotates.
+    /// E.g. A table at West remains at West even as a West door rotates to North.
+    /// </summary>
+    public void CounterRotateProps(Vector3 center)
+    {
+        int propsLayer = LayerMask.NameToLayer("Props");
+        System.Collections.Generic.HashSet<Transform> counterRotated = new System.Collections.Generic.HashSet<Transform>();
+
+        // 1. Counter-rotate dedicated Props containers (e.g. "Props", "props", "Props_...")
+        for (int i = 0; i < transform.childCount; i++)
+        {
+            Transform child = transform.GetChild(i);
+            if (child.name.Equals("Props", System.StringComparison.OrdinalIgnoreCase) ||
+                child.name.StartsWith("Props", System.StringComparison.OrdinalIgnoreCase))
+            {
+                child.RotateAround(center, Vector3.forward, 90f);
+                counterRotated.Add(child);
+            }
+        }
+
+        // 2. Also counter-rotate any standalone prop objects directly parented to the room root
+        for (int i = 0; i < transform.childCount; i++)
+        {
+            Transform child = transform.GetChild(i);
+            if (counterRotated.Contains(child))
+                continue;
+
+            // Never counter-rotate room core structures (Grid, DoorMarkers, RoomZone, PlacementBounds, Tilemaps, Doors)
+            if (child.name == "Grid" || child.name == "DoorMarkers" || child.name == "RoomZone" ||
+                child.name == "PlacementBounds" || child.GetComponent<Tilemap>() != null ||
+                child.GetComponent<DoorMarker>() != null)
+            {
+                continue;
+            }
+
+            // Identify prop objects by UprightPropVisual, Props layer, or child collider/renderer on Props layer
+            bool isProp = child.GetComponentInChildren<UprightPropVisual>(true) != null;
+            if (!isProp && propsLayer != -1)
+            {
+                if (child.gameObject.layer == propsLayer)
+                {
+                    isProp = true;
+                }
+                else
+                {
+                    Collider2D col = child.GetComponentInChildren<Collider2D>(true);
+                    if (col != null && col.gameObject.layer == propsLayer)
+                    {
+                        isProp = true;
+                    }
+                    else
+                    {
+                        Renderer rend = child.GetComponentInChildren<Renderer>(true);
+                        if (rend != null && rend.gameObject.layer == propsLayer)
+                        {
+                            isProp = true;
+                        }
+                    }
+                }
+            }
+
+            if (isProp)
+            {
+                child.RotateAround(center, Vector3.forward, 90f);
+                counterRotated.Add(child);
+            }
         }
     }
 

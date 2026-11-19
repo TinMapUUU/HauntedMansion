@@ -74,6 +74,8 @@ namespace HauntedMansion.Tests
             Test_Week1_Integration_BuildSettings_Items_And_DeckLeak();
             Test_Week2_UI_EnemyPrefabs_And_Carpets();
             Test_Week2_MemberC_6Rooms_Props_Kiting_And_UprightRotation();
+            Test_RoomPiece_MemberD_DoorRotates_PropsStayStationary();
+            Test_RoomPiece_CounterRotateProps_EdgeCases();
 #endif
 
             Debug.Log("==========================================================");
@@ -2322,28 +2324,248 @@ namespace HauntedMansion.Tests
                     }
                 }
 
-                // Check room rotation keeps prop visuals upright in world space
+                // Record original prop positions before rotation
+                Vector3[] originalPropPositions = new Vector3[instProps.childCount];
+                for (int p = 0; p < instProps.childCount; p++)
+                {
+                    originalPropPositions[p] = instProps.GetChild(p).position;
+                }
+
+                // Check room rotation keeps prop visuals upright in world space AND props stay stationary
                 RoomPiece instPiece = instance.GetComponent<RoomPiece>();
                 instPiece.Rotate90Clockwise();
                 bool allUpright90 = true;
+                bool allPositionsPreserved90 = true;
+                for (int p = 0; p < instProps.childCount; p++)
+                {
+                    if (Vector3.Distance(instProps.GetChild(p).position, originalPropPositions[p]) > 0.01f)
+                        allPositionsPreserved90 = false;
+                }
                 foreach (var u in instUprights)
                 {
                     if (Mathf.Abs(u.transform.eulerAngles.z) > 0.05f)
                         allUpright90 = false;
                 }
                 Assert(allUpright90, $"Week2_Room_{rName}_Rotate90_PropVisualsStayUpright");
+                Assert(allPositionsPreserved90, $"Week2_Room_{rName}_Rotate90_PropsPositionsStationaryWithoutOrbit");
 
                 instPiece.Rotate90Clockwise(); // 180 total
                 bool allUpright180 = true;
+                bool allPositionsPreserved180 = true;
+                for (int p = 0; p < instProps.childCount; p++)
+                {
+                    if (Vector3.Distance(instProps.GetChild(p).position, originalPropPositions[p]) > 0.01f)
+                        allPositionsPreserved180 = false;
+                }
                 foreach (var u in instUprights)
                 {
                     if (Mathf.Abs(u.transform.eulerAngles.z) > 0.05f)
                         allUpright180 = false;
                 }
                 Assert(allUpright180, $"Week2_Room_{rName}_Rotate180_PropVisualsStayUpright");
+                Assert(allPositionsPreserved180, $"Week2_Room_{rName}_Rotate180_PropsPositionsStationaryWithoutOrbit");
+
+                instPiece.Rotate90Clockwise(); // 270 total
+                bool allUpright270 = true;
+                bool allPositionsPreserved270 = true;
+                for (int p = 0; p < instProps.childCount; p++)
+                {
+                    if (Vector3.Distance(instProps.GetChild(p).position, originalPropPositions[p]) > 0.01f)
+                        allPositionsPreserved270 = false;
+                }
+                foreach (var u in instUprights)
+                {
+                    if (Mathf.Abs(u.transform.eulerAngles.z) > 0.05f)
+                        allUpright270 = false;
+                }
+                Assert(allUpright270, $"Week2_Room_{rName}_Rotate270_PropVisualsStayUpright");
+                Assert(allPositionsPreserved270, $"Week2_Room_{rName}_Rotate270_PropsPositionsStationaryWithoutOrbit");
+
+                instPiece.Rotate90Clockwise(); // 360 total (full cycle back to 0)
+                bool allUpright360 = true;
+                bool allPositionsPreserved360 = true;
+                for (int p = 0; p < instProps.childCount; p++)
+                {
+                    if (Vector3.Distance(instProps.GetChild(p).position, originalPropPositions[p]) > 0.01f)
+                        allPositionsPreserved360 = false;
+                }
+                foreach (var u in instUprights)
+                {
+                    if (Mathf.Abs(u.transform.eulerAngles.z) > 0.05f)
+                        allUpright360 = false;
+                }
+                Assert(allUpright360, $"Week2_Room_{rName}_Rotate360_PropVisualsStayUpright");
+                Assert(allPositionsPreserved360, $"Week2_Room_{rName}_Rotate360_PropsPositionsStationaryWithoutOrbit");
 
                 UnityEngine.Object.DestroyImmediate(instance);
             }
+        }
+
+        private void Test_RoomPiece_MemberD_DoorRotates_PropsStayStationary()
+        {
+            // Member D's exact scenario:
+            // "cái phòng có cửa tây , bên cạnh cửa có cái bàn (bàn nằm ở hướng tây) ->
+            //  khi xoay phòng thì cửa lên hướng bắc mà cái bàn vẫn ở hướng tây"
+            // Room has West door, beside the door is a table (table is situated at the West).
+            // When room rotates 90° clockwise, door moves to North, but table stays at West!
+
+            GameObject roomObj = new GameObject("Test_RoomPiece_MemberD");
+            roomObj.transform.position = new Vector3(50f, 50f, 0f);
+            RoomPiece piece = roomObj.AddComponent<RoomPiece>();
+
+            // PlacementBounds 14x14
+            BoxCollider2D bounds = roomObj.AddComponent<BoxCollider2D>();
+            bounds.size = new Vector2(14f, 14f);
+            bounds.offset = Vector2.zero;
+            FieldInfo boundsField = typeof(RoomPiece).GetField("placementBounds", BindingFlags.NonPublic | BindingFlags.Instance);
+            if (boundsField != null) boundsField.SetValue(piece, bounds);
+
+            // West Door: initially at West (-7, 0) relative to room center
+            GameObject doorMarkersObj = new GameObject("DoorMarkers");
+            doorMarkersObj.transform.SetParent(roomObj.transform, false);
+            GameObject westDoorObj = new GameObject("Door_West");
+            westDoorObj.transform.SetParent(doorMarkersObj.transform, false);
+            westDoorObj.transform.localPosition = new Vector3(-7f, 0f, 0f);
+            DoorMarker westDoor = westDoorObj.AddComponent<DoorMarker>();
+            westDoor.Direction = DoorDirection.West;
+            westDoor.HasDoor = true;
+
+            // Props container with Table at West (-3.5, 0) relative to room center
+            GameObject propsObj = new GameObject("Props");
+            propsObj.transform.SetParent(roomObj.transform, false);
+            GameObject tableObj = new GameObject("BanquetTable");
+            tableObj.transform.SetParent(propsObj.transform, false);
+            tableObj.transform.localPosition = new Vector3(-3.5f, 0f, 0f);
+            tableObj.layer = 8;
+            GameObject tableVisual = new GameObject("TableVisual");
+            tableVisual.transform.SetParent(tableObj.transform, false);
+            tableVisual.AddComponent<UprightPropVisual>();
+
+            Vector3 initialRoomCenter = piece.GetVisualCenter();
+            Vector3 expectedTableWorldPos = initialRoomCenter + new Vector3(-3.5f, 0f, 0f);
+
+            // Initial checks: Door is at West, Table is at West
+            Assert(piece.GetDoorFacing(DoorDirection.West) == westDoor, "MemberD_Initial_DoorFacingWest");
+            Assert(Vector3.Distance(tableObj.transform.position, expectedTableWorldPos) < 0.01f, "MemberD_Initial_TableAtWest");
+
+            // Rotate 90° clockwise (R key)
+            piece.Rotate90Clockwise();
+
+            // After rotation: West door has rotated to North!
+            DoorMarker northDoor = piece.GetDoorFacing(DoorDirection.North);
+            Assert(northDoor == westDoor, "MemberD_Rotate90_WestDoorRotatedToNorth");
+
+            // But Table STILL REMAINS AT WEST!
+            Assert(Vector3.Distance(tableObj.transform.position, expectedTableWorldPos) < 0.01f,
+                "MemberD_Rotate90_TableRemainsAtWestWithoutOrbiting",
+                $"Table position was {tableObj.transform.position}, expected {expectedTableWorldPos}");
+
+            // And Table visual is upright
+            Assert(Mathf.Abs(tableVisual.transform.eulerAngles.z) < 0.01f, "MemberD_Rotate90_TableVisualUpright");
+
+            // Full 360 test: Rotate 3 more times to complete 360 circle
+            piece.Rotate90Clockwise(); // 180°: door at East, table STILL at West
+            Assert(piece.GetDoorFacing(DoorDirection.East) == westDoor &&
+                   Vector3.Distance(tableObj.transform.position, expectedTableWorldPos) < 0.01f,
+                "MemberD_Rotate180_DoorAtEast_TableRemainsAtWest");
+
+            piece.Rotate90Clockwise(); // 270°: door at South, table STILL at West
+            Assert(piece.GetDoorFacing(DoorDirection.South) == westDoor &&
+                   Vector3.Distance(tableObj.transform.position, expectedTableWorldPos) < 0.01f,
+                "MemberD_Rotate270_DoorAtSouth_TableRemainsAtWest");
+
+            piece.Rotate90Clockwise(); // 360° / 0°: door back at West, table STILL at West
+            Assert(piece.GetDoorFacing(DoorDirection.West) == westDoor &&
+                   Vector3.Distance(tableObj.transform.position, expectedTableWorldPos) < 0.01f,
+                "MemberD_Rotate360_DoorAtWest_TableRemainsAtWest");
+
+            DestroyImmediate(roomObj);
+        }
+
+        private void Test_RoomPiece_CounterRotateProps_EdgeCases()
+        {
+            // Edge Case 1: Container named lowercase "props"
+            // Edge Case 2: Standalone prop on layer 8 without UprightPropVisual
+            // Edge Case 3: Door directly on room root (DoorMarker) MUST rotate with room, not counter-rotate
+            // Edge Case 4: Translation between rotations (SnapPreviewToDoor pattern) maintains prop position relative to room center
+
+            GameObject roomObj = new GameObject("Test_RoomPiece_EdgeCases");
+            roomObj.transform.position = new Vector3(100f, 100f, 0f);
+            RoomPiece piece = roomObj.AddComponent<RoomPiece>();
+
+            BoxCollider2D bounds = roomObj.AddComponent<BoxCollider2D>();
+            bounds.size = new Vector2(14f, 14f);
+            bounds.offset = Vector2.zero;
+            FieldInfo boundsField = typeof(RoomPiece).GetField("placementBounds", BindingFlags.NonPublic | BindingFlags.Instance);
+            if (boundsField != null) boundsField.SetValue(piece, bounds);
+
+            // Standalone West Door directly under room root (no DoorMarkers parent)
+            GameObject rootDoorObj = new GameObject("Door_West_Standalone");
+            rootDoorObj.transform.SetParent(roomObj.transform, false);
+            rootDoorObj.transform.localPosition = new Vector3(-7f, 0f, 0f);
+            DoorMarker rootDoor = rootDoorObj.AddComponent<DoorMarker>();
+            rootDoor.Direction = DoorDirection.West;
+            rootDoor.HasDoor = true;
+
+            // Lowercase "props" container with Table
+            GameObject propsObj = new GameObject("props");
+            propsObj.transform.SetParent(roomObj.transform, false);
+            GameObject tableObj = new GameObject("Table_In_props");
+            tableObj.transform.SetParent(propsObj.transform, false);
+            tableObj.transform.localPosition = new Vector3(-3.5f, 0f, 0f);
+
+            // Standalone prop directly under room root on layer 8 without UprightPropVisual
+            GameObject standaloneProp = new GameObject("StandaloneBarrel");
+            standaloneProp.transform.SetParent(roomObj.transform, false);
+            standaloneProp.transform.localPosition = new Vector3(2f, 2f, 0f);
+            standaloneProp.layer = 8; // Layer 8 = Props
+            standaloneProp.AddComponent<BoxCollider2D>();
+
+            Vector3 initialCenter = piece.GetVisualCenter();
+            Vector3 expectedTablePos = initialCenter + new Vector3(-3.5f, 0f, 0f);
+            Vector3 expectedBarrelPos = initialCenter + new Vector3(2f, 2f, 0f);
+            Vector3 expectedDoorPosBefore = initialCenter + new Vector3(-7f, 0f, 0f);
+            Vector3 expectedDoorPosAfter90 = initialCenter + new Vector3(0f, 7f, 0f);
+
+            Assert(Vector3.Distance(rootDoorObj.transform.position, expectedDoorPosBefore) < 0.01f, "EdgeCase_Initial_DoorAtWest");
+            Assert(Vector3.Distance(tableObj.transform.position, expectedTablePos) < 0.01f, "EdgeCase_Initial_TableAtWest");
+            Assert(Vector3.Distance(standaloneProp.transform.position, expectedBarrelPos) < 0.01f, "EdgeCase_Initial_BarrelAtPos");
+
+            // Rotate 90° clockwise
+            piece.Rotate90Clockwise();
+
+            // 1. Root door MUST rotate to North (0, 7) relative to center, NOT stay at West!
+            Assert(Vector3.Distance(rootDoorObj.transform.position, expectedDoorPosAfter90) < 0.01f,
+                "EdgeCase_Rotate90_StandaloneDoorRotatesToNorth",
+                $"Door was at {rootDoorObj.transform.position}, expected {expectedDoorPosAfter90}");
+            Assert(piece.GetDoorFacing(DoorDirection.North) == rootDoor, "EdgeCase_Rotate90_FacingNorth");
+
+            // 2. Table in lowercase "props" MUST stay stationary at (-3.5, 0)
+            Assert(Vector3.Distance(tableObj.transform.position, expectedTablePos) < 0.01f,
+                "EdgeCase_Rotate90_LowercasePropsContainerStationary",
+                $"Table was at {tableObj.transform.position}, expected {expectedTablePos}");
+
+            // 3. Standalone prop on layer 8 MUST stay stationary at (2, 2)
+            Assert(Vector3.Distance(standaloneProp.transform.position, expectedBarrelPos) < 0.01f,
+                "EdgeCase_Rotate90_StandaloneLayer8PropStationary",
+                $"Barrel was at {standaloneProp.transform.position}, expected {expectedBarrelPos}");
+
+            // 4. Translation simulation: move room by (14, 0) (simulating SnapPreviewToDoor)
+            Vector3 translation = new Vector3(14f, 0f, 0f);
+            roomObj.transform.position += translation;
+            Vector3 translatedCenter = piece.GetVisualCenter();
+            Vector3 expectedTablePosAfterTranslation = translatedCenter + new Vector3(-3.5f, 0f, 0f);
+            Vector3 expectedBarrelPosAfterTranslation = translatedCenter + new Vector3(2f, 2f, 0f);
+
+            // Rotate 90° more (180° total) after translation
+            piece.Rotate90Clockwise();
+
+            Assert(Vector3.Distance(tableObj.transform.position, expectedTablePosAfterTranslation) < 0.01f,
+                "EdgeCase_RotateAfterTranslation_TableStationaryRelativeToRoomCenter");
+            Assert(Vector3.Distance(standaloneProp.transform.position, expectedBarrelPosAfterTranslation) < 0.01f,
+                "EdgeCase_RotateAfterTranslation_BarrelStationaryRelativeToRoomCenter");
+
+            DestroyImmediate(roomObj);
         }
 #endif
     }
