@@ -96,9 +96,10 @@ namespace HauntedMansion.UI
             if (ghostSoulPowerPanel != null)
                 ghostSoulPowerPanel.SetActive(true);
 
+            int displayPower = Mathf.Clamp(soulPower, 0, maxPower);
+
             if (ghostSoulPowerValueText != null)
             {
-                int displayPower = Mathf.Clamp(soulPower, 0, maxPower);
                 ghostSoulPowerValueText.text = $"SOUL POWER  {displayPower}/{maxPower}";
             }
 
@@ -111,7 +112,7 @@ namespace HauntedMansion.UI
                 {
                     if (soulPowerSkullImages[i] != null)
                     {
-                        bool isLit = i < soulPower;
+                        bool isLit = i < displayPower;
                         if (soulSkullLitSprite != null && soulSkullUnlitSprite != null)
                         {
                             soulPowerSkullImages[i].sprite = isLit ? soulSkullLitSprite : soulSkullUnlitSprite;
@@ -141,7 +142,17 @@ namespace HauntedMansion.UI
                 {
                     ghostSoulPowerPanel = found.gameObject;
                     ghostSoulPowerValueText = found.GetComponentInChildren<TMP_Text>(true);
-                    soulPowerSkullImages = found.GetComponentsInChildren<Image>(true);
+                    var pips = new System.Collections.Generic.List<Image>();
+                    for (int i = 0; i < 5; i++)
+                    {
+                        Transform pipTr = found.Find($"SkullPip_{i + 1}");
+                        if (pipTr != null)
+                        {
+                            Image img = pipTr.GetComponent<Image>();
+                            if (img != null) pips.Add(img);
+                        }
+                    }
+                    soulPowerSkullImages = pips.Count == 5 ? pips.ToArray() : found.GetComponentsInChildren<Image>(true);
                 }
             }
         }

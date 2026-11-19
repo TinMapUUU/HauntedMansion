@@ -2632,11 +2632,27 @@ namespace HauntedMansion.Tests
                         Assert(pips[0].color.a < 0.6f && pips[4].color.a < 0.6f, "Week3_SoulPower_Boundary_Zero_AllUnlit");
                     }
 
+                    // Edge Case B2: Robustness against negative soul power input
+                    view.RefreshGhostSoulPower(-2, 5);
+                    if (pips != null && pips.Length >= 5)
+                    {
+                        Assert(pips[0].color.a < 0.6f, "Week3_SoulPower_Negative_TreatedAsZero_PipsUnlit");
+                        Assert(view.GhostSoulPowerValueText != null && view.GhostSoulPowerValueText.text.Contains("0/5"), "Week3_SoulPower_Negative_ClampedToZero");
+                    }
+
                     // Edge Case C: Boundary at 5 (Max lethal threshold: all lit)
                     view.RefreshGhostSoulPower(5, 5);
                     if (pips != null && pips.Length >= 5)
                     {
                         Assert(pips[0].color.a > 0.8f && pips[4].color.a > 0.8f, "Week3_SoulPower_Boundary_Max5_AllLit");
+                    }
+
+                    // Edge Case C2: Overflow soul power input
+                    view.RefreshGhostSoulPower(10, 5);
+                    if (pips != null && pips.Length >= 5)
+                    {
+                        Assert(pips[4].color.a > 0.8f, "Week3_SoulPower_Overflow_ClampedToMax5");
+                        Assert(view.GhostSoulPowerValueText != null && view.GhostSoulPowerValueText.text.Contains("5/5"), "Week3_SoulPower_Overflow_TextClampedTo5");
                     }
 
                     // Edge Case D: Hidden during exploration
@@ -2734,9 +2750,20 @@ namespace HauntedMansion.Tests
                     "Week3_Crypt_Lighting_Idempotency_NoDuplicateTorches",
                     $"Expected exactly 2 torches, found {torches?.Length}");
 
+                // Ensure other non-Crypt/non-Library rooms (e.g. Armory) are not polluted with lights
+                GameObject armoryObj = new GameObject("Room_Armory");
+                lmTest.ApplyRoomLighting(armoryObj);
+                Assert(armoryObj.GetComponentsInChildren<Light2D>(true).Length == 0,
+                    "Week3_OtherRooms_NotPolluted_WithSpecificLights");
+                DestroyImmediate(armoryObj);
+
                 DestroyImmediate(lmTestObj);
                 DestroyImmediate(cryptInst);
             }
+
+            // 4.5 GraphicsSettings & QualitySettings UniversalRenderPipelineAsset configured
+            Assert(UnityEngine.Rendering.GraphicsSettings.defaultRenderPipeline != null,
+                "Week3_GraphicsSettings_DefaultRenderPipeline_URP_Configured");
 
             // 5. Pixel Gothic Font
             var gothicFontAsset = UnityEditor.AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/_Game/Art/Fonts/PixelGothic_SDF.asset");
