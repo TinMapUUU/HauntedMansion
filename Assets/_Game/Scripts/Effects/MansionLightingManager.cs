@@ -1,0 +1,214 @@
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+using HauntedMansion.Player;
+
+namespace HauntedMansion.Effects
+{
+    /// <summary>
+    /// Manages 2D URP lighting across the Haunted Mansion:
+    /// - Global Light 2D: Eerie night blue-violet at 0.15 intensity.
+    /// - Player Lantern Point Light 2D: Warm yellow hurricane lamp with 5m vision radius.
+    /// - Library Moonlight: Pale silver-blue light through tall windows.
+    /// - Crypt Torches: Flickering sconce torches with TorchFlicker2D.
+    /// </summary>
+    public class MansionLightingManager : MonoBehaviour
+    {
+        public static MansionLightingManager Instance { get; private set; }
+
+        [Header("Global Ambient Light")]
+        [SerializeField] private Color globalNightColor = new Color(0.12f, 0.12f, 0.28f, 1.0f); // Dark blue-violet
+        [SerializeField] private float globalNightIntensity = 0.15f;
+
+        [Header("Player Lantern (Point Light 2D)")]
+        [SerializeField] private Color playerLanternColor = new Color(1.0f, 0.85f, 0.52f, 1.0f); // Warm yellow
+        [SerializeField] private float playerLanternIntensity = 1.2f;
+        [SerializeField] private float playerLanternOuterRadius = 5.0f; // 5m vision radius
+        [SerializeField] private float playerLanternInnerRadius = 1.2f;
+
+        [Header("Library Moonlight")]
+        [SerializeField] private Color libraryMoonlightColor = new Color(0.65f, 0.82f, 1.0f, 1.0f); // Pale silver-cyan
+        [SerializeField] private float libraryMoonlightIntensity = 0.85f;
+        [SerializeField] private float libraryMoonlightRadius = 5.5f;
+
+        [Header("Crypt Torches")]
+        [SerializeField] private Color cryptTorchColor = new Color(1.0f, 0.55f, 0.15f, 1.0f); // Fiery orange
+        [SerializeField] private float cryptTorchIntensity = 1.0f;
+        [SerializeField] private float cryptTorchRadius = 4.0f;
+
+        private Light2D sceneGlobalLight;
+        private Light2D playerLanternLight;
+
+        public Light2D SceneGlobalLight => sceneGlobalLight;
+        public Light2D PlayerLanternLight => playerLanternLight;
+
+        private void Awake()
+        {
+            if (Instance == null)
+            {
+                Instance = this;
+            }
+            else if (Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            SetupGlobalLight();
+            SetupPlayerLantern();
+            SetupExistingRoomsLighting();
+        }
+
+        private void Start()
+        {
+            SetupGlobalLight();
+            SetupPlayerLantern();
+            SetupExistingRoomsLighting();
+
+            // Listen for future dynamically placed rooms
+            RoomPlacementManager rpm = FindAnyObjectByType<RoomPlacementManager>();
+            if (rpm != null)
+            {
+                rpm.OnRoomPlaced += OnRoomPlacedHandler;
+            }
+        }
+
+        private void OnDestroy()
+        {
+            RoomPlacementManager rpm = FindAnyObjectByType<RoomPlacementManager>();
+            if (rpm != null)
+            {
+                rpm.OnRoomPlaced -= OnRoomPlacedHandler;
+            }
+        }
+
+        public void SetupGlobalLight()
+        {
+            if (sceneGlobalLight == null)
+            {
+                Light2D[] lights = FindObjectsByType<Light2D>(FindObjectsInactive.Exclude);
+                foreach (var l in lights)
+                {
+                    if (l != null && l.lightType == Light2D.LightType.Global)
+                    {
+                        sceneGlobalLight = l;
+                        break;
+                    }
+                }
+            }
+
+            if (sceneGlobalLight == null)
+            {
+                GameObject globalObj = new GameObject("GlobalLight2D_NightAtmosphere");
+                sceneGlobalLight = globalObj.AddComponent<Light2D>();
+                sceneGlobalLight.lightType = Light2D.LightType.Global;
+            }
+
+            sceneGlobalLight.color = globalNightColor;
+            sceneGlobalLight.intensity = globalNightIntensity;
+        }
+
+        public void SetupPlayerLantern()
+        {
+            PlayerMovement player = FindAnyObjectByType<PlayerMovement>();
+            GameObject targetObj = player != null ? player.gameObject : GameObject.Find("Player");
+
+            if (targetObj == null) return;
+
+            Transform lanternChild = targetObj.transform.Find("PlayerLantern_Light2D");
+            if (lanternChild != null)
+            {
+                playerLanternLight = lanternChild.GetComponent<Light2D>();
+            }
+
+            if (playerLanternLight == null)
+            {
+                GameObject lanternObj = new GameObject("PlayerLantern_Light2D");
+                lanternObj.transform.SetParent(targetObj.transform, false);
+                lanternObj.transform.localPosition = Vector3.zero;
+                playerLanternLight = lanternObj.AddComponent<Light2D>();
+            }
+
+            playerLanternLight.lightType = Light2D.LightType.Point;
+            playerLanternLight.color = playerLanternColor;
+            playerLanternLight.intensity = playerLanternIntensity;
+            playerLanternLight.pointLightInnerRadius = playerLanternInnerRadius;
+            playerLanternLight.pointLightOuterRadius = playerLanternOuterRadius;
+            playerLanternLight.falloffIntensity = 0.55f;
+            playerLanternLight.enabled = true;
+        }
+
+        public void SetupExistingRoomsLighting()
+        {
+            RoomPiece[] rooms = FindObjectsByType<RoomPiece>(FindObjectsInactive.Exclude);
+            foreach (var r in rooms)
+            {
+                if (r != null)
+                {
+                    ApplyRoomLighting(r.gameObject);
+                }
+            }
+        }
+
+        private void OnRoomPlacedHandler(RoomDefinition def, RoomPiece room)
+        {
+            if (room != null)
+            {
+                ApplyRoomLighting(room.gameObject);
+            }
+        }
+
+        public void ApplyRoomLighting(GameObject roomObj)
+        {
+            if (roomObj == null) return;
+            string roomName = roomObj.name.ToLower();
+
+            // 1. Library: Moonlight streaming through window
+            if (roomName.Contains("library"))
+            {
+                Transform existingLight = roomObj.transform.Find("Light_Moonlight_Window");
+                if (existingLight == null)
+                {
+                    GameObject moonObj = new GameObject("Light_Moonlight_Window");
+                    moonObj.transform.SetParent(roomObj.transform, false);
+                    moonObj.transform.localPosition = new Vector3(0f, 3.5f, 0f); // Window area
+                    Light2D moonLight = moonObj.AddComponent<Light2D>();
+                    moonLight.lightType = Light2D.LightType.Point;
+                    moonLight.color = libraryMoonlightColor;
+                    moonLight.intensity = libraryMoonlightIntensity;
+                    moonLight.pointLightInnerRadius = 1.5f;
+                    moonLight.pointLightOuterRadius = libraryMoonlightRadius;
+                    moonLight.falloffIntensity = 0.5f;
+                }
+            }
+            // 2. Crypt: Flickering sconce torches
+            else if (roomName.Contains("crypt"))
+            {
+                Transform existingTorch = roomObj.transform.Find("Light_Crypt_FlickeringTorch");
+                if (existingTorch == null)
+                {
+                    // Left and right sconce torches
+                    CreateCryptTorch(roomObj.transform, "Torch_Left", new Vector3(-3.5f, 2.0f, 0f));
+                    CreateCryptTorch(roomObj.transform, "Torch_Right", new Vector3(3.5f, 2.0f, 0f));
+                }
+            }
+        }
+
+        private void CreateCryptTorch(Transform parent, string name, Vector3 localPos)
+        {
+            GameObject torchObj = new GameObject($"Light_Crypt_FlickeringTorch_{name}");
+            torchObj.transform.SetParent(parent, false);
+            torchObj.transform.localPosition = localPos;
+
+            Light2D light = torchObj.AddComponent<Light2D>();
+            light.lightType = Light2D.LightType.Point;
+            light.color = cryptTorchColor;
+            light.intensity = cryptTorchIntensity;
+            light.pointLightInnerRadius = 0.8f;
+            light.pointLightOuterRadius = cryptTorchRadius;
+            light.falloffIntensity = 0.6f;
+
+            TorchFlicker2D flicker = torchObj.AddComponent<TorchFlicker2D>();
+            flicker.Configure(cryptTorchIntensity, 0.25f, 9.0f, cryptTorchColor);
+        }
+    }
+}

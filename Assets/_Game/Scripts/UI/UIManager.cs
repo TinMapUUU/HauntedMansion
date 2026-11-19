@@ -467,6 +467,16 @@ namespace HauntedMansion.UI
             if (hudView != null)
             {
                 hudView.RefreshStats(stats, tracker, inv);
+
+                var boss = HauntedMansion.Scenario.HauntSpawnManager.Instance != null ? HauntedMansion.Scenario.HauntSpawnManager.Instance.SpawnedBoss : null;
+                if (boss != null && boss.SoulPower > 0)
+                {
+                    hudView.RefreshGhostSoulPower(boss.SoulPower, 5);
+                }
+                else
+                {
+                    hudView.SetGhostSoulPowerVisible(false);
+                }
             }
         }
 

@@ -7,9 +7,11 @@ using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.Tilemaps;
 using UnityEngine.UI;
+using TMPro;
 using HauntedMansion.Combat;
 using HauntedMansion.Core;
 using HauntedMansion.Dice;
+using HauntedMansion.Effects;
 using HauntedMansion.Enemy;
 using HauntedMansion.Events;
 using HauntedMansion.Items;
@@ -76,6 +78,7 @@ namespace HauntedMansion.Tests
             Test_Week2_MemberC_6Rooms_Props_Kiting_And_UprightRotation();
             Test_RoomPiece_MemberD_DoorRotates_PropsStayStationary();
             Test_RoomPiece_CounterRotateProps_EdgeCases();
+            Test_Week3_MemberD_GhostMinion_Lighting_SoulPower_And_GothicFont();
 #endif
 
             Debug.Log("==========================================================");
@@ -2566,6 +2569,168 @@ namespace HauntedMansion.Tests
                 "EdgeCase_RotateAfterTranslation_BarrelStationaryRelativeToRoomCenter");
 
             DestroyImmediate(roomObj);
+        }
+
+        private void Test_Week3_MemberD_GhostMinion_Lighting_SoulPower_And_GothicFont()
+        {
+#if UNITY_EDITOR
+            // 1. Ghost & Minion Sprites
+            var ghostTex = UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/Art/Characters/Char_Ghost.png");
+            Assert(ghostTex != null && ghostTex.width == 32 && ghostTex.height == 48,
+                "Week3_Ghost_Sprite_Exists_32x48",
+                $"Ghost texture is {ghostTex?.width}x{ghostTex?.height}");
+
+            var minionTex = UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/Art/Characters/Char_Minion.png");
+            Assert(minionTex != null && minionTex.width == 24 && minionTex.height == 24,
+                "Week3_Minion_Sprite_Exists_24x24",
+                $"Minion texture is {minionTex?.width}x{minionTex?.height}");
+
+            var ghostPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Enemies/Ghost.prefab");
+            Assert(ghostPrefab != null && ghostPrefab.GetComponent<SpriteRenderer>() != null &&
+                   ghostPrefab.GetComponent<SpriteRenderer>().sprite != null &&
+                   ghostPrefab.GetComponent<SpriteRenderer>().sprite.name.Contains("Ghost"),
+                "Week3_GhostPrefab_Uses_GhostSprite");
+
+            var minionPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Enemies/Minion.prefab");
+            Assert(minionPrefab != null && minionPrefab.GetComponent<SpriteRenderer>() != null &&
+                   minionPrefab.GetComponent<SpriteRenderer>().sprite != null &&
+                   minionPrefab.GetComponent<SpriteRenderer>().sprite.name.Contains("Minion"),
+                "Week3_MinionPrefab_Uses_MinionSprite");
+
+            // 2. Soul Power Skulls (Unlit and Lit)
+            var skullUnlit = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/Art/UI/Icon_SoulSkull_Unlit.png");
+            var skullLit = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/Art/UI/Icon_SoulSkull_Lit.png");
+            Assert(skullUnlit != null && skullLit != null, "Week3_SoulPower_Skulls_Art_Delivered");
+
+            // 3. HUD Soul Power skulls integration & edge cases
+            var hudPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/UI/HUD_Canvas.prefab");
+            Assert(hudPrefab != null, "Week3_HUD_Canvas_Prefab_Loaded");
+            if (hudPrefab != null)
+            {
+                GameObject hudInst = Instantiate(hudPrefab);
+                HUDCanvasView view = hudInst.GetComponent<HUDCanvasView>();
+                Assert(view != null, "Week3_HUDCanvasView_Component_Exists");
+                if (view != null)
+                {
+                    view.EnsureSoulPowerUI();
+
+                    // Edge Case A: Soul Power 2 (Standard Haunt start: 2 skulls lit, 3 unlit)
+                    view.RefreshGhostSoulPower(2, 5);
+                    Assert(view.GhostSoulPowerPanel != null && view.GhostSoulPowerPanel.activeSelf, "Week3_SoulPower_Panel_Active_WhenRefreshed");
+                    Image[] pips = view.SoulPowerSkullImages;
+                    Assert(pips != null && pips.Length == 5, "Week3_SoulPower_Has_5_Skull_Pips");
+                    if (pips != null && pips.Length >= 5)
+                    {
+                        Assert(pips[0].color.a > 0.8f && pips[1].color.a > 0.8f, "Week3_SoulPower_First_2_Skulls_Lit");
+                        Assert(pips[2].color.a < 0.6f && pips[3].color.a < 0.6f && pips[4].color.a < 0.6f, "Week3_SoulPower_Remaining_3_Skulls_Unlit");
+                    }
+
+                    // Edge Case B: Boundary at 0 (All unlit)
+                    view.RefreshGhostSoulPower(0, 5);
+                    if (pips != null && pips.Length >= 5)
+                    {
+                        Assert(pips[0].color.a < 0.6f && pips[4].color.a < 0.6f, "Week3_SoulPower_Boundary_Zero_AllUnlit");
+                    }
+
+                    // Edge Case C: Boundary at 5 (Max lethal threshold: all lit)
+                    view.RefreshGhostSoulPower(5, 5);
+                    if (pips != null && pips.Length >= 5)
+                    {
+                        Assert(pips[0].color.a > 0.8f && pips[4].color.a > 0.8f, "Week3_SoulPower_Boundary_Max5_AllLit");
+                    }
+
+                    // Edge Case D: Hidden during exploration
+                    view.SetGhostSoulPowerVisible(false);
+                    Assert(!view.GhostSoulPowerPanel.activeSelf, "Week3_SoulPower_Panel_Hidden_WhenDisabled");
+                }
+                DestroyImmediate(hudInst);
+            }
+
+            // 4. URP 2D Lighting
+            // 4.1 Global Light: 0.15 intensity, dark night blue-violet
+            GameObject lightingManagerHost = new GameObject("Test_LightingHost");
+            MansionLightingManager lm = lightingManagerHost.AddComponent<MansionLightingManager>();
+            lm.SetupGlobalLight();
+            Assert(lm.SceneGlobalLight != null, "Week3_URP2D_GlobalLight_Exists");
+            if (lm.SceneGlobalLight != null)
+            {
+                Assert(Mathf.Abs(lm.SceneGlobalLight.intensity - 0.15f) < 0.02f,
+                    "Week3_URP2D_GlobalLight_Intensity_0_15",
+                    $"Global light intensity is {lm.SceneGlobalLight.intensity}");
+                Assert(lm.SceneGlobalLight.color.b > lm.SceneGlobalLight.color.r,
+                    "Week3_URP2D_GlobalLight_Color_BlueViolet",
+                    $"Global light color is {lm.SceneGlobalLight.color}");
+            }
+
+            // 4.2 Player Lantern Point Light 2D: 5m radius, warm yellow
+            GameObject playerHost = new GameObject("Player");
+            lm.SetupPlayerLantern();
+            Assert(lm.PlayerLanternLight != null, "Week3_URP2D_PlayerLantern_Light_Exists");
+            if (lm.PlayerLanternLight != null)
+            {
+                Assert(Mathf.Abs(lm.PlayerLanternLight.pointLightOuterRadius - 5.0f) < 0.1f,
+                    "Week3_URP2D_PlayerLantern_OuterRadius_5m",
+                    $"Player lantern radius is {lm.PlayerLanternLight.pointLightOuterRadius}");
+                Assert(lm.PlayerLanternLight.color.r > 0.8f && lm.PlayerLanternLight.color.g > 0.6f,
+                    "Week3_URP2D_PlayerLantern_WarmYellow",
+                    $"Player lantern color is {lm.PlayerLanternLight.color}");
+            }
+            DestroyImmediate(playerHost);
+            DestroyImmediate(lightingManagerHost);
+
+            // 4.3 Library Moonlight
+            var libPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Rooms/Room_Library.prefab");
+            Assert(libPrefab != null, "Week3_Library_Prefab_Loaded");
+            if (libPrefab != null)
+            {
+                Light2D moonLight = libPrefab.GetComponentInChildren<Light2D>(true);
+                Assert(moonLight != null && moonLight.pointLightOuterRadius >= 5.0f && moonLight.color.b > moonLight.color.r,
+                    "Week3_Library_Moonlight_Configured",
+                    $"Library light radius={moonLight?.pointLightOuterRadius}, color={moonLight?.color}");
+            }
+
+            // 4.4 Crypt Flickering Torches
+            var cryptPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Rooms/Room_Crypt.prefab");
+            Assert(cryptPrefab != null, "Week3_Crypt_Prefab_Loaded");
+            if (cryptPrefab != null)
+            {
+                TorchFlicker2D flicker = cryptPrefab.GetComponentInChildren<TorchFlicker2D>(true);
+                Light2D torchLight = cryptPrefab.GetComponentInChildren<Light2D>(true);
+                Assert(flicker != null && torchLight != null && torchLight.color.r > torchLight.color.b,
+                    "Week3_Crypt_Flickering_Torch_Configured",
+                    $"Crypt flicker component={flicker != null}, torch color={torchLight?.color}");
+            }
+
+            // 5. Pixel Gothic Font
+            var gothicFontAsset = UnityEditor.AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/_Game/Art/Fonts/PixelGothic_SDF.asset");
+            Assert(gothicFontAsset != null, "Week3_PixelGothic_SDF_Asset_Exists");
+
+            var tmpSettings = UnityEditor.AssetDatabase.LoadAssetAtPath<TMP_Settings>("Assets/TextMesh Pro/Resources/TMP Settings.asset");
+            Assert(tmpSettings != null && TMP_Settings.defaultFontAsset == gothicFontAsset,
+                "Week3_TMP_Settings_DefaultFont_Is_PixelGothic");
+
+            // Verify all texts in HUD_Canvas and DiceDuel_Modal use PixelGothic_SDF
+            int hudWrongFont = 0;
+            if (hudPrefab != null)
+            {
+                foreach (var text in hudPrefab.GetComponentsInChildren<TMP_Text>(true))
+                {
+                    if (text.font != gothicFontAsset) hudWrongFont++;
+                }
+            }
+            Assert(hudWrongFont == 0, "Week3_HUD_All_Texts_Use_PixelGothic", $"HUD has {hudWrongFont} texts not using Pixel Gothic");
+
+            var modalPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/UI/DiceDuel_Modal.prefab");
+            int modalWrongFont = 0;
+            if (modalPrefab != null)
+            {
+                foreach (var text in modalPrefab.GetComponentsInChildren<TMP_Text>(true))
+                {
+                    if (text.font != gothicFontAsset) modalWrongFont++;
+                }
+            }
+            Assert(modalWrongFont == 0, "Week3_DiceDuelModal_All_Texts_Use_PixelGothic", $"Modal has {modalWrongFont} texts not using Pixel Gothic");
+#endif
         }
 #endif
     }

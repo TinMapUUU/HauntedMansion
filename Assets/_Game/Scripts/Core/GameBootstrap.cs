@@ -106,6 +106,13 @@ namespace HauntedMansion.Core
                 obj.AddComponent<UIManager>();
             }
 
+            if (HauntedMansion.Effects.MansionLightingManager.Instance == null)
+            {
+                GameObject obj = new GameObject("MansionLightingManager");
+                obj.transform.SetParent(managersRoot.transform);
+                obj.AddComponent<HauntedMansion.Effects.MansionLightingManager>();
+            }
+
             Debug.Log("[GameBootstrap] All Haunted Mansion core systems and runtime HUD bootstrapped successfully.");
         }
 

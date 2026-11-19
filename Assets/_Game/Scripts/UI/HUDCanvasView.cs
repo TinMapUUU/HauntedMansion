@@ -39,8 +39,21 @@ namespace HauntedMansion.UI
         [SerializeField] private TMP_Text victoryReasonText;
         [SerializeField] private Button playAgainButton;
 
+        [Header("Ghost Soul Power (1 to 5 Glowing Skulls)")]
+        [SerializeField] private GameObject ghostSoulPowerPanel;
+        [SerializeField] private TMP_Text ghostSoulPowerValueText;
+        [SerializeField] private Image[] soulPowerSkullImages;
+        [SerializeField] private Sprite soulSkullUnlitSprite;
+        [SerializeField] private Sprite soulSkullLitSprite;
+
         public GameObject GameOverPanel => gameOverPanel;
         public GameObject VictoryPanel => victoryPanel;
+        public GameObject GhostSoulPowerPanel => ghostSoulPowerPanel;
+        public TMP_Text GhostSoulPowerValueText => ghostSoulPowerValueText;
+        public Image[] SoulPowerSkullImages => soulPowerSkullImages;
+        public Image[] SoulPowerPips => soulPowerSkullImages;
+        public Sprite SoulSkullUnlitSprite => soulSkullUnlitSprite;
+        public Sprite SoulSkullLitSprite => soulSkullLitSprite;
         public TMP_Text MightValueText => mightValueText;
         public TMP_Text SanityValueText => sanityValueText;
         public TMP_Text SpeedValueText => speedValueText;
@@ -53,6 +66,73 @@ namespace HauntedMansion.UI
         public Button RespawnSetpointButton => respawnSetpointButton;
         public Button RestartButton => restartButton;
         public Button PlayAgainButton => playAgainButton;
+
+        private void Awake()
+        {
+            EnsureSoulPowerUI();
+        }
+
+        public void SetGhostSoulPowerVisible(bool visible)
+        {
+            if (ghostSoulPowerPanel != null)
+                ghostSoulPowerPanel.SetActive(visible);
+        }
+
+        public void RefreshGhostSoulPower(int soulPower, int maxPower = 5)
+        {
+            EnsureSoulPowerUI();
+
+            if (ghostSoulPowerPanel != null)
+                ghostSoulPowerPanel.SetActive(true);
+
+            if (ghostSoulPowerValueText != null)
+            {
+                ghostSoulPowerValueText.text = $"SOUL POWER  {soulPower}/{maxPower}";
+            }
+
+            if (soulPowerSkullImages != null && soulPowerSkullImages.Length > 0)
+            {
+                Color litColor = new Color(0.25f, 0.95f, 1f, 1f); // Glowing spectral cyan
+                Color unlitColor = new Color(0.35f, 0.40f, 0.50f, 0.45f); // Dim unlit skull
+
+                for (int i = 0; i < soulPowerSkullImages.Length; i++)
+                {
+                    if (soulPowerSkullImages[i] != null)
+                    {
+                        bool isLit = i < soulPower;
+                        if (soulSkullLitSprite != null && soulSkullUnlitSprite != null)
+                        {
+                            soulPowerSkullImages[i].sprite = isLit ? soulSkullLitSprite : soulSkullUnlitSprite;
+                        }
+                        soulPowerSkullImages[i].color = isLit ? litColor : unlitColor;
+                    }
+                }
+            }
+        }
+
+        public void EnsureSoulPowerUI()
+        {
+#if UNITY_EDITOR
+            if (soulSkullUnlitSprite == null)
+            {
+                soulSkullUnlitSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/Art/UI/Icon_SoulSkull_Unlit.png");
+            }
+            if (soulSkullLitSprite == null)
+            {
+                soulSkullLitSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/Art/UI/Icon_SoulSkull_Lit.png");
+            }
+#endif
+            if (ghostSoulPowerPanel == null)
+            {
+                Transform found = transform.Find("HUDPanel/GhostSoulPowerPanel");
+                if (found != null)
+                {
+                    ghostSoulPowerPanel = found.gameObject;
+                    ghostSoulPowerValueText = found.GetComponentInChildren<TMP_Text>(true);
+                    soulPowerSkullImages = found.GetComponentsInChildren<Image>(true);
+                }
+            }
+        }
 
         public void RefreshHeader(string roomName, string phaseAndTurn)
         {
