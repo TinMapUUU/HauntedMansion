@@ -30,7 +30,7 @@ public class UprightPropVisual : MonoBehaviour
     public void AlignUpright()
     {
         Vector3 currentEuler = transform.eulerAngles;
-        if (Mathf.Abs(currentEuler.z) > 0.001f)
+        if (Mathf.Abs(Mathf.DeltaAngle(0f, currentEuler.z)) > 0.001f)
         {
             transform.eulerAngles = new Vector3(currentEuler.x, currentEuler.y, 0f);
         }
