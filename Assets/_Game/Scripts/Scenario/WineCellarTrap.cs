@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering.Universal;
@@ -14,6 +15,12 @@ namespace HauntedMansion.Scenario
         [Header("Room & Trap Rules")]
         [SerializeField] private RoomZone wineCellarRoom;
         [SerializeField] private string trapSuccessMessage = "The massive iron chandelier crashes down, crushing the Maniac!";
+
+        [Header("Lever & Impact Zones")]
+        [SerializeField] private BoxCollider2D leverInteractionZone;
+        [SerializeField] private BoxCollider2D maniacTrapZone;
+        [SerializeField] private Transform leverHandle;
+        [SerializeField] private Transform chandelierLandingPoint;
 
         [Header("Chandelier Single-Sprite Visuals (Trap_Chandelier_Hanging)")]
         [Tooltip("Assign Trap_Chandelier_Hanging sprite here or directly on the Chandelier SpriteRenderer.")]
@@ -49,6 +56,11 @@ namespace HauntedMansion.Scenario
         [SerializeField] private bool autoCreateCandleGlow = true;
         [SerializeField] private bool autoCreateDustParticles = true;
         [SerializeField] private SpriteRenderer candleGlowRenderer;
+
+        private readonly List<Collider2D> zoneHits = new List<Collider2D>();
+        private Quaternion readyLeverRotation;
+        private bool HasSpatialSetup => leverInteractionZone != null && maniacTrapZone != null &&
+                                        chandelierLandingPoint != null;
 
         private static int activeDroppingCount = 0;
 
@@ -160,6 +172,8 @@ namespace HauntedMansion.Scenario
 
         private void Awake()
         {
+            if (leverHandle != null)
+                readyLeverRotation = leverHandle.localRotation;
             ResolveRoomReference();
             ResolveVisualReferences();
             AlignHangingVisualToRoomIfNeeded();
@@ -245,10 +259,13 @@ namespace HauntedMansion.Scenario
                 UpdateIdleHangingEffects();
             }
 
-            if (Keyboard.current == null || !Keyboard.current.eKey.wasPressedThisFrame)
-                return;
+            TryInteract(Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame);
+        }
 
-            CheckAndTriggerTrap();
+        private void TryInteract(bool interactPressed)
+        {
+            if (HasSpatialSetup && interactPressed)
+                CheckAndTriggerTrap();
         }
 
         private void UpdateIdleHangingEffects()
@@ -304,7 +321,12 @@ namespace HauntedMansion.Scenario
 
             ResolveRoomReference();
 
-            if (player == null)
+            if (HasSpatialSetup)
+            {
+                Physics2D.SyncTransforms();
+                player = FindPlayerAtLever(player);
+            }
+            else if (player == null)
             {
                 player = FindAnyObjectByType<PlayerRoomTracker>();
             }
@@ -320,9 +342,12 @@ namespace HauntedMansion.Scenario
             if (!inWineCellar)
                 return false;
 
-            // Find alive Maniac in the same room
             MonsterStats maniac = targetManiac;
-            if (maniac == null)
+            if (HasSpatialSetup)
+            {
+                maniac = FindManiacInTrap(targetManiac);
+            }
+            else if (maniac == null)
             {
                 MonsterStats[] monsters = FindObjectsByType<MonsterStats>();
                 foreach (var m in monsters)
@@ -335,7 +360,7 @@ namespace HauntedMansion.Scenario
                 }
             }
 
-            if (maniac == null || maniac.Health <= 0)
+            if (maniac == null || maniac.Type != MonsterType.Maniac || maniac.Health <= 0)
             {
                 return false;
             }
@@ -366,6 +391,8 @@ namespace HauntedMansion.Scenario
 
             // Trigger Chandelier Trap!
             trapTriggered = true;
+            if (leverHandle != null)
+                leverHandle.localRotation = readyLeverRotation * Quaternion.Euler(0f, 0f, -70f);
             Debug.LogWarning($"[WineCellarTrap] CHANDELIER DROPPED! {trapSuccessMessage}");
 
             bool shouldAnimate = !immediateImpact &&
@@ -386,6 +413,52 @@ namespace HauntedMansion.Scenario
             return true;
         }
 
+        private void ReadZone(BoxCollider2D zone)
+        {
+            zoneHits.Clear();
+            if (!zone.isActiveAndEnabled)
+                return;
+
+            Transform zoneTransform = zone.transform;
+            Vector2 scale = zoneTransform.lossyScale;
+            Vector2 size = Vector2.Scale(zone.size, new Vector2(Mathf.Abs(scale.x), Mathf.Abs(scale.y)));
+            ContactFilter2D filter = new ContactFilter2D { useTriggers = true };
+            Physics2D.OverlapBox(zoneTransform.TransformPoint(zone.offset), size,
+                zoneTransform.eulerAngles.z, filter, zoneHits);
+        }
+
+        private PlayerRoomTracker FindPlayerAtLever(PlayerRoomTracker requiredPlayer)
+        {
+            ReadZone(leverInteractionZone);
+            foreach (Collider2D hit in zoneHits)
+            {
+                PlayerRoomTracker candidate = hit.GetComponentInParent<PlayerRoomTracker>();
+                if (candidate != null && (requiredPlayer == null || requiredPlayer == candidate) &&
+                    candidate.CurrentRoom == wineCellarRoom)
+                {
+                    return candidate;
+                }
+            }
+
+            return null;
+        }
+
+        private MonsterStats FindManiacInTrap(MonsterStats requiredTarget = null)
+        {
+            ReadZone(maniacTrapZone);
+            foreach (Collider2D hit in zoneHits)
+            {
+                MonsterStats monster = hit.GetComponentInParent<MonsterStats>();
+                if (monster != null && monster.Type == MonsterType.Maniac && monster.Health > 0 &&
+                    (requiredTarget == null || requiredTarget == monster))
+                {
+                    return monster;
+                }
+            }
+
+            return null;
+        }
+
         public void ResetTrap()
         {
             if (dropCoroutine != null)
@@ -396,6 +469,8 @@ namespace HauntedMansion.Scenario
 
             SetDroppingState(false);
             trapTriggered = false;
+            if (leverHandle != null)
+                leverHandle.localRotation = readyLeverRotation;
             UnlockLockedPlayerMovement();
 
             if (!initialStateCached)
@@ -436,7 +511,7 @@ namespace HauntedMansion.Scenario
                 chandelierTransform.localRotation = initialLocalRotation;
             }
 
-            if (startWorldPos.y < targetWorldPos.y + minimumDropClearance)
+            if (!HasSpatialSetup && startWorldPos.y < targetWorldPos.y + minimumDropClearance)
             {
                 startWorldPos.y = targetWorldPos.y + fallbackDropHeight;
                 if (chandelierTransform != null)
@@ -455,7 +530,7 @@ namespace HauntedMansion.Scenario
                     yield break;
                 }
 
-                if (maniac != null)
+                if (!HasSpatialSetup && maniac != null)
                 {
                     targetWorldPos = ResolveImpactWorldPosition(maniac, startWorldPos);
                 }
@@ -472,7 +547,7 @@ namespace HauntedMansion.Scenario
                 yield return null;
             }
 
-            if (maniac != null)
+            if (!HasSpatialSetup && maniac != null)
             {
                 targetWorldPos = ResolveImpactWorldPosition(maniac, startWorldPos);
             }
@@ -498,11 +573,19 @@ namespace HauntedMansion.Scenario
                 }
             }
 
-            // Maniac is crushed
-            if (maniac != null && maniac.Health > 0)
+            if (HasSpatialSetup)
             {
-                maniac.TakeDamage(999);
+                Physics2D.SyncTransforms();
+                maniac = FindManiacInTrap();
             }
+
+            if (maniac == null || maniac.Health <= 0)
+            {
+                UnlockLockedPlayerMovement();
+                return;
+            }
+
+            maniac.TakeDamage(Mathf.Max(999, maniac.Health));
 
             // Victory!
             if (GameManager.Instance != null)
@@ -520,6 +603,9 @@ namespace HauntedMansion.Scenario
 
         private Vector3 ResolveImpactWorldPosition(MonsterStats maniac, Vector3 fallbackWorldPos)
         {
+            if (chandelierLandingPoint != null)
+                return chandelierLandingPoint.position;
+
             if (maniac != null)
             {
                 return new Vector3(
@@ -628,7 +714,7 @@ namespace HauntedMansion.Scenario
 
         private void AlignHangingVisualToRoomIfNeeded()
         {
-            if (trapTriggered || isDropping || chandelierTransform == null || chandelierTransform == transform)
+            if (HasSpatialSetup || trapTriggered || isDropping || chandelierTransform == null || chandelierTransform == transform)
                 return;
 
             RoomPiece parentPiece = GetComponentInParent<RoomPiece>();
