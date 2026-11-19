@@ -27,17 +27,6 @@ namespace HauntedMansion.Events
             }
         }
 
-        private void OnTriggerEnter2D(Collider2D other)
-        {
-            if (triggered)
-                return;
-
-            if (other.GetComponent<PlayerRoomTracker>() != null)
-            {
-                TriggerEvent();
-            }
-        }
-
         public void TriggerEvent()
         {
             if (triggered)

@@ -1,3 +1,9 @@
+## Nghiệm thu Tuần 2 — thành viên A
+
+- **Thái Văn Quý — Core & Map.** Đã kiểm tra Ghost và Maniac, Setpoint, lượt Player và Monster, Lockdown ở phòng thứ 10 và Restart.
+- Unity `6000.5.9f1` đạt **248/248** ở bộ chính, **2/2** hồi quy Restart và **3/3** hồi quy TurnManager.
+- [Xem báo cáo nghiệm thu Tuần 2 và cách chạy kiểm thử](docs/HANDOFF_MEMBER_A_WEEK2.md)
+
 ## Bàn giao Tuần 1 — thành viên A
 
 - **Thái Văn Quý — Lead Core & Map.** Mục này dùng phân công A hiện tại. Phần phân công trong README cũ bên dưới có thể đã lỗi thời.

@@ -10,67 +10,40 @@ using HauntedMansion.UI;
 namespace HauntedMansion.Core
 {
     /// <summary>
-    /// Automatic zero-config bootstrap that guarantees all singletons and player components
-    /// are initialized and wired as soon as any scene is loaded in Editor or Build.
+    /// Initializes the managers and Player for each single-scene game load.
     /// </summary>
     public static class GameBootstrap
     {
-        private static bool sceneLoadedSubscribed = false;
-
-        private static GameObject activeManagersRoot = null;
-
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        private static void OnSceneLoaded()
+        private static void InitializeGame()
         {
-            EnsureManagers();
-            EnsurePlayerComponents();
-
-            if (!sceneLoadedSubscribed)
-            {
-                sceneLoadedSubscribed = true;
-                SceneManager.sceneLoaded += OnUnitySceneLoaded;
-            }
+            // Bootstrap the first scene directly and listen for subsequent single-scene loads.
+            // Re-register safely when entering Play Mode with domain reload disabled.
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+            SceneManager.sceneLoaded += OnSceneLoaded;
+            InitializeScene();
         }
 
-        private static void OnUnitySceneLoaded(Scene scene, LoadSceneMode mode)
+        private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            foreach (GameObject root in scene.GetRootGameObjects())
-            {
-                if (root.name == "[System_Managers]" && activeManagersRoot != null && root != activeManagersRoot)
-                {
-                    Object.Destroy(root);
-                }
-            }
+            if (mode == LoadSceneMode.Single)
+                InitializeScene();
+        }
 
+        private static void InitializeScene()
+        {
             EnsureManagers();
-            MansionGraph.Instance?.ResetAndRegisterExistingRooms();
-            ScenarioManager.Instance?.ResetScenarios();
-            HauntSpawnManager.Instance?.ResetForNewRun();
-            TurnManager.Instance?.ResetForNewRun();
-
-            if (InventoryManager.Instance != null)
-            {
-                InventoryManager.Instance.ResetInventory();
-                if (InventoryManager.Instance.ItemCount == 0)
-                {
-                    GrantStartingRevolver(InventoryManager.Instance);
-                }
-            }
-
             EnsurePlayerComponents();
-            GameManager.Instance?.ResetForNewRun();
-            UIManager.Instance?.ResetForNewRun();
         }
 
         public static void EnsureManagers()
         {
-            GameObject managersRoot = activeManagersRoot != null ? activeManagersRoot : GameObject.Find("[System_Managers]");
+            GameObject managersRoot = GameObject.Find("[System_Managers]");
             if (managersRoot == null)
             {
+                // The scene owns the whole run, including state, subscriptions and turn coroutines.
                 managersRoot = new GameObject("[System_Managers]");
             }
-            activeManagersRoot = managersRoot;
-            Object.DontDestroyOnLoad(managersRoot);
 
             if (MansionGraph.Instance == null)
             {

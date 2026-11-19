@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using TMPro;
 using HauntedMansion.Items;
+using HauntedMansion.Events;
 
 public class PlayerRoomTracker : MonoBehaviour
 {
@@ -37,7 +38,7 @@ public class PlayerRoomTracker : MonoBehaviour
                 {
                     currentRoom = z;
                     Debug.Log($"[PlayerRoomTracker] Initialized current room at Start: {currentRoom.roomName}");
-                    OnRoomChanged?.Invoke(null, currentRoom);
+                    NotifyRoomEntered(null);
                     break;
                 }
             }
@@ -163,7 +164,7 @@ public class PlayerRoomTracker : MonoBehaviour
             currentRoom = newRoom;
             Debug.Log($"[PlayerRoomTracker] Starting room initialized: {currentRoom.roomName} | Speed: {speedPoints}");
             UpdateSpeedUI();
-            OnRoomChanged?.Invoke(null, currentRoom);
+            NotifyRoomEntered(null);
             return;
         }
 
@@ -193,16 +194,22 @@ public class PlayerRoomTracker : MonoBehaviour
 
         UpdateSpeedUI();
         OnSpeedChanged?.Invoke(speedPoints);
-        OnRoomChanged?.Invoke(previousRoom, currentRoom);
-
-        // Đảm bảo kích hoạt sự kiện phòng nếu là phòng Event
-        var eventTrigger = currentRoom.GetComponent<HauntedMansion.Events.EventTrigger>() ?? currentRoom.GetComponentInChildren<HauntedMansion.Events.EventTrigger>();
-        if (eventTrigger != null)
-        {
-            eventTrigger.TriggerEvent();
-        }
+        NotifyRoomEntered(previousRoom);
 
         Debug.Log($"[PlayerRoomTracker] Entered '{currentRoom.roomName}' | Speed remaining: {speedPoints}");
+    }
+
+    private void NotifyRoomEntered(RoomZone previousRoom)
+    {
+        RoomZone enteredRoom = currentRoom;
+        OnRoomChanged?.Invoke(previousRoom, enteredRoom);
+
+        // The room and its exploration cost are committed before discovery can start Haunt.
+        var roomEvent = enteredRoom.GetComponent<EventTrigger>() ?? enteredRoom.GetComponentInChildren<EventTrigger>();
+        if (roomEvent != null)
+        {
+            roomEvent.TriggerEvent();
+        }
     }
 
     public bool CanMoveTo(Vector2 position)

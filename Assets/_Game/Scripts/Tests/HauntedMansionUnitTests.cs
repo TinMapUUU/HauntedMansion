@@ -11,6 +11,7 @@ using HauntedMansion.Combat;
 using HauntedMansion.Core;
 using HauntedMansion.Dice;
 using HauntedMansion.Enemy;
+using HauntedMansion.Events;
 using HauntedMansion.Items;
 using HauntedMansion.Player;
 using HauntedMansion.Scenario;
@@ -62,6 +63,8 @@ namespace HauntedMansion.Tests
             Test_CameraFollow_TriggerShake();
             Test_LibraryClue_SanityInvestigation();
             Test_ScenarioManager_HauntTrigger();
+            if (!Application.isPlaying)
+                Test_EventRoom_RequiresTrackedEntry();
             Test_MansionGraph_BFS_FurthestRoom_And_DeadEndPush();
             Test_StartingSanh_SafeFoyerFlag();
             Test_RoomPlacementManager_WeightedDeck();
@@ -1070,6 +1073,69 @@ namespace HauntedMansion.Tests
             DestroyImmediate(room2Obj);
             DestroyImmediate(scenObj);
         }
+
+        private void Test_EventRoom_RequiresTrackedEntry()
+        {
+            GameObject fixture = new GameObject("Test_EventRoom_RequiresTrackedEntry");
+            try
+            {
+                GameObject player = new GameObject("Player");
+                player.transform.SetParent(fixture.transform);
+                PlayerRoomTracker tracker = player.AddComponent<PlayerRoomTracker>();
+                BoxCollider2D playerCollider = player.AddComponent<BoxCollider2D>();
+
+                GameObject previousObject = new GameObject("Previous Room");
+                previousObject.transform.SetParent(fixture.transform);
+                RoomZone previous = previousObject.AddComponent<RoomZone>();
+                previous.roomName = "Wine Cellar";
+
+                GameObject eventObject = new GameObject("Event Room");
+                eventObject.transform.SetParent(fixture.transform);
+                eventObject.transform.position = new Vector3(10, 0, 0);
+                RoomZone eventRoom = eventObject.AddComponent<RoomZone>();
+                eventRoom.roomName = "Ritual Chamber";
+                eventRoom.roomType = RoomType.Event;
+                eventRoom.ZoneCollider.size = new Vector2(4, 4);
+                eventRoom.ZoneCollider.isTrigger = true;
+                EventTrigger roomEvent = eventObject.AddComponent<EventTrigger>();
+                roomEvent.Configure(ScenarioType.None, eventRoom);
+
+                FieldInfo triggered = typeof(EventTrigger).GetField("triggered", BindingFlags.Instance | BindingFlags.NonPublic);
+                bool EventWasTriggered() => (bool)triggered.GetValue(roomEvent);
+                tracker.SetCurrentRoom(previous);
+                tracker.SetSpeedPoints(3);
+                bool trackedBeforeEvent = false;
+                tracker.OnRoomChanged += (oldRoom, newRoom) =>
+                {
+                    trackedBeforeEvent = oldRoom == previous && newRoom == eventRoom &&
+                        tracker.SpeedPoints == 2 && !EventWasTriggered();
+                };
+
+                // Emulate the physics callbacks in Edit Mode. The player's edge overlaps
+                // the trigger at x=8, but the player's center is still outside the room.
+                player.transform.position = new Vector3(7.8f, 0, 0);
+                MethodInfo rawEnter = typeof(EventTrigger).GetMethod("OnTriggerEnter2D", BindingFlags.Instance | BindingFlags.NonPublic);
+                MethodInfo roomStay = typeof(PlayerRoomTracker).GetMethod("OnTriggerStay2D", BindingFlags.Instance | BindingFlags.NonPublic);
+                object[] roomContact = { eventRoom.ZoneCollider };
+                rawEnter?.Invoke(roomEvent, new object[] { playerCollider });
+                roomStay.Invoke(tracker, roomContact);
+                Assert(!EventWasTriggered() && tracker.CurrentRoom == previous && tracker.SpeedPoints == 3,
+                    "EventRoom_OverlapWithoutTrackedEntry_DoesNotDiscover");
+
+                player.transform.position = new Vector3(8.2f, 0, 0);
+                roomStay.Invoke(tracker, roomContact);
+                Assert(tracker.CurrentRoom == eventRoom && trackedBeforeEvent && EventWasTriggered(),
+                    "EventRoom_CenterEntry_CommitsRoomAndSpeedBeforeDiscovery");
+
+                roomStay.Invoke(tracker, roomContact);
+                Assert(tracker.SpeedPoints == 2, "EventRoom_StayingInside_DoesNotChargeSpeedAgain");
+            }
+            finally
+            {
+                DestroyImmediate(fixture);
+            }
+        }
+
 
         // 14. MansionGraph BFS, Furthest Room, Dead-End Push
         private void Test_MansionGraph_BFS_FurthestRoom_And_DeadEndPush()

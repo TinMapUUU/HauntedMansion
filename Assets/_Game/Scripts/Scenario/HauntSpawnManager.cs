@@ -44,6 +44,14 @@ namespace HauntedMansion.Scenario
 #endif
         }
 
+        private void OnDestroy()
+        {
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+        }
+
         public void ResetForNewRun()
         {
             spawnedBoss = null;

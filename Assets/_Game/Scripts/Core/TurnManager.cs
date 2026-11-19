@@ -29,6 +29,9 @@ namespace HauntedMansion.Core
         public TurnPhase CurrentPhase => currentPhase;
         public int TurnNumber => turnNumber;
 
+        private static bool IsHauntActive =>
+            GameManager.Instance != null && GameManager.Instance.CurrentPhase == GamePhase.Haunt;
+
         public event Action<TurnPhase> OnPhaseChanged;
         public event Action<int> OnTurnStarted;
 
@@ -41,6 +44,14 @@ namespace HauntedMansion.Core
             else if (Instance != this)
             {
                 Destroy(gameObject);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this)
+            {
+                Instance = null;
             }
         }
 
@@ -84,13 +95,18 @@ namespace HauntedMansion.Core
 
         public void StartHauntTurns()
         {
+            if (!IsHauntActive)
+                return;
+
+            // Setpoint can be restored before a previous monster turn wakes up.
+            StopAllCoroutines();
             turnNumber = 0;
             StartPlayerTurn();
         }
 
         public void StartPlayerTurn()
         {
-            if (WineCellarTrap.IsAnyTrapDropping)
+            if (!IsHauntActive || WineCellarTrap.IsAnyTrapDropping)
                 return;
 
             if (GameManager.Instance != null &&
@@ -131,7 +147,7 @@ namespace HauntedMansion.Core
 
         public void EndPlayerTurn()
         {
-            if (currentPhase != TurnPhase.PlayerTurn || isProcessingTurn || WineCellarTrap.IsAnyTrapDropping)
+            if (!IsHauntActive || currentPhase != TurnPhase.PlayerTurn || isProcessingTurn || WineCellarTrap.IsAnyTrapDropping)
                 return;
 
             if (GameManager.Instance != null &&
@@ -160,6 +176,8 @@ namespace HauntedMansion.Core
             PlayerStats playerStats = FindAnyObjectByType<PlayerStats>();
 
             yield return new WaitForSeconds(0.4f);
+            if (StopIfHauntEnded())
+                yield break;
 
             // 1. Move Boss (Ghost or Maniac)
             MonsterStats boss = HauntSpawnManager.Instance?.SpawnedBoss;
@@ -174,13 +192,8 @@ namespace HauntedMansion.Core
 
             yield return new WaitForSeconds(0.3f);
 
-            // Check if game ended from boss attack
-            if (GameManager.Instance != null &&
-                (GameManager.Instance.CurrentPhase == GamePhase.GameOver || GameManager.Instance.CurrentPhase == GamePhase.Victory))
-            {
-                isProcessingTurn = false;
+            if (StopIfHauntEnded())
                 yield break;
-            }
 
             // 2. Move Minions (Minions roll 1 D6, chase player if items <= 1, flee to ghost if items > 1)
             MinionController[] minions = FindObjectsByType<MinionController>();
@@ -190,6 +203,8 @@ namespace HauntedMansion.Core
                 {
                     minion.ExecuteTurn(playerTracker, playerStats);
                     yield return new WaitForSeconds(0.2f);
+                    if (StopIfHauntEnded())
+                        yield break;
                 }
             }
 
@@ -200,16 +215,19 @@ namespace HauntedMansion.Core
                 yield return null;
             }
 
-            // Check if game ended during monster turn
-            if (GameManager.Instance != null &&
-                (GameManager.Instance.CurrentPhase == GamePhase.GameOver || GameManager.Instance.CurrentPhase == GamePhase.Victory))
-            {
-                isProcessingTurn = false;
+            if (StopIfHauntEnded())
                 yield break;
-            }
 
-            // Start next Player turn
             StartPlayerTurn();
+        }
+
+        private bool StopIfHauntEnded()
+        {
+            if (IsHauntActive)
+                return false;
+
+            isProcessingTurn = false;
+            return true;
         }
     }
 }
