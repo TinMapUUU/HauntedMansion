@@ -70,6 +70,17 @@ namespace HauntedMansion.UI
         private void Awake()
         {
             EnsureSoulPowerUI();
+            EnsureGothicFont();
+        }
+
+        public void EnsureGothicFont()
+        {
+            var replacer = GetComponent<GothicFontReplacer>();
+            if (replacer == null)
+            {
+                replacer = gameObject.AddComponent<GothicFontReplacer>();
+            }
+            replacer.ApplyGothicFont();
         }
 
         public void SetGhostSoulPowerVisible(bool visible)
@@ -87,7 +98,8 @@ namespace HauntedMansion.UI
 
             if (ghostSoulPowerValueText != null)
             {
-                ghostSoulPowerValueText.text = $"SOUL POWER  {soulPower}/{maxPower}";
+                int displayPower = Mathf.Clamp(soulPower, 0, maxPower);
+                ghostSoulPowerValueText.text = $"SOUL POWER  {displayPower}/{maxPower}";
             }
 
             if (soulPowerSkullImages != null && soulPowerSkullImages.Length > 0)

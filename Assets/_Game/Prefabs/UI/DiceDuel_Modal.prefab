@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 6795172131170123935}
   - component: {fileID: 4805442565952084875}
   - component: {fileID: 1768945022523799254}
+  - component: {fileID: 1020274430417177183}
   m_Layer: 0
   m_Name: DiceDuel_Modal
   m_TagString: Untagged
@@ -142,6 +143,19 @@ MonoBehaviour:
   - {fileID: 6821257924797781608}
   - {fileID: 9126083955054444503}
   - {fileID: 5743784324691019759}
+--- !u!114 &1020274430417177183
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 675772677003555579}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f0ccd3cec5b858b418a435b4e5a7dc18, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HauntedMansion.UI.GothicFontReplacer
+  gothicFontAsset: {fileID: 11400000, guid: e8ca5fee5e0cb314483dd44e2297a00c, type: 2}
 --- !u!1 &826638404238540264
 GameObject:
   m_ObjectHideFlags: 0

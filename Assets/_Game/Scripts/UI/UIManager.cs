@@ -41,6 +41,7 @@ namespace HauntedMansion.UI
         private bool managersSubscribed = false;
         private PlayerStats boundPlayerStats = null;
         private PlayerRoomTracker boundRoomTracker = null;
+        private MonsterStats boundGhostBoss = null;
         private HUDCanvasView wiredHudButtons = null;
 
         public HUDCanvasView HudView => hudView;
@@ -244,6 +245,29 @@ namespace HauntedMansion.UI
                     boundRoomTracker.OnSpeedChanged += HandleSpeedPointsChanged;
                 }
             }
+
+            MonsterStats boss = HauntedMansion.Scenario.HauntSpawnManager.Instance != null ? HauntedMansion.Scenario.HauntSpawnManager.Instance.SpawnedBoss : null;
+            if (boss == null)
+            {
+                foreach (var m in FindObjectsByType<MonsterStats>(FindObjectsInactive.Exclude))
+                {
+                    if (m != null && m.Type == MonsterType.Ghost)
+                    {
+                        boss = m;
+                        break;
+                    }
+                }
+            }
+
+            if (boundGhostBoss != boss)
+            {
+                if (boundGhostBoss != null)
+                    boundGhostBoss.OnSoulPowerChanged -= HandleSoulPowerChanged;
+
+                boundGhostBoss = boss;
+                if (boundGhostBoss != null && boundGhostBoss.Type == MonsterType.Ghost)
+                    boundGhostBoss.OnSoulPowerChanged += HandleSoulPowerChanged;
+            }
         }
 
         private void UnbindPlayerEvents()
@@ -260,7 +284,15 @@ namespace HauntedMansion.UI
                 boundRoomTracker.OnSpeedChanged -= HandleSpeedPointsChanged;
                 boundRoomTracker = null;
             }
+
+            if (boundGhostBoss != null)
+            {
+                boundGhostBoss.OnSoulPowerChanged -= HandleSoulPowerChanged;
+                boundGhostBoss = null;
+            }
         }
+
+        private void HandleSoulPowerChanged(int newPower) => UpdateStatsUI();
 
         private void HandleStatsChanged(int might, int sanity, int speed) => RefreshAllUI();
         private void HandleInventoryChanged() => RefreshAllUI();
@@ -469,8 +501,28 @@ namespace HauntedMansion.UI
                 hudView.RefreshStats(stats, tracker, inv);
 
                 var boss = HauntedMansion.Scenario.HauntSpawnManager.Instance != null ? HauntedMansion.Scenario.HauntSpawnManager.Instance.SpawnedBoss : null;
-                if (boss != null && boss.SoulPower > 0)
+                if (boss == null)
                 {
+                    foreach (var m in FindObjectsByType<MonsterStats>(FindObjectsInactive.Exclude))
+                    {
+                        if (m != null && m.Type == MonsterType.Ghost)
+                        {
+                            boss = m;
+                            break;
+                        }
+                    }
+                }
+
+                if (boss != null && boss.Type == MonsterType.Ghost)
+                {
+                    if (boundGhostBoss != boss)
+                    {
+                        if (boundGhostBoss != null)
+                            boundGhostBoss.OnSoulPowerChanged -= HandleSoulPowerChanged;
+                        boundGhostBoss = boss;
+                        boundGhostBoss.OnSoulPowerChanged += HandleSoulPowerChanged;
+                    }
+
                     hudView.RefreshGhostSoulPower(boss.SoulPower, 5);
                 }
                 else
@@ -514,8 +566,16 @@ namespace HauntedMansion.UI
 
             if (hudView == null)
             {
+                MonsterStats ghostBoss = boundGhostBoss != null && boundGhostBoss.Type == MonsterType.Ghost
+                    ? boundGhostBoss
+                    : (HauntedMansion.Scenario.HauntSpawnManager.Instance != null && HauntedMansion.Scenario.HauntSpawnManager.Instance.SpawnedBoss != null && HauntedMansion.Scenario.HauntSpawnManager.Instance.SpawnedBoss.Type == MonsterType.Ghost
+                        ? HauntedMansion.Scenario.HauntSpawnManager.Instance.SpawnedBoss
+                        : null);
+
+                int boxHeight = (ghostBoss != null) ? 128 : 105;
+
                 // 1. TOP HUD BAR
-                GUI.Box(new Rect(10, 10, 480, 105), "");
+                GUI.Box(new Rect(10, 10, 480, boxHeight), "");
 
                 GUIStyle titleStyle = new GUIStyle(GUI.skin.label)
                 {
@@ -557,6 +617,24 @@ namespace HauntedMansion.UI
                     : "WASD: Move | E: Interact/Attack | R: Rotate Room";
 
                 GUI.Label(new Rect(20, 82, 460, 22), $"Phase: {phaseText} | {turnInfo}", smallStyle);
+
+                if (ghostBoss != null)
+                {
+                    int sp = Mathf.Clamp(ghostBoss.SoulPower, 0, 5);
+                    string skulls = "";
+                    for (int i = 0; i < 5; i++)
+                    {
+                        skulls += (i < sp) ? "[💀]" : "[ ]";
+                    }
+
+                    GUIStyle ghostStyle = new GUIStyle(GUI.skin.label)
+                    {
+                        fontSize = 11,
+                        fontStyle = FontStyle.Bold,
+                        normal = { textColor = new Color(0.25f, 0.95f, 1f) } // Spectral cyan
+                    };
+                    GUI.Label(new Rect(20, 104, 460, 20), $"Ghost Soul Power: {skulls} ({sp}/5)", ghostStyle);
+                }
 
                 // 2. HAUNT BANNER / NOTIFICATION
                 if (!string.IsNullOrEmpty(lastBannerMessage))

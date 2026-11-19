@@ -116,10 +116,10 @@ TextureImporter:
       name: Icon_SoulSkull_Lit_0
       rect:
         serializedVersion: 2
-        x: 18
-        y: 9
-        width: 30
-        height: 44
+        x: 0
+        y: 0
+        width: 24
+        height: 24
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}

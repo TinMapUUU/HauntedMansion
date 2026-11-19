@@ -74,6 +74,11 @@ namespace HauntedMansion.Effects
 
         private void OnDestroy()
         {
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+
             RoomPlacementManager rpm = FindAnyObjectByType<RoomPlacementManager>();
             if (rpm != null)
             {
@@ -99,6 +104,7 @@ namespace HauntedMansion.Effects
             if (sceneGlobalLight == null)
             {
                 GameObject globalObj = new GameObject("GlobalLight2D_NightAtmosphere");
+                globalObj.transform.SetParent(transform, false);
                 sceneGlobalLight = globalObj.AddComponent<Light2D>();
                 sceneGlobalLight.lightType = Light2D.LightType.Global;
             }
@@ -166,7 +172,7 @@ namespace HauntedMansion.Effects
             if (roomName.Contains("library"))
             {
                 Transform existingLight = roomObj.transform.Find("Light_Moonlight_Window");
-                if (existingLight == null)
+                if (existingLight == null && roomObj.GetComponentInChildren<Light2D>(true) == null)
                 {
                     GameObject moonObj = new GameObject("Light_Moonlight_Window");
                     moonObj.transform.SetParent(roomObj.transform, false);
@@ -183,8 +189,12 @@ namespace HauntedMansion.Effects
             // 2. Crypt: Flickering sconce torches
             else if (roomName.Contains("crypt"))
             {
-                Transform existingTorch = roomObj.transform.Find("Light_Crypt_FlickeringTorch");
-                if (existingTorch == null)
+                // Check if torches already exist in prefab or were previously added
+                TorchFlicker2D existingTorch = roomObj.GetComponentInChildren<TorchFlicker2D>(true);
+                Transform existingLeft = roomObj.transform.Find("Light_Crypt_Torch_Left");
+                Transform existingRight = roomObj.transform.Find("Light_Crypt_Torch_Right");
+
+                if (existingTorch == null && existingLeft == null && existingRight == null)
                 {
                     // Left and right sconce torches
                     CreateCryptTorch(roomObj.transform, "Torch_Left", new Vector3(-3.5f, 2.0f, 0f));
@@ -195,7 +205,7 @@ namespace HauntedMansion.Effects
 
         private void CreateCryptTorch(Transform parent, string name, Vector3 localPos)
         {
-            GameObject torchObj = new GameObject($"Light_Crypt_FlickeringTorch_{name}");
+            GameObject torchObj = new GameObject($"Light_Crypt_{name}");
             torchObj.transform.SetParent(parent, false);
             torchObj.transform.localPosition = localPos;
 

@@ -29,6 +29,7 @@ namespace HauntedMansion.Editor
             SetupLibraryMoonlight();
             SetupCryptTorches();
             SetupSoulPowerHud();
+            SetupModalGothicFont();
             SetupGameSceneLighting();
 
             AssetDatabase.SaveAssets();
@@ -201,9 +202,44 @@ namespace HauntedMansion.Editor
             // Default panel hidden until Haunt/Ghost appears
             soulPanelObj.SetActive(false);
 
+            // Ensure GothicFontReplacer is attached to HUD_Canvas
+            GothicFontReplacer replacer = root.GetComponent<GothicFontReplacer>();
+            if (replacer == null) replacer = root.AddComponent<GothicFontReplacer>();
+            if (gothicFont != null)
+            {
+                SerializedObject soReplacer = new SerializedObject(replacer);
+                soReplacer.FindProperty("gothicFontAsset").objectReferenceValue = gothicFont;
+                soReplacer.ApplyModifiedProperties();
+            }
+
             PrefabUtility.SaveAsPrefabAsset(root, HudCanvasPrefabPath);
             PrefabUtility.UnloadPrefabContents(root);
-            Debug.Log("[LightingSetupUtility] Saved HUD_Canvas with Soul Power skulls.");
+            Debug.Log("[LightingSetupUtility] Saved HUD_Canvas with Soul Power skulls and GothicFontReplacer.");
+        }
+
+        public static void SetupModalGothicFont()
+        {
+            const string modalPath = "Assets/_Game/Prefabs/UI/DiceDuel_Modal.prefab";
+            GameObject root = PrefabUtility.LoadPrefabContents(modalPath);
+            if (root == null)
+            {
+                Debug.LogError("[LightingSetupUtility] Failed to load DiceDuel_Modal prefab!");
+                return;
+            }
+
+            TMP_FontAsset gothicFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(PixelGothicFontPath);
+            GothicFontReplacer replacer = root.GetComponent<GothicFontReplacer>();
+            if (replacer == null) replacer = root.AddComponent<GothicFontReplacer>();
+            if (gothicFont != null)
+            {
+                SerializedObject soReplacer = new SerializedObject(replacer);
+                soReplacer.FindProperty("gothicFontAsset").objectReferenceValue = gothicFont;
+                soReplacer.ApplyModifiedProperties();
+            }
+
+            PrefabUtility.SaveAsPrefabAsset(root, modalPath);
+            PrefabUtility.UnloadPrefabContents(root);
+            Debug.Log("[LightingSetupUtility] Saved DiceDuel_Modal with GothicFontReplacer.");
         }
 
         public static void SetupGameSceneLighting()

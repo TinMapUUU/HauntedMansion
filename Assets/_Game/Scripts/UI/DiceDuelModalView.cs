@@ -40,6 +40,17 @@ namespace HauntedMansion.UI
             {
                 modalCard.SetActive(false);
             }
+            EnsureGothicFont();
+        }
+
+        public void EnsureGothicFont()
+        {
+            var replacer = GetComponent<GothicFontReplacer>();
+            if (replacer == null)
+            {
+                replacer = gameObject.AddComponent<GothicFontReplacer>();
+            }
+            replacer.ApplyGothicFont();
         }
 
         public void ShowDuel(DuelResult result)

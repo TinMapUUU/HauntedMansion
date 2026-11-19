@@ -51,6 +51,7 @@ namespace HauntedMansion.Effects
             baseIntensity = baseInt;
             flickerRange = range;
             flickerSpeed = speed;
+            initialPosition = transform.localPosition;
             if (torchLight == null) torchLight = GetComponent<Light2D>();
             if (torchLight != null)
             {

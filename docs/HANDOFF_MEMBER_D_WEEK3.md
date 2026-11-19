@@ -3,7 +3,7 @@
 **Vai trò:** Lead Game Designer & Technical Producer / 2D Pixel Artist & UI Producer (Thành viên D)  
 **Nhánh Git:** `feature/member-d-week3`  
 **Ngày bàn giao:** 20/11/2026  
-**Trạng thái kiểm thử:** 100% Pass (537/537 tests pass trên Unity 6 Batchmode)
+**Trạng thái kiểm thử:** 100% Pass (545/545 tests pass trên Unity 6 Batchmode)
 
 ---
 

@@ -2642,6 +2642,27 @@ namespace HauntedMansion.Tests
                     // Edge Case D: Hidden during exploration
                     view.SetGhostSoulPowerVisible(false);
                     Assert(!view.GhostSoulPowerPanel.activeSelf, "Week3_SoulPower_Panel_Hidden_WhenDisabled");
+
+                    // Edge Case E: Ghost Boss active with 0 Soul Power displays 0/5
+                    GameObject ghostBossObj = new GameObject("TestGhostBoss");
+                    MonsterStats ghostStats = ghostBossObj.AddComponent<MonsterStats>();
+                    ghostStats.Configure(MonsterType.Ghost, 3, 2, 0, true, 6);
+
+                    GameObject uiMgrObj = new GameObject("TestUIManager");
+                    UIManager uiMgr = uiMgrObj.AddComponent<UIManager>();
+                    typeof(UIManager).GetField("hudView", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.SetValue(uiMgr, view);
+
+                    uiMgr.UpdateStatsUI();
+                    Assert(view.GhostSoulPowerPanel.activeSelf, "Week3_SoulPower_Visible_WhenGhostSpawned_EvenAtZero");
+                    Assert(view.GhostSoulPowerValueText != null && view.GhostSoulPowerValueText.text.Contains("0/5"), "Week3_SoulPower_Text_Shows_0_Of_5");
+
+                    // Event reactivity: Minion delivers soul power -> Ghost fires OnSoulPowerChanged -> HUD updates automatically
+                    ghostStats.AddSoulPower(1);
+                    Assert(view.GhostSoulPowerValueText != null && view.GhostSoulPowerValueText.text.Contains("1/5"), "Week3_SoulPower_Event_Updates_HUD_To_1");
+                    Assert(pips != null && pips[0].color.a > 0.8f && pips[1].color.a < 0.6f, "Week3_SoulPower_FirstPip_Lit_After_AddSoulPower");
+
+                    DestroyImmediate(uiMgrObj);
+                    DestroyImmediate(ghostBossObj);
                 }
                 DestroyImmediate(hudInst);
             }
@@ -2677,6 +2698,7 @@ namespace HauntedMansion.Tests
             }
             DestroyImmediate(playerHost);
             DestroyImmediate(lightingManagerHost);
+            Assert(MansionLightingManager.Instance == null, "Week3_MansionLightingManager_Instance_Cleared_OnDestroy");
 
             // 4.3 Library Moonlight
             var libPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Rooms/Room_Library.prefab");
@@ -2689,7 +2711,7 @@ namespace HauntedMansion.Tests
                     $"Library light radius={moonLight?.pointLightOuterRadius}, color={moonLight?.color}");
             }
 
-            // 4.4 Crypt Flickering Torches
+            // 4.4 Crypt Flickering Torches & Idempotency
             var cryptPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Rooms/Room_Crypt.prefab");
             Assert(cryptPrefab != null, "Week3_Crypt_Prefab_Loaded");
             if (cryptPrefab != null)
@@ -2699,6 +2721,21 @@ namespace HauntedMansion.Tests
                 Assert(flicker != null && torchLight != null && torchLight.color.r > torchLight.color.b,
                     "Week3_Crypt_Flickering_Torch_Configured",
                     $"Crypt flicker component={flicker != null}, torch color={torchLight?.color}");
+
+                // Idempotency check: ApplyRoomLighting must NEVER duplicate torches
+                GameObject cryptInst = Instantiate(cryptPrefab);
+                GameObject lmTestObj = new GameObject("LM_IdempotencyTest");
+                MansionLightingManager lmTest = lmTestObj.AddComponent<MansionLightingManager>();
+
+                lmTest.ApplyRoomLighting(cryptInst);
+                lmTest.ApplyRoomLighting(cryptInst);
+                TorchFlicker2D[] torches = cryptInst.GetComponentsInChildren<TorchFlicker2D>(true);
+                Assert(torches != null && torches.Length == 2,
+                    "Week3_Crypt_Lighting_Idempotency_NoDuplicateTorches",
+                    $"Expected exactly 2 torches, found {torches?.Length}");
+
+                DestroyImmediate(lmTestObj);
+                DestroyImmediate(cryptInst);
             }
 
             // 5. Pixel Gothic Font
@@ -2730,6 +2767,21 @@ namespace HauntedMansion.Tests
                 }
             }
             Assert(modalWrongFont == 0, "Week3_DiceDuelModal_All_Texts_Use_PixelGothic", $"Modal has {modalWrongFont} texts not using Pixel Gothic");
+
+            // Verify GothicFontReplacer enforces font dynamically on runtime HUD & Modal instances
+            if (hudPrefab != null)
+            {
+                GameObject testHud = Instantiate(hudPrefab);
+                Assert(testHud.GetComponent<GothicFontReplacer>() != null, "Week3_HUD_Has_GothicFontReplacer");
+                DestroyImmediate(testHud);
+            }
+
+            if (modalPrefab != null)
+            {
+                GameObject testModal = Instantiate(modalPrefab);
+                Assert(testModal.GetComponent<GothicFontReplacer>() != null, "Week3_Modal_Has_GothicFontReplacer");
+                DestroyImmediate(testModal);
+            }
 #endif
         }
 #endif
