@@ -190,6 +190,21 @@ public class RoomPlacementManager : MonoBehaviour
         Debug.Log($"[RoomPlacementManager] Weighted Deck initialized with {remainingRooms.Count} rooms. Early batch guarantees gun and haunt event rooms.");
     }
 
+    private RoomPiece ResolveCanonicalRoomPrefab(string roomName, RoomPiece fallback)
+    {
+#if UNITY_EDITOR
+        if (!string.IsNullOrEmpty(roomName))
+        {
+            string sanitized = roomName.Replace(" ", "");
+            string path = $"Assets/_Game/Prefabs/Rooms/Room_{sanitized}.prefab";
+            RoomPiece found = UnityEditor.AssetDatabase.LoadAssetAtPath<RoomPiece>(path);
+            if (found != null)
+                return found;
+        }
+#endif
+        return fallback;
+    }
+
     private void EnsureCanonicalDeckPools(
         List<RoomDefinition> itemRooms,
         List<RoomDefinition> eventRooms,
@@ -203,7 +218,7 @@ public class RoomPlacementManager : MonoBehaviour
             itemRooms.Insert(0, new RoomDefinition
             {
                 roomName = "Armory",
-                prefab = fallbackPrefab,
+                prefab = ResolveCanonicalRoomPrefab("Armory", fallbackPrefab),
                 roomType = RoomType.Item,
                 isGunRoom = true,
                 description = "An ancient rack of firearms. An Old Revolver rests here."
@@ -213,10 +228,11 @@ public class RoomPlacementManager : MonoBehaviour
         while (itemRooms.Count < 3)
         {
             int index = itemRooms.Count + 1;
+            string name = index == 2 ? "Vault" : "Laboratory";
             itemRooms.Add(new RoomDefinition
             {
-                roomName = index == 2 ? "Vault" : "Laboratory",
-                prefab = fallbackPrefab,
+                roomName = name,
+                prefab = ResolveCanonicalRoomPrefab(name, fallbackPrefab),
                 roomType = RoomType.Item,
                 isGunRoom = false,
                 description = index == 2 ? "Contains a heavy reinforced security vest." : "Alchemy lab containing swift Leather Shoes (+1 Speed)."
@@ -230,7 +246,7 @@ public class RoomPlacementManager : MonoBehaviour
             eventRooms.Add(new RoomDefinition
             {
                 roomName = "Wine Cellar",
-                prefab = fallbackPrefab,
+                prefab = ResolveCanonicalRoomPrefab("WineCellar", fallbackPrefab),
                 roomType = RoomType.Event,
                 scenarioAffinity = ScenarioType.Maniac,
                 isWineCellar = true,
@@ -241,14 +257,15 @@ public class RoomPlacementManager : MonoBehaviour
         while (eventRooms.Count < 3)
         {
             int index = eventRooms.Count + 1;
+            string name = index == 2 ? "Crypt" : "MirrorRoom";
             eventRooms.Add(new RoomDefinition
             {
-                roomName = index == 2 ? "Crypt" : "Ritual Chamber",
-                prefab = fallbackPrefab,
+                roomName = name,
+                prefab = ResolveCanonicalRoomPrefab(name, fallbackPrefab),
                 roomType = RoomType.Event,
                 scenarioAffinity = ScenarioType.Ghost,
                 isWineCellar = false,
-                description = "Chilling whispers echo from the cold stone walls."
+                description = index == 2 ? "Chilling whispers echo from cold stone sarcophagi." : "A hall of mirrors where dark spirits coalesce."
             });
         }
 
@@ -259,7 +276,7 @@ public class RoomPlacementManager : MonoBehaviour
             normalRooms.Add(new RoomDefinition
             {
                 roomName = "Library",
-                prefab = fallbackPrefab,
+                prefab = ResolveCanonicalRoomPrefab("Library", fallbackPrefab),
                 roomType = RoomType.Normal,
                 isLibrary = true,
                 description = "Dusty tomes of occult lore line the shelves."
@@ -269,12 +286,13 @@ public class RoomPlacementManager : MonoBehaviour
         while (normalRooms.Count < 3)
         {
             int index = normalRooms.Count + 1;
+            string name = index == 2 ? "Attic" : "Conservatory";
             normalRooms.Add(new RoomDefinition
             {
-                roomName = index == 2 ? "Kitchen" : "Master Bedroom",
-                prefab = fallbackPrefab,
+                roomName = name,
+                prefab = ResolveCanonicalRoomPrefab(name, fallbackPrefab),
                 roomType = RoomType.Normal,
-                description = "A quiet room in the mansion."
+                description = index == 2 ? "Dusty attic under creaking gothic rafters." : "Overgrown conservatory under shattered glass panes."
             });
         }
     }

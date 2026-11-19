@@ -100,6 +100,13 @@ public class RoomPiece : MonoBehaviour
         );
 
         rotationSteps = (rotationSteps + 1) % 4;
+
+        UprightPropVisual[] uprights = GetComponentsInChildren<UprightPropVisual>(true);
+        foreach (UprightPropVisual upright in uprights)
+        {
+            if (upright != null)
+                upright.AlignUpright();
+        }
     }
 
     public DoorMarker GetDoorFacing(DoorDirection worldDirection)

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using HauntedMansion.Dice;
@@ -7,10 +8,24 @@ namespace HauntedMansion.Scenario
 {
     public class LibraryClue : MonoBehaviour
     {
+        public enum ClueState
+        {
+            Available,
+            Rolling,
+            Failed,
+            Collected
+        }
+
         [SerializeField] private RoomZone libraryRoom;
         [SerializeField] private int requiredSanityRoll = 2;
+        [SerializeField] private BoxCollider2D interactionZone;
+        [SerializeField] private SpriteRenderer clueVisual;
 
-        private bool clueClaimed = false;
+        private const string ClueText = "CLUE REVEALED: The dusty tome reveals that the Spectre feeds on lost minions and flees investigators carrying items. The Wine Cellar chandelier can crush the Maniac.";
+        private readonly List<Collider2D> zoneHits = new List<Collider2D>();
+
+        public ClueState State { get; private set; }
+        public bool IsCollected => State == ClueState.Collected;
 
         public void Configure(RoomZone room)
         {
@@ -25,75 +40,91 @@ namespace HauntedMansion.Scenario
         private void ResolveLibraryRoom()
         {
             if (libraryRoom == null)
-            {
-                libraryRoom = GetComponentInParent<RoomZone>()
-                    ?? GetComponent<RoomZone>()
-                    ?? GetComponentInParent<RoomPiece>()?.GetRoomZone();
-            }
+                libraryRoom = GetComponentInParent<RoomZone>() ?? GetComponentInParent<RoomPiece>()?.GetRoomZone();
         }
 
         private void Update()
         {
-            if (clueClaimed)
-                return;
+            TryInteract(Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame);
+        }
 
-            if (Keyboard.current == null || !Keyboard.current.eKey.wasPressedThisFrame)
-                return;
-
-            TryInvestigateLibrary();
+        private bool TryInteract(bool interactPressed, int forcedRoll = -1)
+        {
+            return interactPressed && interactionZone != null && TryInvestigateLibrary(forcedRoll: forcedRoll);
         }
 
         public bool TryInvestigateLibrary(PlayerRoomTracker player = null, int forcedRoll = -1)
         {
-            if (clueClaimed)
+            if (State == ClueState.Rolling || IsCollected || !isActiveAndEnabled)
                 return false;
 
             ResolveLibraryRoom();
+            if (interactionZone != null)
+                player = FindPlayerInZone(player);
 
-            if (player == null)
+            if (player == null || libraryRoom == null || player.CurrentRoom != libraryRoom ||
+                !player.isActiveAndEnabled || !player.TryGetComponent(out PlayerStats stats) ||
+                !stats.isActiveAndEnabled || stats.IsDead)
+                return false;
+
+            State = ClueState.Rolling;
+            try
             {
-                player = FindAnyObjectByType<PlayerRoomTracker>();
-            }
+                int diceCount = Mathf.Max(1, stats.Sanity);
+                int roll = forcedRoll >= 0 ? forcedRoll : DiceSystem.RollTotal(diceCount, "Library Sanity Investigation Roll");
+                Debug.Log($"[LibraryClue] Sanity check: {roll} (difficulty {requiredSanityRoll}).", this);
 
-            if (player == null || player.CurrentRoom == null)
-                return false;
-
-            bool inLibrary = player.CurrentRoom == libraryRoom ||
-                             (!string.IsNullOrEmpty(player.CurrentRoom.roomName) && player.CurrentRoom.roomName.ToLowerInvariant().Contains("library"));
-
-            if (!inLibrary)
-                return false;
-
-            PlayerStats stats = player.GetComponent<PlayerStats>();
-            if (stats == null || stats.IsDead)
-                return false;
-
-            // Roll Sanity dice or use forced roll
-            int sanityDice = Mathf.Max(1, stats.Sanity);
-            int roll = forcedRoll >= 0 ? forcedRoll : DiceSystem.RollTotal(sanityDice, "Library Sanity Investigation Roll");
-
-            Debug.Log($"[LibraryClue] Sanity Investigation Roll: {roll} (Required: {requiredSanityRoll})");
-
-            if (roll >= requiredSanityRoll)
-            {
-                clueClaimed = true;
-                stats.Heal(StatType.Sanity, 1);
-
-                string clueText = "CLUE REVEALED: 'The dusty tome reveals: The Spectre feeds on lost minions, but flee when an investigator carries items! The iron chandelier in the Wine Cellar holds enough weight to crush even an immortal Maniac!'";
-                Debug.LogWarning($"[LibraryClue] SUCCESS! Granted +1 Sanity (New Sanity: {stats.Sanity}). {clueText}");
-
-                if (ScenarioManager.Instance != null)
+                if (roll < requiredSanityRoll)
                 {
-                    ScenarioManager.Instance.RevealClue(clueText);
+                    Debug.Log("[LibraryClue] Sanity check failed. You may try again.", this);
+                    return false;
                 }
 
+                // Dice notifications are synchronous and may change the actor or room.
+                if (!isActiveAndEnabled || player == null || !player.isActiveAndEnabled ||
+                    stats == null || !stats.isActiveAndEnabled || stats.IsDead ||
+                    player.CurrentRoom != libraryRoom ||
+                    (interactionZone != null && FindPlayerInZone(player) == null))
+                    return false;
+
+                State = ClueState.Collected;
+                if (clueVisual != null)
+                    clueVisual.enabled = false;
+                stats.Heal(StatType.Sanity, 1);
+                Debug.Log($"[LibraryClue] Clue discovered. Sanity: {stats.Sanity}.", this);
+                ScenarioManager.Instance?.RevealClue(ClueText);
                 return true;
             }
-            else
+            finally
             {
-                Debug.Log("[LibraryClue] The occult symbols swim before your eyes. You fail to decipher the tome (Roll was < 2). Try again later!");
-                return false;
+                if (State == ClueState.Rolling)
+                    State = ClueState.Failed;
             }
+        }
+
+        private PlayerRoomTracker FindPlayerInZone(PlayerRoomTracker requiredPlayer)
+        {
+            if (!interactionZone.isActiveAndEnabled || libraryRoom == null)
+                return null;
+
+            Physics2D.SyncTransforms();
+            Transform zoneTransform = interactionZone.transform;
+            Vector3 scale = zoneTransform.lossyScale;
+            Vector2 size = Vector2.Scale(interactionZone.size, new Vector2(Mathf.Abs(scale.x), Mathf.Abs(scale.y)));
+            ContactFilter2D filter = new ContactFilter2D { useTriggers = true };
+            zoneHits.Clear();
+            Physics2D.OverlapBox(zoneTransform.TransformPoint(interactionZone.offset), size,
+                zoneTransform.eulerAngles.z, filter, zoneHits);
+
+            foreach (Collider2D hit in zoneHits)
+            {
+                PlayerRoomTracker candidate = hit.GetComponentInParent<PlayerRoomTracker>();
+                if (candidate != null && candidate.isActiveAndEnabled && candidate.CurrentRoom == libraryRoom &&
+                    (requiredPlayer == null || requiredPlayer == candidate))
+                    return candidate;
+            }
+
+            return null;
         }
     }
 }

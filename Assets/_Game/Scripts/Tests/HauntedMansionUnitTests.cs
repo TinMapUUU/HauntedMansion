@@ -73,6 +73,7 @@ namespace HauntedMansion.Tests
             Test_Week1_Prefabs_Rooms_Items_And_Scene();
             Test_Week1_Integration_BuildSettings_Items_And_DeckLeak();
             Test_Week2_UI_EnemyPrefabs_And_Carpets();
+            Test_Week2_MemberC_6Rooms_Props_Kiting_And_UprightRotation();
 #endif
 
             Debug.Log("==========================================================");
@@ -2215,6 +2216,95 @@ namespace HauntedMansion.Tests
             DestroyImmediate(oldRoom);
             DestroyImmediate(newRoom);
             DestroyImmediate(rpmObj);
+        }
+
+        private void Test_Week2_MemberC_6Rooms_Props_Kiting_And_UprightRotation()
+        {
+            // 1. Standalone UprightPropVisual test
+            GameObject testUpright = new GameObject("Test_Upright");
+            testUpright.transform.rotation = Quaternion.Euler(0, 0, 90f);
+            UprightPropVisual visualComp = testUpright.AddComponent<UprightPropVisual>();
+            visualComp.AlignUpright();
+            Assert(Mathf.Abs(testUpright.transform.eulerAngles.z) < 0.001f,
+                "Week2_UprightPropVisual_AlignUpright_ResetsZEuler");
+            DestroyImmediate(testUpright);
+
+            string[] roomNames = new[] { "Armory", "Attic", "Conservatory", "Crypt", "Laboratory", "MirrorRoom" };
+            foreach (string rName in roomNames)
+            {
+                string path = $"Assets/_Game/Prefabs/Rooms/Room_{rName}.prefab";
+                GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                Assert(prefab != null, $"Week2_Room_{rName}_PrefabExists");
+                if (prefab == null) continue;
+
+                RoomPiece piece = prefab.GetComponent<RoomPiece>();
+                RoomZone zone = prefab.GetComponentInChildren<RoomZone>(true);
+                DoorMarker[] doors = prefab.GetComponentsInChildren<DoorMarker>(true);
+                BoxCollider2D bounds = piece != null ? piece.PlacementBounds : null;
+
+                Assert(piece != null && zone != null, $"Week2_Room_{rName}_HasRoomPieceAndRoomZone");
+                Assert(bounds != null && Mathf.Approximately(bounds.size.x, 14f) && Mathf.Approximately(bounds.size.y, 14f),
+                    $"Week2_Room_{rName}_Has14x14PlacementBounds");
+                Assert(doors != null && doors.Length >= 2, $"Week2_Room_{rName}_HasAtLeast2Doors");
+
+                // Instantiate in scene to test physics clearance and rotation in active scene space
+                GameObject instance = UnityEngine.Object.Instantiate(prefab, Vector3.zero, Quaternion.identity);
+                Physics2D.SyncTransforms();
+
+                Transform instProps = instance.transform.Find("Props");
+                Assert(instProps != null && instProps.childCount >= 3, $"Week2_Room_{rName}_HasPropsContainerWithAtLeast3Props");
+
+                Collider2D[] instColliders = instProps != null ? instProps.GetComponentsInChildren<Collider2D>(true) : new Collider2D[0];
+                Assert(instColliders.Length >= 3, $"Week2_Room_{rName}_PropsHaveColliders");
+                foreach (Collider2D col in instColliders)
+                {
+                    Assert(col.gameObject.layer == 8, $"Week2_Room_{rName}_Prop_{col.gameObject.name}_OnLayer8Props");
+                }
+
+                // Check UprightPropVisual attached on visual children
+                UprightPropVisual[] instUprights = instProps != null ? instProps.GetComponentsInChildren<UprightPropVisual>(true) : new UprightPropVisual[0];
+                Assert(instUprights.Length >= 3, $"Week2_Room_{rName}_AllPropsHaveUprightPropVisual");
+
+                // Check Kiting door clearance >= 2.5m for every door
+                DoorMarker[] instDoors = instance.GetComponentsInChildren<DoorMarker>(true);
+                if (instDoors != null)
+                {
+                    foreach (DoorMarker door in instDoors)
+                    {
+                        if (!door.HasDoor) continue;
+                        Vector2 doorPos = door.transform.position;
+                        foreach (Collider2D col in instColliders)
+                        {
+                            Vector2 closest = col.ClosestPoint(doorPos);
+                            float dist = Vector2.Distance(doorPos, closest);
+                            Assert(dist >= 2.45f, $"Week2_Room_{rName}_DoorClearance_{door.name}_GTE_2_5m",
+                                $"Distance from {door.name} to {col.name} was {dist:F2}m (expected >= 2.5m)");
+                        }
+                    }
+                }
+
+                // Check room rotation keeps prop visuals upright in world space
+                RoomPiece instPiece = instance.GetComponent<RoomPiece>();
+                instPiece.Rotate90Clockwise();
+                bool allUpright90 = true;
+                foreach (var u in instUprights)
+                {
+                    if (Mathf.Abs(u.transform.eulerAngles.z) > 0.05f)
+                        allUpright90 = false;
+                }
+                Assert(allUpright90, $"Week2_Room_{rName}_Rotate90_PropVisualsStayUpright");
+
+                instPiece.Rotate90Clockwise(); // 180 total
+                bool allUpright180 = true;
+                foreach (var u in instUprights)
+                {
+                    if (Mathf.Abs(u.transform.eulerAngles.z) > 0.05f)
+                        allUpright180 = false;
+                }
+                Assert(allUpright180, $"Week2_Room_{rName}_Rotate180_PropVisualsStayUpright");
+
+                UnityEngine.Object.DestroyImmediate(instance);
+            }
         }
 #endif
     }
