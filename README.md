@@ -1,3 +1,11 @@
+## Bàn giao Tuần 3 — thành viên A
+
+- **Thái Văn Quý — Core & Map.** Nền triển khai `develop 222f41a`; Pushback tối đa hai phòng, Respawn về Setpoint và spawn ban đầu.
+- Respawn giữ đồ lúc chết; hoàn đạn về Setpoint là quyết định bổ sung người dùng đã chốt. Gieo lại bước theo Speed hiệu dụng, tối thiểu một bước.
+- Kết quả gần nhất ngày 20/11/2026: **557/0** bộ chính; Respawn **2/0**, Restart **2/0**, TurnManager **3/0**, Pushback **7/0**; đã rà lại log/mã khi đóng gói.
+- Game view có bộ dò/API/Input System và nút bấm thật do agent điều khiển. **Quý CHƯA nghiệm thu ván tự nhiên Tuần 3 bằng bàn phím vật lý**; Pushback/Stun Maniac/Minion trong Game view và Stun khi 0 bước lùi chưa xác nhận/chốt.
+- [Xem bàn giao Tuần 3, luật bổ sung, bằng chứng và giới hạn kiểm thử](docs/HANDOFF_MEMBER_A_WEEK3.md). Các mục Tuần 1/2 và README cũ được giữ bên dưới làm lịch sử; luật hiện hành xem báo cáo Tuần 3.
+
 ## Nghiệm thu Tuần 2 — thành viên A
 
 - **Thái Văn Quý — Core & Map.** Đã kiểm tra Ghost và Maniac, Setpoint, lượt Player và Monster, Lockdown ở phòng thứ 10 và Restart.
