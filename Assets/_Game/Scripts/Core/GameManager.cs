@@ -146,6 +146,13 @@ namespace HauntedMansion.Core
                 return;
             }
 
+            HauntSpawnManager spawns = HauntSpawnManager.Instance;
+            if (spawns == null || !spawns.CanRestoreInitialSpawn(setpointSnapshot.scenario))
+            {
+                Debug.LogWarning("[GameManager] Cannot restore Setpoint: initial monster spawn data is unavailable. Restart the run instead.");
+                return;
+            }
+            TurnManager.Instance?.ResetForNewRun();
             Debug.LogWarning("[GameManager] Restoring Setpoint Snapshot (Respawn at Setpoint)...");
 
             // 1. Restore Player Stats & Position
@@ -160,31 +167,21 @@ namespace HauntedMansion.Core
                 }
             }
 
-            // 2. Restore Inventory
+            // 2. Keep the death inventory; restore only the ammo saved at Setpoint.
             if (InventoryManager.Instance != null)
             {
-                InventoryManager.Instance.RestoreSnapshot(setpointSnapshot.inventory);
+                InventoryManager.Instance.RestoreAmmo(setpointSnapshot.inventory.currentAmmo);
             }
 
-            // 3. Reset Monsters in current haunt
-            MonsterStats[] monsters = FindObjectsByType<MonsterStats>();
-            foreach (var m in monsters)
-            {
-                Destroy(m.gameObject);
-            }
-
-            // 3b. Reset any triggered Wine Cellar chandelier traps
+            // 3. Reset any triggered Wine Cellar chandelier traps
             WineCellarTrap[] traps = FindObjectsByType<WineCellarTrap>();
             foreach (var trap in traps)
             {
                 trap.ResetTrap();
             }
 
-            // 4. Re-spawn Haunt from saved scenario
-            if (HauntSpawnManager.Instance != null && tracker != null)
-            {
-                HauntSpawnManager.Instance.SpawnHaunt(setpointSnapshot.scenario, tracker.CurrentRoom);
-            }
+            // 4. Restore the original enemies without recomputing rooms from the current map.
+            spawns.RestoreInitialSpawn(setpointSnapshot.scenario);
 
             SetGamePhase(GamePhase.Haunt);
 

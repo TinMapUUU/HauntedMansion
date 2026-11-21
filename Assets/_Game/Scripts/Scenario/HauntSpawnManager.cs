@@ -16,6 +16,31 @@ namespace HauntedMansion.Scenario
         private MonsterStats spawnedBoss;
         private readonly List<MinionController> spawnedMinions = new List<MinionController>();
 
+        // Origins belong to this run, not to the moving/dying enemy instances.
+        private readonly List<InitialMonsterSpawn> initialSpawns = new List<InitialMonsterSpawn>();
+        private ScenarioType initialScenario = ScenarioType.None;
+
+        private sealed class InitialMonsterSpawn
+        {
+            public readonly GameObject prefab;
+            public readonly RoomZone room;
+            public readonly Vector3 position;
+            public readonly Quaternion rotation;
+            public readonly Vector3 scale;
+            public readonly string name;
+            public readonly MonsterType type;
+            public readonly int might, speed, soulPower, health;
+            public readonly bool immuneToGun;
+
+            public InitialMonsterSpawn(MonsterStats monster, GameObject sourcePrefab)
+            {
+                prefab = sourcePrefab; room = monster.CurrentRoom;
+                position = monster.transform.position; rotation = monster.transform.rotation;
+                scale = monster.transform.localScale; name = monster.name; type = monster.Type;
+                might = monster.Might; speed = monster.Speed; soulPower = monster.SoulPower;
+                health = monster.Health; immuneToGun = monster.ImmuneToGun;
+            }
+        }
         public MonsterStats SpawnedBoss => spawnedBoss;
         public IReadOnlyList<MinionController> SpawnedMinions => spawnedMinions;
 
@@ -56,10 +81,23 @@ namespace HauntedMansion.Scenario
         {
             spawnedBoss = null;
             spawnedMinions.Clear();
+            initialSpawns.Clear();
+            initialScenario = ScenarioType.None;
         }
 
         public void SpawnHaunt(ScenarioType scenario, RoomZone playerCurrentRoom)
         {
+            // ScenarioManager calls this once when discovery starts a Haunt. Respawn uses the saved origins.
+            if (initialSpawns.Count > 0)
+            {
+                Debug.LogWarning("[HauntSpawnManager] Initial Haunt spawn already recorded for this run.");
+                return;
+            }
+            if (playerCurrentRoom == null)
+            {
+                Debug.LogWarning("[HauntSpawnManager] Cannot spawn a Haunt without a valid Player room.");
+                return;
+            }
             ResolveEditorFallbackPrefabs();
             spawnedMinions.Clear();
 
@@ -77,8 +115,72 @@ namespace HauntedMansion.Scenario
                     Debug.LogWarning($"[HauntSpawnManager] Unknown or None scenario type: {scenario}");
                     break;
             }
+            if (spawnedBoss != null)
+            {
+                initialScenario = scenario;
+                initialSpawns.Add(new InitialMonsterSpawn(spawnedBoss, scenario == ScenarioType.Ghost ? ghostPrefab : maniacPrefab));
+                foreach (MinionController minion in spawnedMinions)
+                    initialSpawns.Add(new InitialMonsterSpawn(minion.GetComponent<MonsterStats>(), minionPrefab));
+            }
         }
 
+        public bool CanRestoreInitialSpawn(ScenarioType scenario)
+        {
+            if (initialScenario != scenario || initialSpawns.Count == 0)
+                return false;
+            foreach (InitialMonsterSpawn origin in initialSpawns)
+                if (origin.room == null) return false;
+            return true;
+        }
+
+        public bool RestoreInitialSpawn(ScenarioType scenario)
+        {
+            // A missing/unloaded origin must never silently choose a different room.
+            if (!CanRestoreInitialSpawn(scenario))
+            {
+                Debug.LogWarning("[HauntSpawnManager] No valid initial spawn snapshot for this Haunt.");
+                return false;
+            }
+
+            foreach (MonsterStats oldMonster in FindObjectsByType<MonsterStats>(FindObjectsInactive.Include))
+            {
+                // Destroy is deferred; retire the old instance now so it cannot act this frame.
+                oldMonster.gameObject.SetActive(false);
+                Destroy(oldMonster.gameObject);
+            }
+            spawnedBoss = null;
+            spawnedMinions.Clear();
+
+            foreach (InitialMonsterSpawn origin in initialSpawns)
+            {
+                Color color = origin.type == MonsterType.Ghost ? Color.cyan :
+                    origin.type == MonsterType.Maniac ? Color.red : new Color(0.6f, 0.8f, 1f, 0.7f);
+                GameObject obj = origin.prefab != null
+                    ? Instantiate(origin.prefab, origin.position, origin.rotation)
+                    : CreateDefaultMonsterObject(origin.name, origin.position, color);
+                obj.name = origin.name;
+                MonsterStats stats = obj.GetComponent<MonsterStats>() ?? obj.AddComponent<MonsterStats>();
+                if (origin.type == MonsterType.Minion)
+                {
+                    MinionController controller = obj.GetComponent<MinionController>() ?? obj.AddComponent<MinionController>();
+                    spawnedMinions.Add(controller);
+                }
+                else
+                {
+                    if (obj.GetComponent<MonsterController>() == null) obj.AddComponent<MonsterController>();
+                    spawnedBoss = stats;
+                }
+                // Recreate the initial configuration, not the enemy's health/Soul Power/Stun at death.
+                stats.Configure(origin.type, origin.might, origin.speed, origin.soulPower, origin.immuneToGun, origin.health);
+                stats.SetCurrentRoom(origin.room);
+                obj.transform.SetPositionAndRotation(origin.position, origin.rotation);
+                obj.transform.localScale = origin.scale;
+                Debug.Log($"[HauntSpawnManager] Restored {origin.type} to initial spawn '{origin.room.roomName}' at {origin.position}.");
+            }
+            foreach (MinionController minion in spawnedMinions)
+                minion.SetGhostReference(spawnedBoss);
+            return true;
+        }
         private void SpawnGhostScenario(RoomZone playerCurrentRoom)
         {
             // 1. Ghost spawns at furthest room via BFS graph

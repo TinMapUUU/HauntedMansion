@@ -54,6 +54,7 @@ namespace HauntedMansion.Tests
             Test_PlayerMovement_DirectionalSprites();
             Test_Inventory_ItemCount_Rule();
             Test_Inventory_AmmoAndArmor();
+            Test_Inventory_AmmoRestoreKeepsCurrentItems();
             Test_Shoes_SpeedBonus_Integration();
             Test_MonsterStats_HealthSoulPowerAndStun();
             Test_Combat_PlayerWins_DamageAndPushback();
@@ -479,6 +480,39 @@ namespace HauntedMansion.Tests
         }
 
         // 8. Monster Stats Health, Soul Power, Stun
+        private void Test_Inventory_AmmoRestoreKeepsCurrentItems()
+        {
+            InventoryManager previous = InventoryManager.Instance;
+            InventoryManager.SetInstance(null);
+            GameObject host = new GameObject("Test_AmmoRestoreKeepsItems");
+            InventoryManager inventory = host.AddComponent<InventoryManager>();
+            InventoryManager.SetInstance(inventory);
+            try
+            {
+                var gun = new ItemData { itemId = "saved_gun", itemType = ItemType.Gun, ammo = 4 };
+                var shoes = new ItemData { itemId = "post_haunt_shoes", itemType = ItemType.Shoes, speedBonus = 1 };
+                var clue = new ItemData { itemId = "post_haunt_clue", itemType = ItemType.Clue };
+                inventory.AddItem(gun);
+                InventorySnapshot saved = inventory.CreateSnapshot();
+                inventory.AddItem(shoes); inventory.AddItem(clue);
+                inventory.RemoveItem(gun); inventory.ConsumeGunAmmo(3);
+                int inventoryEvents = 0, ammoEvents = 0;
+                inventory.OnInventoryChanged += () => inventoryEvents++;
+                inventory.OnAmmoChanged += _ => ammoEvents++;
+                inventory.RestoreAmmo(saved.currentAmmo);
+                Assert(inventory.ItemCount == 2 && ReferenceEquals(inventory.Items[0], shoes) && ReferenceEquals(inventory.Items[1], clue), "AmmoRestore_KeepsCurrentItemReferences");
+                Assert(!inventory.HasGun, "AmmoRestore_DoesNotReAddRemovedGun");
+                Assert(inventory.SpeedBonus == 1, "AmmoRestore_ShoeBonusExactlyOnce");
+                Assert(inventory.GunAmmo == 4, "AmmoRestore_AssignsSavedPool");
+                inventory.RestoreAmmo(saved.currentAmmo);
+                Assert(inventory.ItemCount == 2 && inventory.SpeedBonus == 1 && inventory.GunAmmo == 4, "AmmoRestore_RepeatDoesNotDuplicateItemsBonusOrAmmo");
+                Assert(inventoryEvents == 0 && ammoEvents == 2, "AmmoRestore_NotifiesAmmoWithoutInventoryMutation");
+            }
+            finally
+            {
+                DestroyImmediate(host); InventoryManager.SetInstance(previous);
+            }
+        }
         private void Test_MonsterStats_HealthSoulPowerAndStun()
         {
             GameObject go = new GameObject("Test_Monster");

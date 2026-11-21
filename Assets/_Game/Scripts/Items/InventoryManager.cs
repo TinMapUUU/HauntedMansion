@@ -186,6 +186,13 @@ namespace HauntedMansion.Items
             return new InventorySnapshot(items, gunAmmo);
         }
 
+        /// <summary>Restores the shared ammo pool without replacing items or reapplying their bonuses.</summary>
+        public void RestoreAmmo(int savedAmmo)
+        {
+            gunAmmo = Mathf.Max(0, savedAmmo);
+            OnAmmoChanged?.Invoke(gunAmmo);
+            Debug.Log($"[InventoryManager] Restored ammo: {gunAmmo}. Current inventory retained ({items.Count} items).");
+        }
         public void RestoreSnapshot(InventorySnapshot snapshot)
         {
             items.Clear();

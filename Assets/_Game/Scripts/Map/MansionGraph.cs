@@ -227,7 +227,7 @@ public class MansionGraph : MonoBehaviour
         RoomZone destination = currentRoom;
         RoomZone previous = playerRoom;
 
-        for (int step = 0; step < steps; step++)
+        for (int step = 0; step < Mathf.Min(steps, 2); step++)
         {
             HashSet<RoomZone> neighbors = GetNeighbors(destination);
             RoomZone bestNext = null;
@@ -239,8 +239,8 @@ public class MansionGraph : MonoBehaviour
                 if (n == playerRoom)
                     continue;
 
-                // Prefer not to backtrack immediately in the same push
-                if (n == previous && neighbors.Count > 1)
+                // Never return to the room just left, even when it is the only exit.
+                if (n == previous)
                     continue;
 
                 float dist = Vector2.Distance(n.GetCenterPosition(), playerRoom.GetCenterPosition());
