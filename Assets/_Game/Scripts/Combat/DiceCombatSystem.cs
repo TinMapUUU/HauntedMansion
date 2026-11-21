@@ -59,21 +59,28 @@ namespace HauntedMansion.Combat
         /// Resolves damage, pushback (2 rooms avoiding player), dead-end stun, and armor reduction.
         /// <summary>
         /// Executes a dice duel between Player and Monster with rolled special dice.
+        /// When fighting Ghost, player duels using Sanity instead of Might, and receives Sanity damage upon loss.
         /// </summary>
         public DuelResult ExecuteDuel(PlayerStats player, MonsterStats monster, PlayerRoomTracker playerTracker, PlayerMovement playerMovement)
         {
-            // 1. Calculate player dice count (Might + Weapon bonus)
+            bool isGhost = monster != null && monster.Type == MonsterType.Ghost;
+
+            // 1. Calculate player dice count (Sanity if Ghost, Might if Maniac/default + Weapon bonus)
+            int playerStat = isGhost 
+                ? (player != null ? player.Sanity : 3) 
+                : (player != null ? player.Might : 3);
             int playerBonusDice = InventoryManager.Instance != null ? InventoryManager.Instance.GunBonusDice : 0;
-            int playerDiceCount = Mathf.Max(1, (player != null ? player.Might : 3) + playerBonusDice);
+            int playerDiceCount = Mathf.Max(1, playerStat + playerBonusDice);
 
             // 2. Monster dice count (Monster Might)
             int monsterDiceCount = Mathf.Max(1, monster != null ? monster.Might : 3);
 
             // 3. Roll special D6 dice [0, 0, 1, 1, 1, 2]
-            int playerRoll = DiceSystem.RollTotal(playerDiceCount, "Player Combat Roll", out int[] playerRolls);
+            int playerRoll = DiceSystem.RollTotal(playerDiceCount, isGhost ? "Player Sanity Combat Roll" : "Player Combat Roll", out int[] playerRolls);
             int monsterRoll = DiceSystem.RollTotal(monsterDiceCount, "Monster Combat Roll", out int[] monsterRolls);
 
-            return ExecuteDuelWithRolls(player, monster, playerTracker, playerMovement, playerRoll, monsterRoll, null, null, playerRolls, monsterRolls);
+            StatType damageStat = isGhost ? StatType.Sanity : StatType.Might;
+            return ExecuteDuelWithRolls(player, monster, playerTracker, playerMovement, playerRoll, monsterRoll, null, null, playerRolls, monsterRolls, damageStat);
         }
 
         /// <summary>
@@ -89,7 +96,8 @@ namespace HauntedMansion.Combat
             InventoryManager inventory = null,
             MansionGraph graph = null,
             int[] playerRolls = null,
-            int[] monsterRolls = null)
+            int[] monsterRolls = null,
+            StatType? damageStat = null)
         {
             if (playerMovement != null)
             {
@@ -144,9 +152,10 @@ namespace HauntedMansion.Combat
                 int armorReduction = activeInv != null ? activeInv.ArmorReduction : 0;
                 result.damage = Mathf.Max(0, result.delta - armorReduction);
 
-                player.TakeDamage(StatType.Might, result.damage);
+                StatType targetStat = damageStat.HasValue ? damageStat.Value : StatType.Might;
+                player.TakeDamage(targetStat, result.damage);
 
-                result.message = $"Monster WINS duel! ({monsterRoll} vs {playerRoll}). Player takes {result.damage} damage" +
+                result.message = $"{(targetStat == StatType.Sanity ? "Ghost" : "Monster")} WINS duel! ({monsterRoll} vs {playerRoll}). Player takes {result.damage} {targetStat} damage" +
                                  (armorReduction > 0 ? $" (Armor reduced damage by {armorReduction})." : ".");
             }
             else

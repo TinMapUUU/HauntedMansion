@@ -97,7 +97,7 @@ namespace HauntedMansion.Scenario
             {
                 ghostStats = ghostObj.AddComponent<MonsterStats>();
             }
-            ghostStats.Configure(MonsterType.Ghost, mightVal: 3, speedVal: 2, soulVal: 0, gunImmunity: false);
+            ghostStats.Configure(MonsterType.Ghost, mightVal: 2, speedVal: 3, soulVal: 2, gunImmunity: false);
             ghostStats.SetCurrentRoom(furthestRoom);
 
             MonsterController ghostController = ghostObj.GetComponent<MonsterController>();

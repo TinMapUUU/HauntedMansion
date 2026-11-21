@@ -1,10 +1,16 @@
 using System;
 using UnityEngine;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 namespace HauntedMansion.Tests
 {
     public static class HauntedMansionTestRunner
     {
+#if UNITY_EDITOR
+        [MenuItem("Tools/Haunted Mansion/Run All Tests")]
+#endif
         public static void Run()
         {
             Debug.Log("==========================================================");
@@ -15,7 +21,13 @@ namespace HauntedMansion.Tests
             HauntedMansionUnitTests unitTests = testHost.AddComponent<HauntedMansionUnitTests>();
             unitTests.RunAllTests();
 
-            Debug.Log("[CLI TEST RUNNER] Verification finished. Exiting batchmode.");
+#if UNITY_EDITOR
+            if (!Application.isPlaying)
+            {
+                UnityEngine.Object.DestroyImmediate(testHost);
+            }
+#endif
+            Debug.Log("[CLI TEST RUNNER] Verification finished.");
         }
     }
 }

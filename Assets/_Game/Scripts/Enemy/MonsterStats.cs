@@ -135,6 +135,17 @@ namespace HauntedMansion.Enemy
             currentSoulPower += amount;
             Debug.Log($"[MonsterStats] Ghost Soul Power increased by {amount}! Current Soul Power: {currentSoulPower}/5");
             OnSoulPowerChanged?.Invoke(currentSoulPower);
+
+            if (currentSoulPower >= 5)
+            {
+                Debug.LogWarning("[MonsterStats] Ghost reached 5 Soul Power! Ghost wins, triggering Game Over.");
+                if (HauntedMansion.Core.GameManager.Instance != null)
+                {
+                    HauntedMansion.Core.GameManager.Instance.TriggerGameOver(
+                        HauntedMansion.Player.StatType.Sanity,
+                        "Ghost đã hấp thụ đủ 5 linh hồn để thống trị dinh thự!");
+                }
+            }
         }
 
         public void Stun(int turns = 1)

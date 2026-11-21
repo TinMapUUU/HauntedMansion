@@ -37,6 +37,11 @@ namespace HauntedMansion.Core
     {
         public static GameManager Instance { get; private set; }
 
+        public static void SetInstance(GameManager instance)
+        {
+            Instance = instance;
+        }
+
         [SerializeField] private GamePhase currentPhase = GamePhase.Exploration;
 
         private SetpointSnapshot setpointSnapshot = null;
