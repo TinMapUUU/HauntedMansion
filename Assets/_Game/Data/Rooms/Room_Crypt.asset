@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3c12ca74551b73f49aa8b0aeba5f044f, type: 3}
+  m_Name: Room_Crypt
+  m_EditorClassIdentifier: Assembly-CSharp::HauntedMansion.Scenario.RoomDataSO
+  roomName: Crypt
+  prefab: {fileID: 5362515433640111724, guid: ece622840d784596874462d17dc96278, type: 3}
+  classification: 3
+  roomType: 3
+  scenarioAffinity: 1
+  isGunRoom: 0
+  isWineCellar: 0
+  isLibrary: 0
+  weight: 1
+  description: Chilling whispers echo from cold stone sarcophagi.

@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0e936503e2bfec4ba001eb40da65b2f, type: 3}
+  m_Name: RoomDeckConfig
+  m_EditorClassIdentifier: Assembly-CSharp::HauntedMansion.Scenario.RoomDeckConfigSO
+  startingFoyer: {fileID: 11400000, guid: 2cb70f4d271feb3418688fd39fd69cbd, type: 2}
+  deckRooms:
+  - {fileID: 11400000, guid: ecf946167fc6f4e459fd191ecf6ef62d, type: 2}
+  - {fileID: 11400000, guid: 690d7550809c7bf409a8b20d785cd498, type: 2}
+  - {fileID: 11400000, guid: c6e9b9cef44c69e47bbe67c98acebb6c, type: 2}
+  - {fileID: 11400000, guid: 7a71047234eea4142a198bcbbb253e8f, type: 2}
+  - {fileID: 11400000, guid: a1b4c965492cd774b882eba9444477f9, type: 2}
+  - {fileID: 11400000, guid: 62724cae9ed22e346aaea599e8654339, type: 2}
+  - {fileID: 11400000, guid: 571e3c9e07232e54e9bdb96fa04d01ba, type: 2}
+  - {fileID: 11400000, guid: 628f4eb5142060245a50b6888a7c7ec1, type: 2}
+  - {fileID: 11400000, guid: 1571705429562c248bfed6ccd45bf9fd, type: 2}
+  earlyBatchSize: 5
+  earlyGuaranteedEvents: 2
+  earlyGuaranteedGun: 1
