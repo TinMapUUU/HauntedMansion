@@ -144,9 +144,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HauntedMansion.Enemy.MonsterStats
   monsterType: 0
-  might: 3
-  speed: 2
-  soulPower: 0
+  might: 2
+  speed: 3
+  soulPower: 2
   maxHealth: 6
   immuneToGun: 0
 --- !u!114 &4829671824652459600
@@ -158,6 +158,6 @@ MonoBehaviour:
   m_GameObject: {fileID: 7295936215215420960}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b8cdac06015d20746ac6e0b52d73fa39, type: 3}
+  m_Script: {fileID: 11500000, guid: c7f19385b0d34a478b056157e3355011, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::HauntedMansion.Enemy.MonsterController
+  m_EditorClassIdentifier: Assembly-CSharp::HauntedMansion.Enemy.GhostController

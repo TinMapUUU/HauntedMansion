@@ -52,20 +52,13 @@ namespace HauntedMansion.Combat
             if (roomTracker == null || roomTracker.CurrentRoom == null)
                 return false;
 
-            // Check if player has a gun and ammo
-            if (InventoryManager.Instance == null || !InventoryManager.Instance.HasGun)
-            {
-                // Player does not have a gun
-                return false;
-            }
-
             // Find any monster in the current room
             MonsterStats[] monsters = FindObjectsByType<MonsterStats>();
             MonsterStats targetMonster = null;
 
             foreach (var monster in monsters)
             {
-                if (monster.Health > 0 && monster.CurrentRoom == roomTracker.CurrentRoom)
+                if (monster != null && monster.Health > 0 && monster.CurrentRoom == roomTracker.CurrentRoom)
                 {
                     targetMonster = monster;
                     break;
@@ -77,8 +70,17 @@ namespace HauntedMansion.Combat
                 return false;
             }
 
+            bool isTargetGhost = targetMonster.Type == MonsterType.Ghost;
+            bool hasGun = InventoryManager.Instance != null && InventoryManager.Instance.HasGun;
+
+            if (!hasGun && !isTargetGhost)
+            {
+                // Player does not have a gun and target is not Ghost
+                return false;
+            }
+
             // Check if monster is immune to guns (e.g. Maniac)
-            if (targetMonster.ImmuneToGun)
+            if (targetMonster.ImmuneToGun && !isTargetGhost)
             {
                 if (targetMonster.Type == MonsterType.Maniac && IsInArmedWineCellar(roomTracker.CurrentRoom))
                 {
@@ -89,19 +91,29 @@ namespace HauntedMansion.Combat
                 return false;
             }
 
-            // Check ammo
-            if (InventoryManager.Instance.GunAmmo <= 0)
+            // Check ammo if using gun
+            if (hasGun)
             {
-                Debug.LogWarning("[PlayerGunCombat] Click! Out of ammo!");
-                return false;
+                if (InventoryManager.Instance.GunAmmo <= 0)
+                {
+                    if (!isTargetGhost)
+                    {
+                        Debug.LogWarning("[PlayerGunCombat] Click! Out of ammo!");
+                        return false;
+                    }
+                    // For Ghost, player can still duel using Sanity even with 0 ammo
+                }
+                else
+                {
+                    // Consume 1 ammo for salt bullets
+                    InventoryManager.Instance.ConsumeGunAmmo(1);
+                }
             }
 
-            // Consume 1 ammo and initiate duel
-            InventoryManager.Instance.ConsumeGunAmmo(1);
-
-            if (DiceCombatSystem.Instance != null)
+            DiceCombatSystem combatSystem = DiceCombatSystem.Instance != null ? DiceCombatSystem.Instance : FindAnyObjectByType<DiceCombatSystem>();
+            if (combatSystem != null)
             {
-                DiceCombatSystem.Instance.ExecuteDuel(playerStats, targetMonster, roomTracker, playerMovement);
+                combatSystem.ExecuteDuel(playerStats, targetMonster, roomTracker, playerMovement);
                 return true;
             }
 

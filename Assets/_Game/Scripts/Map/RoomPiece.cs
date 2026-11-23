@@ -57,6 +57,17 @@ public class RoomPiece : MonoBehaviour
             color.a = preview ? 0.45f : 1f;
             tilemap.color = color;
         }
+
+        SpriteRenderer[] spriteRenderers = GetComponentsInChildren<SpriteRenderer>(true);
+        foreach (SpriteRenderer sr in spriteRenderers)
+        {
+            if (sr == null)
+                continue;
+
+            Color c = sr.color;
+            c.a = preview ? 0.45f : 1f;
+            sr.color = c;
+        }
     }
 
     public Vector3 GetVisualCenter()
@@ -100,8 +111,6 @@ public class RoomPiece : MonoBehaviour
         );
 
         rotationSteps = (rotationSteps + 1) % 4;
-
-        CounterRotateProps(center);
 
         UprightPropVisual[] uprights = GetComponentsInChildren<UprightPropVisual>(true);
         foreach (UprightPropVisual upright in uprights)

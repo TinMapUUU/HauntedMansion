@@ -8,6 +8,13 @@ namespace HauntedMansion.Scenario
     {
         public static HauntSpawnManager Instance { get; private set; }
 
+        public const int MaxActiveMinions = 2; // Member B: Hard Cap at 2 active minions simultaneously
+
+        public static void SetInstance(HauntSpawnManager instance)
+        {
+            Instance = instance;
+        }
+
         [Header("Monster Prefabs")]
         [SerializeField] private GameObject ghostPrefab;
         [SerializeField] private GameObject minionPrefab;
@@ -18,6 +25,38 @@ namespace HauntedMansion.Scenario
 
         public MonsterStats SpawnedBoss => spawnedBoss;
         public IReadOnlyList<MinionController> SpawnedMinions => spawnedMinions;
+
+        public void CleanUpMinionsList()
+        {
+            spawnedMinions.RemoveAll(m => m == null || m.gameObject == null || (m.Stats != null && m.Stats.Health <= 0));
+        }
+
+        public int ActiveMinionCount
+        {
+            get
+            {
+                CleanUpMinionsList();
+                MinionController[] sceneMinions = Object.FindObjectsByType<MinionController>(FindObjectsInactive.Exclude);
+                foreach (var m in sceneMinions)
+                {
+                    if (m == null || m.gameObject == null) continue;
+#if UNITY_EDITOR
+                    if (UnityEditor.EditorUtility.IsPersistent(m.gameObject)) continue;
+#endif
+                    if (m.gameObject.scene.IsValid() && (m.Stats == null || m.Stats.Health > 0))
+                    {
+                        if (!spawnedMinions.Contains(m))
+                        {
+                            spawnedMinions.Add(m);
+                        }
+                    }
+                }
+                CleanUpMinionsList();
+                return spawnedMinions.Count;
+            }
+        }
+
+        public bool CanSpawnMinion => ActiveMinionCount < MaxActiveMinions;
 
         private void Awake()
         {
@@ -52,16 +91,39 @@ namespace HauntedMansion.Scenario
             }
         }
 
+        public void ClearSpawnedMonsters()
+        {
+            if (spawnedBoss != null && spawnedBoss.gameObject != null)
+            {
+                if (Application.isPlaying)
+                    Destroy(spawnedBoss.gameObject);
+                else
+                    DestroyImmediate(spawnedBoss.gameObject);
+                spawnedBoss = null;
+            }
+
+            for (int i = spawnedMinions.Count - 1; i >= 0; i--)
+            {
+                if (spawnedMinions[i] != null && spawnedMinions[i].gameObject != null)
+                {
+                    if (Application.isPlaying)
+                        Destroy(spawnedMinions[i].gameObject);
+                    else
+                        DestroyImmediate(spawnedMinions[i].gameObject);
+                }
+            }
+            spawnedMinions.Clear();
+        }
+
         public void ResetForNewRun()
         {
-            spawnedBoss = null;
-            spawnedMinions.Clear();
+            ClearSpawnedMonsters();
         }
 
         public void SpawnHaunt(ScenarioType scenario, RoomZone playerCurrentRoom)
         {
             ResolveEditorFallbackPrefabs();
-            spawnedMinions.Clear();
+            ClearSpawnedMonsters();
 
             switch (scenario)
             {
@@ -97,19 +159,19 @@ namespace HauntedMansion.Scenario
             {
                 ghostStats = ghostObj.AddComponent<MonsterStats>();
             }
-            ghostStats.Configure(MonsterType.Ghost, mightVal: 3, speedVal: 2, soulVal: 0, gunImmunity: false);
+            ghostStats.Configure(MonsterType.Ghost, mightVal: GhostController.DefaultMight, speedVal: GhostController.DefaultSpeed, soulVal: GhostController.DefaultSoulPower, gunImmunity: false);
             ghostStats.SetCurrentRoom(furthestRoom);
 
-            MonsterController ghostController = ghostObj.GetComponent<MonsterController>();
+            GhostController ghostController = ghostObj.GetComponent<GhostController>();
             if (ghostController == null)
             {
-                ghostController = ghostObj.AddComponent<MonsterController>();
+                ghostController = ghostObj.AddComponent<GhostController>();
             }
 
             spawnedBoss = ghostStats;
             Debug.Log($"[HauntSpawnManager] GHOST SPAWNED at furthest room: '{furthestRoom.roomName}'.");
 
-            // 2. Exactly 2 Minions spawn in Event rooms (or non-foyer rooms if < 2 Event rooms)
+            // 2. Up to 2 Minions spawn in Event rooms respecting Hard Cap (MaxActiveMinions = 2)
             List<RoomZone> validSpawnRooms = new List<RoomZone>();
             if (MansionGraph.Instance != null)
             {
@@ -121,7 +183,7 @@ namespace HauntedMansion.Scenario
                     }
                 }
 
-                if (validSpawnRooms.Count < 2)
+                if (validSpawnRooms.Count < MaxActiveMinions)
                 {
                     foreach (var r in MansionGraph.Instance.AllRooms)
                     {
@@ -133,32 +195,67 @@ namespace HauntedMansion.Scenario
                 }
             }
 
-            for (int i = 0; i < 2; i++)
+            int minionsToSpawn = Mathf.Max(0, MaxActiveMinions - ActiveMinionCount);
+            for (int i = 0; i < minionsToSpawn; i++)
             {
                 RoomZone minionRoom = validSpawnRooms.Count > i ? validSpawnRooms[i] : furthestRoom;
-
-                GameObject minionObj = minionPrefab != null
-                    ? Instantiate(minionPrefab, minionRoom.GetCenterPosition(), Quaternion.identity)
-                    : CreateDefaultMonsterObject($"Ghost_Minion_{i + 1}", minionRoom.GetCenterPosition(), new Color(0.6f, 0.8f, 1f, 0.7f));
-
-                MonsterStats minionStats = minionObj.GetComponent<MonsterStats>();
-                if (minionStats == null)
-                {
-                    minionStats = minionObj.AddComponent<MonsterStats>();
-                }
-                minionStats.Configure(MonsterType.Minion, mightVal: 1, speedVal: 1, soulVal: 0, gunImmunity: false);
-                minionStats.SetCurrentRoom(minionRoom);
-
-                MinionController minionCtrl = minionObj.GetComponent<MinionController>();
-                if (minionCtrl == null)
-                {
-                    minionCtrl = minionObj.AddComponent<MinionController>();
-                }
-                minionCtrl.SetGhostReference(ghostStats);
-
-                spawnedMinions.Add(minionCtrl);
-                Debug.Log($"[HauntSpawnManager] MINION {i + 1} spawned at '{minionRoom.roomName}'.");
+                SpawnMinion(minionRoom, ghostStats);
             }
+        }
+
+        /// <summary>
+        /// Member B: Spawns a single Minion respecting the 2-minion hard cap.
+        /// Returns the spawned MinionController, or null if the hard cap is reached or room is null.
+        /// </summary>
+        public MinionController SpawnMinion(RoomZone minionRoom, MonsterStats ghostRef = null)
+        {
+            ResolveEditorFallbackPrefabs();
+
+            if (ActiveMinionCount >= MaxActiveMinions)
+            {
+                Debug.LogWarning($"[HauntSpawnManager] HARD CAP REACHED! Cannot spawn minion (Active: {ActiveMinionCount}/{MaxActiveMinions}). Spawn rejected.");
+                return null;
+            }
+
+            if (minionRoom == null)
+            {
+                Debug.LogWarning("[HauntSpawnManager] Cannot spawn minion: minionRoom is null.");
+                return null;
+            }
+
+            int minionIndex = ActiveMinionCount + 1;
+            GameObject minionObj = minionPrefab != null
+                ? Instantiate(minionPrefab, minionRoom.GetCenterPosition(), Quaternion.identity)
+                : CreateDefaultMonsterObject($"Ghost_Minion_{minionIndex}", minionRoom.GetCenterPosition(), new Color(0.6f, 0.8f, 1f, 0.7f));
+
+            MonsterStats minionStats = minionObj.GetComponent<MonsterStats>();
+            if (minionStats == null)
+            {
+                minionStats = minionObj.AddComponent<MonsterStats>();
+            }
+            minionStats.Configure(MonsterType.Minion, mightVal: 1, speedVal: 1, soulVal: 0, gunImmunity: false);
+            minionStats.SetCurrentRoom(minionRoom);
+
+            MinionController minionCtrl = minionObj.GetComponent<MinionController>();
+            if (minionCtrl == null)
+            {
+                minionCtrl = minionObj.AddComponent<MinionController>();
+            }
+
+            MonsterStats targetGhost = ghostRef != null ? ghostRef : (spawnedBoss != null && spawnedBoss.Type == MonsterType.Ghost ? spawnedBoss : null);
+            if (targetGhost != null)
+            {
+                minionCtrl.SetGhostReference(targetGhost);
+            }
+
+            CleanUpMinionsList();
+            if (!spawnedMinions.Contains(minionCtrl))
+            {
+                spawnedMinions.Add(minionCtrl);
+            }
+
+            Debug.Log($"[HauntSpawnManager] MINION {minionIndex} spawned at '{minionRoom.roomName}'. Active: {ActiveMinionCount}/{MaxActiveMinions}.");
+            return minionCtrl;
         }
 
         private void SpawnManiacScenario(RoomZone playerCurrentRoom)

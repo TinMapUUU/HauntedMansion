@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using HauntedMansion.Dice;
@@ -6,18 +7,83 @@ using HauntedMansion.Player;
 
 namespace HauntedMansion.Enemy
 {
+    public enum MinionAIState
+    {
+        ChasingPlayer,
+        ReturningToGhost
+    }
+
     [RequireComponent(typeof(MonsterStats))]
     public class MinionController : MonoBehaviour
     {
         private MonsterStats stats;
         private MonsterStats ghostReference;
 
-        public MonsterStats Stats => stats;
+        public MonsterStats Stats
+        {
+            get
+            {
+                if (stats == null)
+                {
+                    stats = GetComponent<MonsterStats>();
+                    if (stats == null)
+                    {
+                        stats = gameObject.AddComponent<MonsterStats>();
+                        stats.Configure(MonsterType.Minion, mightVal: 1, speedVal: 1, soulVal: 0, gunImmunity: false);
+                    }
+                }
+                return stats;
+            }
+        }
+        public MonsterStats GhostReference => ghostReference;
+        public MinionAIState CurrentAIState { get; private set; } = MinionAIState.ChasingPlayer;
+
+        public event Action<MinionAIState> OnAIStateChanged;
+        public event Action OnSacrificedToGhost;
 
         private void Awake()
         {
             stats = GetComponent<MonsterStats>();
             stats.Configure(MonsterType.Minion, mightVal: 1, speedVal: 1, soulVal: 0, gunImmunity: false);
+        }
+
+        private void Start()
+        {
+            SubscribeToInventory();
+            EvaluateAIState();
+        }
+
+        private void OnEnable()
+        {
+            SubscribeToInventory();
+            EvaluateAIState();
+        }
+
+        private void OnDisable()
+        {
+            UnsubscribeFromInventory();
+        }
+
+        private void OnDestroy()
+        {
+            UnsubscribeFromInventory();
+        }
+
+        public void SubscribeToInventory()
+        {
+            if (InventoryManager.Instance != null)
+            {
+                InventoryManager.Instance.OnInventoryChanged -= EvaluateAIState;
+                InventoryManager.Instance.OnInventoryChanged += EvaluateAIState;
+            }
+        }
+
+        public void UnsubscribeFromInventory()
+        {
+            if (InventoryManager.Instance != null)
+            {
+                InventoryManager.Instance.OnInventoryChanged -= EvaluateAIState;
+            }
         }
 
         public void SetGhostReference(MonsterStats ghost)
@@ -26,38 +92,57 @@ namespace HauntedMansion.Enemy
         }
 
         /// <summary>
-        /// Executes minion turn using 1 special D6 die [0, 0, 1, 1, 1, 2].
-        /// Evaluates player item count to determine whether to CHASE Player or FLEE to Ghost.
+        /// Real-time evaluation of Minion AI state:
+        /// - Player has <= 1 item: ChasingPlayer
+        /// - Player has > 1 item: ReturningToGhost (switches immediately upon 2nd item pickup)
         /// </summary>
-        public void ExecuteTurn(PlayerRoomTracker playerTracker, PlayerStats playerStats)
+        public void EvaluateAIState()
         {
-            if (stats.Health <= 0)
+            SubscribeToInventory();
+            int itemCount = InventoryManager.Instance != null ? InventoryManager.Instance.ItemCount : 0;
+            MinionAIState targetState = itemCount > 1 ? MinionAIState.ReturningToGhost : MinionAIState.ChasingPlayer;
+
+            if (targetState != CurrentAIState)
+            {
+                CurrentAIState = targetState;
+                Debug.LogWarning($"[MinionController] Minion AI state dynamically shifted to: {CurrentAIState} (Player Item Count = {itemCount})");
+                OnAIStateChanged?.Invoke(CurrentAIState);
+            }
+        }
+
+        /// <summary>
+        /// Executes minion turn using 1 special D6 die [0, 0, 1, 1, 1, 2].
+        /// - If Player <= 1 item: Chases Player, contact inflicts -1 to a random Player stat.
+        /// - If Player > 1 item: Runs towards Ghost, contact sacrifices Minion (+1 Soul Power to Ghost).
+        /// </summary>
+        public void ExecuteTurn(PlayerRoomTracker playerTracker, PlayerStats playerStats, StatType? forcedStatDamage = null, int? forcedDieRoll = null)
+        {
+            if (stats == null || stats.Health <= 0)
                 return;
 
             if (stats.IsStunned)
             {
                 stats.TickStun();
+                Debug.Log("[MinionController] Minion is stunned and skips turn.");
                 return;
             }
 
-            if (MansionGraph.Instance == null || playerTracker == null || playerTracker.CurrentRoom == null)
+            if (playerTracker == null || playerTracker.CurrentRoom == null)
                 return;
+
+            EvaluateAIState();
 
             // Roll 1 special D6 for movement steps [0, 0, 1, 1, 1, 2]
-            int steps = DiceSystem.RollSingleDie();
+            int steps = forcedDieRoll ?? DiceSystem.RollSingleDie();
             Debug.Log($"[MinionController] Minion rolled {steps} movement steps.");
-            if (steps <= 0)
-                return;
 
-            int itemCount = InventoryManager.Instance != null ? InventoryManager.Instance.ItemCount : 0;
-            bool shouldChasePlayer = itemCount <= 1;
-
+            // Resolve Ghost reference if missing
             if (ghostReference == null)
             {
                 MonsterStats[] allMonsters = FindObjectsByType<MonsterStats>();
                 foreach (var m in allMonsters)
                 {
-                    if (m.Type == MonsterType.Ghost && m.Health > 0)
+                    if (m != null && m.Type == MonsterType.Ghost && m.Health > 0)
                     {
                         ghostReference = m;
                         break;
@@ -65,43 +150,52 @@ namespace HauntedMansion.Enemy
                 }
             }
 
-            RoomZone targetRoom = shouldChasePlayer || ghostReference == null || ghostReference.CurrentRoom == null
+            RoomZone targetRoom = (CurrentAIState == MinionAIState.ChasingPlayer || ghostReference == null || ghostReference.CurrentRoom == null)
                 ? playerTracker.CurrentRoom
                 : ghostReference.CurrentRoom;
 
-            Debug.Log($"[MinionController] Minion AI: Player has {itemCount} items -> {(shouldChasePlayer ? "CHASING Player" : "FLEEING to Ghost")}. Target room: '{targetRoom.roomName}'.");
+            Debug.Log($"[MinionController] Minion AI: {CurrentAIState}. Target room: '{targetRoom?.roomName}'. Steps: {steps}.");
 
-            for (int i = 0; i < steps; i++)
+            if (steps > 0 && MansionGraph.Instance != null && stats.CurrentRoom != null && targetRoom != null)
             {
-                if (stats.CurrentRoom == targetRoom)
-                    break;
+                for (int i = 0; i < steps; i++)
+                {
+                    if (stats.CurrentRoom == targetRoom)
+                        break;
 
-                List<RoomZone> path = MansionGraph.Instance.FindShortestPath(stats.CurrentRoom, targetRoom);
-                if (path != null && path.Count > 1)
-                {
-                    stats.SetCurrentRoom(path[1]);
-                }
-                else
-                {
-                    break;
+                    List<RoomZone> path = MansionGraph.Instance.FindShortestPath(stats.CurrentRoom, targetRoom);
+                    if (path != null && path.Count > 1)
+                    {
+                        stats.SetCurrentRoom(path[1]);
+                    }
+                    else
+                    {
+                        break;
+                    }
                 }
             }
 
-            // Check contact at end of movement
-            if (shouldChasePlayer && stats.CurrentRoom == playerTracker.CurrentRoom)
+            // Check contact condition
+            if (CurrentAIState == MinionAIState.ChasingPlayer)
             {
-                // -1 stat to player on room end
-                Debug.LogWarning("[MinionController] Minion caught Player! Inflicting -1 Sanity.");
-                playerStats.TakeDamage(StatType.Sanity, 1);
+                if (stats.CurrentRoom == playerTracker.CurrentRoom && playerStats != null)
+                {
+                    StatType statToDamage = forcedStatDamage ?? (StatType)UnityEngine.Random.Range(0, 3);
+                    Debug.LogWarning($"[MinionController] Minion caught Player! Inflicting -1 {statToDamage}.");
+                    playerStats.TakeDamage(statToDamage, 1);
+                }
             }
-            else if (!shouldChasePlayer && ghostReference != null && stats.CurrentRoom == ghostReference.CurrentRoom)
+            else // ReturningToGhost
             {
-                // +1 Soul Power to Ghost on contact!
-                Debug.LogWarning("[MinionController] Minion returned to Ghost! Ghost gains +1 Soul Power.");
-                ghostReference.AddSoulPower(1);
+                if (ghostReference != null && stats.CurrentRoom == ghostReference.CurrentRoom)
+                {
+                    Debug.LogWarning("[MinionController] Minion returned to Ghost! Ghost gains +1 Soul Power (Sacrifice).");
+                    ghostReference.AddSoulPower(1);
+                    OnSacrificedToGhost?.Invoke();
 
-                // Minion is absorbed
-                Destroy(gameObject);
+                    // Minion self-destructs upon absorption
+                    Destroy(gameObject);
+                }
             }
         }
     }

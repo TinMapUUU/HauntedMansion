@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using UnityEngine;
 
 namespace HauntedMansion.Tests
@@ -7,6 +8,21 @@ namespace HauntedMansion.Tests
     {
         public static void Run()
         {
+#if UNITY_EDITOR
+            try
+            {
+                var setupType = Type.GetType("HauntedMansion.Editor.Week3IntegrationSetup, Assembly-CSharp-Editor");
+                if (setupType != null)
+                {
+                    var method = setupType.GetMethod("ExecuteIntegrationSetup", BindingFlags.Public | BindingFlags.Static);
+                    method?.Invoke(null, null);
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("[CLI TEST RUNNER] Could not run Week3IntegrationSetup via reflection: " + ex.Message);
+            }
+#endif
             Debug.Log("==========================================================");
             Debug.Log("[CLI TEST RUNNER] Starting Haunted Mansion Verification...");
             Debug.Log("==========================================================");

@@ -92,6 +92,8 @@ public class MansionGraph : MonoBehaviour
         }
     }
 
+    public void ConnectRooms(RoomZone a, RoomZone b) => AddConnection(a, b);
+
     public void AddConnection(RoomZone a, RoomZone b)
     {
         if (a == null || b == null || a == b)

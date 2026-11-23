@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f1cb44c08b38f044bb4553b65aee16a, type: 3}
+  m_Name: RoomData_MirrorRoom
+  m_EditorClassIdentifier: Assembly-CSharp::RoomDataSO
+  roomName: Mirror Room
+  roomType: 3
+  scenarioAffinity: 1
+  roomPrefab: {fileID: 8329864545218218643, guid: f98b932dddc24390bf40783b009e0dbf, type: 3}
+  description: A hall of mirrors where dark spirits coalesce. Perform the ritual
+    here.
+  isSafeRoom: 0
+  isGunRoom: 0
+  isWineCellar: 0
+  isLibrary: 0
+  isMirrorRoom: 1
+  itemSpawnProbability: 0

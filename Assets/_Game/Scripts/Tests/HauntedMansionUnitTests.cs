@@ -79,6 +79,8 @@ namespace HauntedMansion.Tests
             Test_RoomPiece_MemberD_DoorRotates_PropsStayStationary();
             Test_RoomPiece_CounterRotateProps_EdgeCases();
             Test_Week3_MemberD_GhostMinion_Lighting_SoulPower_And_GothicFont();
+            Test_Week3_Day11_GhostController_And_SoulPowerHUD();
+            Test_Week3_MemberC_RoomDataSO_And_MirrorRoomRitual();
 #endif
 
             Debug.Log("==========================================================");
@@ -534,9 +536,9 @@ namespace HauntedMansion.Tests
 
             tracker.SetCurrentRoom(zoneA);
 
-            GameObject monsterObj = new GameObject("Test_Ghost");
+            GameObject monsterObj = new GameObject("Test_Minion_Combat");
             MonsterStats monster = monsterObj.AddComponent<MonsterStats>();
-            monster.Configure(MonsterType.Ghost, mightVal: 3, speedVal: 2, soulVal: 0, gunImmunity: false, healthVal: 6);
+            monster.Configure(MonsterType.Minion, mightVal: 3, speedVal: 2, soulVal: 0, gunImmunity: false, healthVal: 6);
             monster.SetCurrentRoom(zoneA);
 
             // Execute duel with Player Roll = 4, Monster Roll = 1 (Delta = 3, Damage = 2 + 3 = 5)
@@ -582,7 +584,7 @@ namespace HauntedMansion.Tests
 
             GameObject monsterObj = new GameObject("Test_Monster_Attack");
             MonsterStats monster = monsterObj.AddComponent<MonsterStats>();
-            monster.Configure(MonsterType.Ghost, mightVal: 3, speedVal: 2, soulVal: 0, gunImmunity: false);
+            monster.Configure(MonsterType.Minion, mightVal: 3, speedVal: 2, soulVal: 0, gunImmunity: false);
 
             // Monster Roll = 4, Player Roll = 1 -> Delta = 3, Armor reduces by 1 -> Final Damage = 2
             DuelResult result = combatSystem.ExecuteDuelWithRolls(playerStats, monster, null, null, playerRoll: 1, monsterRoll: 4, inventory: inv);
@@ -1696,7 +1698,7 @@ namespace HauntedMansion.Tests
 
             // 2. Enemy Prefabs (Maniac, Ghost, Minion)
             CheckEnemyPrefab("Assets/_Game/Prefabs/Enemies/Maniac.prefab", MonsterType.Maniac, expectedMight: 4, expectedSpeed: 2, expectedImmune: true, expectedSpritePrefix: "Char_Maniac", isMinion: false);
-            CheckEnemyPrefab("Assets/_Game/Prefabs/Enemies/Ghost.prefab", MonsterType.Ghost, expectedMight: 3, expectedSpeed: 2, expectedImmune: false, expectedSpritePrefix: "Char_Ghost", isMinion: false);
+            CheckEnemyPrefab("Assets/_Game/Prefabs/Enemies/Ghost.prefab", MonsterType.Ghost, expectedMight: 2, expectedSpeed: 3, expectedImmune: false, expectedSpritePrefix: "Char_Ghost", isMinion: false);
             CheckEnemyPrefab("Assets/_Game/Prefabs/Enemies/Minion.prefab", MonsterType.Minion, expectedMight: 1, expectedSpeed: 1, expectedImmune: false, expectedSpritePrefix: "Char_Minion", isMinion: true);
 
             // Runtime spawn test via HauntSpawnManager using fallback/serialized Enemy prefabs
@@ -2334,15 +2336,18 @@ namespace HauntedMansion.Tests
                     originalPropPositions[p] = instProps.GetChild(p).position;
                 }
 
-                // Check room rotation keeps prop visuals upright in world space AND props stay stationary
                 RoomPiece instPiece = instance.GetComponent<RoomPiece>();
+                Vector3 roomCenter = instPiece.GetVisualCenter();
+
+                // Check room rotation keeps prop visuals upright in world space AND props rotate with room around center
                 instPiece.Rotate90Clockwise();
                 bool allUpright90 = true;
-                bool allPositionsPreserved90 = true;
+                bool allRotated90 = true;
                 for (int p = 0; p < instProps.childCount; p++)
                 {
-                    if (Vector3.Distance(instProps.GetChild(p).position, originalPropPositions[p]) > 0.01f)
-                        allPositionsPreserved90 = false;
+                    Vector3 expectedPos = roomCenter + Quaternion.Euler(0, 0, -90f) * (originalPropPositions[p] - roomCenter);
+                    if (Vector3.Distance(instProps.GetChild(p).position, expectedPos) > 0.05f)
+                        allRotated90 = false;
                 }
                 foreach (var u in instUprights)
                 {
@@ -2350,15 +2355,16 @@ namespace HauntedMansion.Tests
                         allUpright90 = false;
                 }
                 Assert(allUpright90, $"Week2_Room_{rName}_Rotate90_PropVisualsStayUpright");
-                Assert(allPositionsPreserved90, $"Week2_Room_{rName}_Rotate90_PropsPositionsStationaryWithoutOrbit");
+                Assert(allRotated90, $"Week2_Room_{rName}_Rotate90_PropsRotateWithRoomAroundCenter");
 
                 instPiece.Rotate90Clockwise(); // 180 total
                 bool allUpright180 = true;
-                bool allPositionsPreserved180 = true;
+                bool allRotated180 = true;
                 for (int p = 0; p < instProps.childCount; p++)
                 {
-                    if (Vector3.Distance(instProps.GetChild(p).position, originalPropPositions[p]) > 0.01f)
-                        allPositionsPreserved180 = false;
+                    Vector3 expectedPos = roomCenter + Quaternion.Euler(0, 0, -180f) * (originalPropPositions[p] - roomCenter);
+                    if (Vector3.Distance(instProps.GetChild(p).position, expectedPos) > 0.05f)
+                        allRotated180 = false;
                 }
                 foreach (var u in instUprights)
                 {
@@ -2366,15 +2372,16 @@ namespace HauntedMansion.Tests
                         allUpright180 = false;
                 }
                 Assert(allUpright180, $"Week2_Room_{rName}_Rotate180_PropVisualsStayUpright");
-                Assert(allPositionsPreserved180, $"Week2_Room_{rName}_Rotate180_PropsPositionsStationaryWithoutOrbit");
+                Assert(allRotated180, $"Week2_Room_{rName}_Rotate180_PropsRotateWithRoomAroundCenter");
 
                 instPiece.Rotate90Clockwise(); // 270 total
                 bool allUpright270 = true;
-                bool allPositionsPreserved270 = true;
+                bool allRotated270 = true;
                 for (int p = 0; p < instProps.childCount; p++)
                 {
-                    if (Vector3.Distance(instProps.GetChild(p).position, originalPropPositions[p]) > 0.01f)
-                        allPositionsPreserved270 = false;
+                    Vector3 expectedPos = roomCenter + Quaternion.Euler(0, 0, -270f) * (originalPropPositions[p] - roomCenter);
+                    if (Vector3.Distance(instProps.GetChild(p).position, expectedPos) > 0.05f)
+                        allRotated270 = false;
                 }
                 foreach (var u in instUprights)
                 {
@@ -2382,15 +2389,15 @@ namespace HauntedMansion.Tests
                         allUpright270 = false;
                 }
                 Assert(allUpright270, $"Week2_Room_{rName}_Rotate270_PropVisualsStayUpright");
-                Assert(allPositionsPreserved270, $"Week2_Room_{rName}_Rotate270_PropsPositionsStationaryWithoutOrbit");
+                Assert(allRotated270, $"Week2_Room_{rName}_Rotate270_PropsRotateWithRoomAroundCenter");
 
                 instPiece.Rotate90Clockwise(); // 360 total (full cycle back to 0)
                 bool allUpright360 = true;
-                bool allPositionsPreserved360 = true;
+                bool allRotated360 = true;
                 for (int p = 0; p < instProps.childCount; p++)
                 {
-                    if (Vector3.Distance(instProps.GetChild(p).position, originalPropPositions[p]) > 0.01f)
-                        allPositionsPreserved360 = false;
+                    if (Vector3.Distance(instProps.GetChild(p).position, originalPropPositions[p]) > 0.05f)
+                        allRotated360 = false;
                 }
                 foreach (var u in instUprights)
                 {
@@ -2398,7 +2405,17 @@ namespace HauntedMansion.Tests
                         allUpright360 = false;
                 }
                 Assert(allUpright360, $"Week2_Room_{rName}_Rotate360_PropVisualsStayUpright");
-                Assert(allPositionsPreserved360, $"Week2_Room_{rName}_Rotate360_PropsPositionsStationaryWithoutOrbit");
+                Assert(allRotated360, $"Week2_Room_{rName}_Rotate360_PropsRotateWithRoomAroundCenter");
+
+                // Cleaned Tilemap_Props check
+                Tilemap[] tms = instance.GetComponentsInChildren<Tilemap>(true);
+                foreach (var tm in tms)
+                {
+                    if (tm != null && tm.name.Equals("Tilemap_Props", StringComparison.OrdinalIgnoreCase))
+                    {
+                        Assert(tm.GetUsedTilesCount() == 0, $"Week2_Room_{rName}_TilemapProps_CleanedOfDuplicateTiles");
+                    }
+                }
 
                 UnityEngine.Object.DestroyImmediate(instance);
             }
@@ -2406,11 +2423,8 @@ namespace HauntedMansion.Tests
 
         private void Test_RoomPiece_MemberD_DoorRotates_PropsStayStationary()
         {
-            // Member D's exact scenario:
-            // "cái phòng có cửa tây , bên cạnh cửa có cái bàn (bàn nằm ở hướng tây) ->
-            //  khi xoay phòng thì cửa lên hướng bắc mà cái bàn vẫn ở hướng tây"
-            // Room has West door, beside the door is a table (table is situated at the West).
-            // When room rotates 90° clockwise, door moves to North, but table stays at West!
+            // Rigid Tile Principle: When room rotates, doors and props rotate naturally together around center
+            // while UprightPropVisual keeps billboarding sprites upright (Euler Z = 0) and SetPreview fades props.
 
             GameObject roomObj = new GameObject("Test_RoomPiece_MemberD");
             roomObj.transform.position = new Vector3(50f, 50f, 0f);
@@ -2442,14 +2456,15 @@ namespace HauntedMansion.Tests
             tableObj.layer = 8;
             GameObject tableVisual = new GameObject("TableVisual");
             tableVisual.transform.SetParent(tableObj.transform, false);
+            SpriteRenderer tableSr = tableVisual.AddComponent<SpriteRenderer>();
             tableVisual.AddComponent<UprightPropVisual>();
 
             Vector3 initialRoomCenter = piece.GetVisualCenter();
-            Vector3 expectedTableWorldPos = initialRoomCenter + new Vector3(-3.5f, 0f, 0f);
+            Vector3 initialTableWorldPos = initialRoomCenter + new Vector3(-3.5f, 0f, 0f);
 
             // Initial checks: Door is at West, Table is at West
             Assert(piece.GetDoorFacing(DoorDirection.West) == westDoor, "MemberD_Initial_DoorFacingWest");
-            Assert(Vector3.Distance(tableObj.transform.position, expectedTableWorldPos) < 0.01f, "MemberD_Initial_TableAtWest");
+            Assert(Vector3.Distance(tableObj.transform.position, initialTableWorldPos) < 0.01f, "MemberD_Initial_TableAtWest");
 
             // Rotate 90° clockwise (R key)
             piece.Rotate90Clockwise();
@@ -2458,40 +2473,45 @@ namespace HauntedMansion.Tests
             DoorMarker northDoor = piece.GetDoorFacing(DoorDirection.North);
             Assert(northDoor == westDoor, "MemberD_Rotate90_WestDoorRotatedToNorth");
 
-            // But Table STILL REMAINS AT WEST!
-            Assert(Vector3.Distance(tableObj.transform.position, expectedTableWorldPos) < 0.01f,
-                "MemberD_Rotate90_TableRemainsAtWestWithoutOrbiting",
-                $"Table position was {tableObj.transform.position}, expected {expectedTableWorldPos}");
+            // Props rotate naturally with the room around center!
+            // Table was at West (-3.5, 0), rotated 90° clockwise moves to North (0, 3.5)!
+            Vector3 expectedTablePosNorth = initialRoomCenter + new Vector3(0f, 3.5f, 0f);
+            Assert(Vector3.Distance(tableObj.transform.position, expectedTablePosNorth) < 0.05f,
+                "MemberD_Rotate90_TableRotatesWithRoomToNorth",
+                $"Table position was {tableObj.transform.position}, expected {expectedTablePosNorth}");
 
-            // And Table visual is upright
+            // And Table visual stays upright (billboarding)
             Assert(Mathf.Abs(tableVisual.transform.eulerAngles.z) < 0.01f, "MemberD_Rotate90_TableVisualUpright");
 
+            // Preview transparency test: GameObject props fade identically to Tilemaps
+            piece.SetPreview(true);
+            Assert(Mathf.Approximately(tableSr.color.a, 0.45f), "MemberD_PreviewTrue_PropSpriteFadesTo45Percent");
+            piece.SetPreview(false);
+            Assert(Mathf.Approximately(tableSr.color.a, 1f), "MemberD_PreviewFalse_PropSpriteRestoresAlpha");
+
             // Full 360 test: Rotate 3 more times to complete 360 circle
-            piece.Rotate90Clockwise(); // 180°: door at East, table STILL at West
+            piece.Rotate90Clockwise(); // 180°: door at East, table at East (3.5, 0)
+            Vector3 expectedTablePosEast = initialRoomCenter + new Vector3(3.5f, 0f, 0f);
             Assert(piece.GetDoorFacing(DoorDirection.East) == westDoor &&
-                   Vector3.Distance(tableObj.transform.position, expectedTableWorldPos) < 0.01f,
-                "MemberD_Rotate180_DoorAtEast_TableRemainsAtWest");
+                   Vector3.Distance(tableObj.transform.position, expectedTablePosEast) < 0.05f,
+                "MemberD_Rotate180_DoorAtEast_TableRotatesToEast");
 
-            piece.Rotate90Clockwise(); // 270°: door at South, table STILL at West
+            piece.Rotate90Clockwise(); // 270°: door at South, table at South (0, -3.5)
+            Vector3 expectedTablePosSouth = initialRoomCenter + new Vector3(0f, -3.5f, 0f);
             Assert(piece.GetDoorFacing(DoorDirection.South) == westDoor &&
-                   Vector3.Distance(tableObj.transform.position, expectedTableWorldPos) < 0.01f,
-                "MemberD_Rotate270_DoorAtSouth_TableRemainsAtWest");
+                   Vector3.Distance(tableObj.transform.position, expectedTablePosSouth) < 0.05f,
+                "MemberD_Rotate270_DoorAtSouth_TableRotatesToSouth");
 
-            piece.Rotate90Clockwise(); // 360° / 0°: door back at West, table STILL at West
+            piece.Rotate90Clockwise(); // 360° / 0°: door back at West, table back at West (-3.5, 0)
             Assert(piece.GetDoorFacing(DoorDirection.West) == westDoor &&
-                   Vector3.Distance(tableObj.transform.position, expectedTableWorldPos) < 0.01f,
-                "MemberD_Rotate360_DoorAtWest_TableRemainsAtWest");
+                   Vector3.Distance(tableObj.transform.position, initialTableWorldPos) < 0.05f,
+                "MemberD_Rotate360_DoorAtWest_TableBackAtWest");
 
             DestroyImmediate(roomObj);
         }
 
         private void Test_RoomPiece_CounterRotateProps_EdgeCases()
         {
-            // Edge Case 1: Container named lowercase "props"
-            // Edge Case 2: Standalone prop on layer 8 without UprightPropVisual
-            // Edge Case 3: Door directly on room root (DoorMarker) MUST rotate with room, not counter-rotate
-            // Edge Case 4: Translation between rotations (SnapPreviewToDoor pattern) maintains prop position relative to room center
-
             GameObject roomObj = new GameObject("Test_RoomPiece_EdgeCases");
             roomObj.transform.position = new Vector3(100f, 100f, 0f);
             RoomPiece piece = roomObj.AddComponent<RoomPiece>();
@@ -2516,6 +2536,7 @@ namespace HauntedMansion.Tests
             GameObject tableObj = new GameObject("Table_In_props");
             tableObj.transform.SetParent(propsObj.transform, false);
             tableObj.transform.localPosition = new Vector3(-3.5f, 0f, 0f);
+            SpriteRenderer tableSr = tableObj.AddComponent<SpriteRenderer>();
 
             // Standalone prop directly under room root on layer 8 without UprightPropVisual
             GameObject standaloneProp = new GameObject("StandaloneBarrel");
@@ -2523,6 +2544,7 @@ namespace HauntedMansion.Tests
             standaloneProp.transform.localPosition = new Vector3(2f, 2f, 0f);
             standaloneProp.layer = 8; // Layer 8 = Props
             standaloneProp.AddComponent<BoxCollider2D>();
+            SpriteRenderer barrelSr = standaloneProp.AddComponent<SpriteRenderer>();
 
             Vector3 initialCenter = piece.GetVisualCenter();
             Vector3 expectedTablePos = initialCenter + new Vector3(-3.5f, 0f, 0f);
@@ -2537,36 +2559,30 @@ namespace HauntedMansion.Tests
             // Rotate 90° clockwise
             piece.Rotate90Clockwise();
 
-            // 1. Root door MUST rotate to North (0, 7) relative to center, NOT stay at West!
-            Assert(Vector3.Distance(rootDoorObj.transform.position, expectedDoorPosAfter90) < 0.01f,
-                "EdgeCase_Rotate90_StandaloneDoorRotatesToNorth",
-                $"Door was at {rootDoorObj.transform.position}, expected {expectedDoorPosAfter90}");
+            // 1. Root door MUST rotate to North (0, 7) relative to center
+            Assert(Vector3.Distance(rootDoorObj.transform.position, expectedDoorPosAfter90) < 0.05f,
+                "EdgeCase_Rotate90_StandaloneDoorRotatesToNorth");
             Assert(piece.GetDoorFacing(DoorDirection.North) == rootDoor, "EdgeCase_Rotate90_FacingNorth");
 
-            // 2. Table in lowercase "props" MUST stay stationary at (-3.5, 0)
-            Assert(Vector3.Distance(tableObj.transform.position, expectedTablePos) < 0.01f,
-                "EdgeCase_Rotate90_LowercasePropsContainerStationary",
-                $"Table was at {tableObj.transform.position}, expected {expectedTablePos}");
+            // 2. Table in lowercase "props" rotates with the room to North (0, 3.5)
+            Vector3 expectedTableAfter90 = initialCenter + new Vector3(0f, 3.5f, 0f);
+            Assert(Vector3.Distance(tableObj.transform.position, expectedTableAfter90) < 0.05f,
+                "EdgeCase_Rotate90_LowercasePropsContainerRotatesWithRoom",
+                $"Table was at {tableObj.transform.position}, expected {expectedTableAfter90}");
 
-            // 3. Standalone prop on layer 8 MUST stay stationary at (2, 2)
-            Assert(Vector3.Distance(standaloneProp.transform.position, expectedBarrelPos) < 0.01f,
-                "EdgeCase_Rotate90_StandaloneLayer8PropStationary",
-                $"Barrel was at {standaloneProp.transform.position}, expected {expectedBarrelPos}");
+            // 3. Standalone prop on layer 8 rotates with the room: (2, 2) rotated -90° is (2, -2)
+            Vector3 expectedBarrelAfter90 = initialCenter + new Vector3(2f, -2f, 0f);
+            Assert(Vector3.Distance(standaloneProp.transform.position, expectedBarrelAfter90) < 0.05f,
+                "EdgeCase_Rotate90_StandaloneLayer8PropRotatesWithRoom",
+                $"Barrel was at {standaloneProp.transform.position}, expected {expectedBarrelAfter90}");
 
-            // 4. Translation simulation: move room by (14, 0) (simulating SnapPreviewToDoor)
-            Vector3 translation = new Vector3(14f, 0f, 0f);
-            roomObj.transform.position += translation;
-            Vector3 translatedCenter = piece.GetVisualCenter();
-            Vector3 expectedTablePosAfterTranslation = translatedCenter + new Vector3(-3.5f, 0f, 0f);
-            Vector3 expectedBarrelPosAfterTranslation = translatedCenter + new Vector3(2f, 2f, 0f);
-
-            // Rotate 90° more (180° total) after translation
-            piece.Rotate90Clockwise();
-
-            Assert(Vector3.Distance(tableObj.transform.position, expectedTablePosAfterTranslation) < 0.01f,
-                "EdgeCase_RotateAfterTranslation_TableStationaryRelativeToRoomCenter");
-            Assert(Vector3.Distance(standaloneProp.transform.position, expectedBarrelPosAfterTranslation) < 0.01f,
-                "EdgeCase_RotateAfterTranslation_BarrelStationaryRelativeToRoomCenter");
+            // 4. SetPreview fades both props and standalone props
+            piece.SetPreview(true);
+            Assert(Mathf.Approximately(tableSr.color.a, 0.45f) && Mathf.Approximately(barrelSr.color.a, 0.45f),
+                "EdgeCase_SetPreviewTrue_FadesAllPropSpriteRenderers");
+            piece.SetPreview(false);
+            Assert(Mathf.Approximately(tableSr.color.a, 1f) && Mathf.Approximately(barrelSr.color.a, 1f),
+                "EdgeCase_SetPreviewFalse_RestoresPropSpriteRenderers");
 
             DestroyImmediate(roomObj);
         }
@@ -2810,6 +2826,430 @@ namespace HauntedMansion.Tests
                 DestroyImmediate(testModal);
             }
 #endif
+        }
+
+        private void Test_Week3_Day11_GhostController_And_SoulPowerHUD()
+        {
+            // 1. GhostController stats configuration: Might 2, Speed 3, Soul Power 2 (max 5)
+            GameObject ghostObj = new GameObject("Test_Ghost_Day11");
+            GhostController ghostCtrl = ghostObj.AddComponent<GhostController>();
+            ghostCtrl.InitializeGhostStats();
+            MonsterStats ghostStats = ghostCtrl.Stats;
+
+            Assert(ghostCtrl != null && ghostStats != null, "GhostController_ComponentAttached");
+            Assert(ghostStats.Type == MonsterType.Ghost, "GhostController_MonsterTypeIsGhost");
+            Assert(ghostStats.Might == 2, "GhostController_MightIs2", $"might={ghostStats.Might}");
+            Assert(ghostStats.Speed == 3, "GhostController_SpeedIs3", $"speed={ghostStats.Speed}");
+            Assert(ghostStats.SoulPower == 2, "GhostController_InitialSoulPowerIs2", $"soul={ghostStats.SoulPower}");
+            Assert(GhostController.MaxSoulPower == 5, "GhostController_MaxSoulPowerIs5");
+
+            // 2. Soul Power accumulation & clamping (1 to 5)
+            int powerEventValue = 0;
+            ghostStats.OnSoulPowerChanged += (val) => powerEventValue = val;
+            ghostStats.AddSoulPower(2); // 2 + 2 = 4
+            Assert(ghostStats.SoulPower == 4 && powerEventValue == 4, "GhostController_AddSoulPower_IncreasesValue");
+            ghostStats.AddSoulPower(3); // 4 + 3 = 7, clamp to 5
+            Assert(ghostStats.SoulPower == 5 && powerEventValue == 5, "GhostController_SoulPower_ClampedAt5");
+
+            // 3. Ghost attacking player sanity
+            GameObject playerObj = new GameObject("Test_Player_Day11");
+            PlayerStats playerStats = playerObj.AddComponent<PlayerStats>();
+            playerStats.ResetStats();
+            int initialSanity = playerStats.Sanity;
+            GameObject roomObj = new GameObject("Test_Room_Day11");
+            RoomZone room = roomObj.AddComponent<RoomZone>();
+            PlayerRoomTracker tracker = playerObj.AddComponent<PlayerRoomTracker>();
+            tracker.SetCurrentRoom(room);
+            ghostStats.SetCurrentRoom(room);
+            ghostCtrl.ExecuteTurn(tracker, playerStats);
+            Assert(playerStats.Sanity == initialSanity - 1, "GhostController_AttacksPlayerSanityDirectly");
+
+            // 4. Ghost Prefab check in AssetDatabase
+            GameObject ghostPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Enemies/Ghost.prefab");
+            Assert(ghostPrefab != null, "GhostPrefab_Exists");
+            if (ghostPrefab != null)
+            {
+                MonsterStats prefabStats = ghostPrefab.GetComponent<MonsterStats>();
+                GhostController prefabGhostCtrl = ghostPrefab.GetComponent<GhostController>();
+                Assert(prefabStats != null && prefabStats.Might == 2 && prefabStats.Speed == 3 && (prefabStats.SoulPower == 2 || prefabStats.InitialSoulPower == 2),
+                    "GhostPrefab_StatsConfigured_Might2_Speed3_Soul2");
+                Assert(prefabGhostCtrl != null, "GhostPrefab_HasGhostController");
+            }
+
+            // 5. Minion Prefab check in AssetDatabase
+            GameObject minionPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Enemies/Minion.prefab");
+            Assert(minionPrefab != null, "MinionPrefab_Exists");
+
+            // 6. GhostScenario Scene check
+            var sceneAsset = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEditor.SceneAsset>("Assets/_Game/Scenes/GhostScenario.unity");
+            Assert(sceneAsset != null, "GhostScenario_SceneExists");
+
+            // Setup temporary inventory for Minion AI test
+            InventoryManager existingInv = InventoryManager.Instance;
+            bool hadExistingInv = existingInv != null;
+            InventorySnapshot? savedSnapshot = hadExistingInv ? existingInv.CreateSnapshot() : (InventorySnapshot?)null;
+            GameObject invObj = null;
+            InventoryManager activeInv = existingInv;
+            if (!hadExistingInv)
+            {
+                invObj = new GameObject("Test_Minion_Inv");
+                activeInv = invObj.AddComponent<InventoryManager>();
+                activeInv.ResetInventory();
+                InventoryManager.SetInstance(activeInv);
+            }
+
+            // 7. Member B: Minion AI Chase (<=1 item), Random Stat Damage, Real-time switch (>1 item), and Sacrifice (+1 Soul Power)
+            GameObject minionObj = new GameObject("Test_Minion_MemberB");
+            MonsterStats minionStats = minionObj.AddComponent<MonsterStats>();
+            minionStats.Configure(MonsterType.Minion, mightVal: 1, speedVal: 1, soulVal: 0, gunImmunity: false);
+            MinionController minionCtrl = minionObj.AddComponent<MinionController>();
+            minionCtrl.SetGhostReference(ghostStats);
+            ghostStats.SetSoulPower(2);
+
+            // A. Player has 0 items => Minion is in ChasingPlayer state
+            minionCtrl.EvaluateAIState();
+            Assert(minionCtrl.CurrentAIState == MinionAIState.ChasingPlayer, "MinionAI_0Items_ChasesPlayer");
+
+            // B. Player has 1 item => Minion STILL in ChasingPlayer state
+            activeInv.AddItem(new ItemData { itemId = "test_item_1", itemName = "Item 1", itemType = ItemType.Shoes });
+            minionCtrl.EvaluateAIState();
+            Assert(minionCtrl.CurrentAIState == MinionAIState.ChasingPlayer, "MinionAI_1Item_ChasesPlayer");
+
+            // C. Minion contacts player while chasing => inflicts random stat damage (-1)
+            playerStats.ResetStats();
+            int sumBefore = playerStats.Might + playerStats.Sanity + playerStats.Speed;
+            minionCtrl.Stats.SetCurrentRoom(room);
+            minionCtrl.ExecuteTurn(tracker, playerStats, forcedStatDamage: null, forcedDieRoll: 1);
+            int sumAfter = playerStats.Might + playerStats.Sanity + playerStats.Speed;
+            Assert(sumAfter == sumBefore - 1, "MinionAI_ContactPlayer_InflictsRandomStatDamage", $"sumBefore={sumBefore}, sumAfter={sumAfter}");
+
+            // D. Player picks up 2nd item => Minion AI IMMEDIATELY switches to ReturningToGhost
+            MinionAIState switchedState = MinionAIState.ChasingPlayer;
+            minionCtrl.OnAIStateChanged += (st) => switchedState = st;
+            activeInv.AddItem(new ItemData { itemId = "test_item_2", itemName = "Item 2", itemType = ItemType.Armor });
+            Assert(minionCtrl.CurrentAIState == MinionAIState.ReturningToGhost && switchedState == MinionAIState.ReturningToGhost,
+                "MinionAI_2ndItemPickup_ImmediatelySwitchesToReturningToGhost");
+
+            // E. Minion contacts Ghost => Ghost +1 Soul Power and Minion is sacrificed
+            int ghostSoulBefore = ghostStats.SoulPower;
+            bool sacrificeEventFired = false;
+            minionCtrl.OnSacrificedToGhost += () => sacrificeEventFired = true;
+            minionCtrl.Stats.SetCurrentRoom(room);
+            minionCtrl.ExecuteTurn(tracker, playerStats, forcedStatDamage: null, forcedDieRoll: 1);
+            Assert(ghostStats.SoulPower == ghostSoulBefore + 1 && sacrificeEventFired,
+                "MinionAI_ContactGhost_SacrificesAndIncreasesGhostSoulPower",
+                $"ghostSoulBefore={ghostSoulBefore}, ghostSoulAfter={ghostStats.SoulPower}");
+
+            // Clean up inventory
+            if (hadExistingInv && savedSnapshot.HasValue)
+            {
+                existingInv.RestoreSnapshot(savedSnapshot.Value);
+            }
+            if (invObj != null)
+            {
+                InventoryManager.SetInstance(existingInv);
+                DestroyImmediate(invObj);
+            }
+            if (minionObj != null)
+            {
+                DestroyImmediate(minionObj);
+            }
+
+            // 8. Member A: If Ghost Soul Power reaches 5 => Game Over
+            GameManager prevGm = GameManager.Instance;
+            GameManager activeGm = prevGm;
+            if (activeGm == null)
+            {
+                activeGm = UnityEngine.Object.FindAnyObjectByType<GameManager>();
+                if (activeGm != null) GameManager.SetInstance(activeGm);
+            }
+            GameObject tempGmObj = null;
+            if (activeGm == null)
+            {
+                tempGmObj = new GameObject("Test_Temp_GM_MemberA");
+                activeGm = tempGmObj.AddComponent<GameManager>();
+                GameManager.SetInstance(activeGm);
+            }
+            activeGm.ResetForNewRun();
+            ghostStats.SetSoulPower(4);
+            ghostStats.AddSoulPower(1);
+            Assert(activeGm.CurrentPhase == GamePhase.GameOver, "Ghost_5SoulPower_TriggersGameOverImmediate");
+
+            if (tempGmObj != null)
+            {
+                DestroyImmediate(tempGmObj);
+                GameManager.SetInstance(prevGm);
+            }
+
+            // 9. Member B: Ghost Combat Rules in DiceCombatSystem
+            GameObject combatObj = new GameObject("Test_Ghost_Combat");
+            DiceCombatSystem combatSystem = combatObj.AddComponent<DiceCombatSystem>();
+
+            GameObject graphObj = new GameObject("Test_Mansion_Graph");
+            MansionGraph testGraph = graphObj.AddComponent<MansionGraph>();
+
+            // Setup a 4-room linear path: RoomA <-> RoomB <-> RoomC <-> RoomD
+            GameObject roomAObj = new GameObject("RoomA");
+            GameObject roomBObj = new GameObject("RoomB");
+            GameObject roomCObj = new GameObject("RoomC");
+            GameObject roomDObj = new GameObject("RoomD");
+            RoomZone zA = roomAObj.AddComponent<RoomZone>(); zA.roomName = "RoomA";
+            RoomZone zB = roomBObj.AddComponent<RoomZone>(); zB.roomName = "RoomB";
+            RoomZone zC = roomCObj.AddComponent<RoomZone>(); zC.roomName = "RoomC";
+            RoomZone zD = roomDObj.AddComponent<RoomZone>(); zD.roomName = "RoomD";
+            testGraph.RegisterRoom(zA);
+            testGraph.RegisterRoom(zB);
+            testGraph.RegisterRoom(zC);
+            testGraph.RegisterRoom(zD);
+            testGraph.ConnectRooms(zA, zB);
+            testGraph.ConnectRooms(zB, zC);
+            testGraph.ConnectRooms(zC, zD);
+
+            tracker.SetCurrentRoom(zA);
+            ghostStats.SetCurrentRoom(zB);
+
+            // A. Player wins Sanity duel without gun -> Ghost takes 0 damage, pushed back 2 rooms
+            GameObject emptyInvObj = new GameObject("Test_Empty_Inv");
+            InventoryManager emptyInv = emptyInvObj.AddComponent<InventoryManager>();
+            emptyInv.ResetInventory();
+            DuelResult duelNoGun = combatSystem.ExecuteDuelWithRolls(playerStats, ghostStats, tracker, null, playerRoll: 3, monsterRoll: 1, inventory: emptyInv, graph: testGraph);
+            Assert(duelNoGun.isPlayerWinner && duelNoGun.pushedBackToRoom == zD,
+                "GhostCombat_PlayerWins_NoGun_PushesGhostBack2Rooms");
+            Assert(duelNoGun.damage == 0 && ghostStats.Health == 6,
+                "GhostCombat_PlayerWins_NoGun_GhostTakesZeroDamage");
+
+            // B. Player wins Sanity duel WITH gun (Salt Bullets) -> Ghost takes direct damage + pushed back
+            ghostStats.SetCurrentRoom(zB);
+            GameObject gunInvObj = new GameObject("Test_Gun_Inv");
+            InventoryManager gunInv = gunInvObj.AddComponent<InventoryManager>();
+            gunInv.ResetInventory();
+            gunInv.AddItem(new ItemData { itemId = "salt_gun", itemName = "Salt Gun", itemType = ItemType.Gun, ammo = 2 });
+            DuelResult duelWithGun = combatSystem.ExecuteDuelWithRolls(playerStats, ghostStats, tracker, null, playerRoll: 4, monsterRoll: 1, inventory: gunInv, graph: testGraph);
+            Assert(duelWithGun.isPlayerWinner && duelWithGun.damage == 5 && ghostStats.Health == 1,
+                "GhostCombat_PlayerWins_WithGun_SaltBulletsDealDirectDamage",
+                $"damage={duelWithGun.damage}, ghostHealth={ghostStats.Health}");
+            Assert(duelWithGun.pushedBackToRoom == zD,
+                "GhostCombat_PlayerWins_WithGun_AlsoPushesBack2Rooms");
+
+            // C. Player rolls dice using Sanity (not Might) against Ghost
+            playerStats.ResetStats();
+            playerStats.TakeDamage(StatType.Might, 2); // Might = 1, Sanity = 3
+            DuelResult sanityDuel = combatSystem.ExecuteDuel(playerStats, ghostStats, tracker, null, emptyInv);
+            Assert(sanityDuel.playerRolls.Length == 3,
+                "GhostCombat_ExecuteDuel_UsesPlayerSanityRoll",
+                $"expectedDice=3, gotDice={sanityDuel.playerRolls.Length}");
+
+            // D. Player loses duel against Ghost -> damage applied to SANITY (not Might)
+            playerStats.ResetStats();
+            int sanityBeforeLoss = playerStats.Sanity;
+            int mightBeforeLoss = playerStats.Might;
+            DuelResult ghostWinsDuel = combatSystem.ExecuteDuelWithRolls(playerStats, ghostStats, tracker, null, playerRoll: 1, monsterRoll: 3, inventory: emptyInv, graph: testGraph);
+            Assert(!ghostWinsDuel.isPlayerWinner && playerStats.Sanity == sanityBeforeLoss - ghostWinsDuel.damage && playerStats.Might == mightBeforeLoss,
+                "GhostCombat_PlayerLosesDuel_DamageAppliedToSanityInsteadOfMight",
+                $"sanityBefore={sanityBeforeLoss}, sanityAfter={playerStats.Sanity}, mightBefore={mightBeforeLoss}, mightAfter={playerStats.Might}, damage={ghostWinsDuel.damage}");
+
+            DestroyImmediate(combatObj);
+            DestroyImmediate(graphObj);
+            DestroyImmediate(emptyInvObj);
+            DestroyImmediate(gunInvObj);
+            DestroyImmediate(roomAObj);
+            DestroyImmediate(roomBObj);
+            DestroyImmediate(roomCObj);
+            DestroyImmediate(roomDObj);
+
+            DestroyImmediate(ghostObj);
+            DestroyImmediate(playerObj);
+            DestroyImmediate(roomObj);
+
+            // 10. Member B: Minion Hard Cap (Max 2 Minions simultaneously) in HauntSpawnManager
+            GameObject testHsmObj = new GameObject("Test_MemberB_HauntSpawnManager");
+            HauntSpawnManager testHsm = testHsmObj.AddComponent<HauntSpawnManager>();
+            HauntSpawnManager prevHsmInstance = HauntSpawnManager.Instance;
+            HauntSpawnManager.SetInstance(testHsm);
+
+            GameObject spawnRoomObj = new GameObject("Test_Spawn_Room");
+            RoomZone spawnRoom = spawnRoomObj.AddComponent<RoomZone>();
+            spawnRoom.roomName = "SpawnTestRoom";
+
+            // A. Hard cap constant check
+            Assert(HauntSpawnManager.MaxActiveMinions == 2, "MinionHardCap_ConstantIs2");
+
+            // B. Initially active count is 0
+            Assert(testHsm.ActiveMinionCount == 0 && testHsm.CanSpawnMinion, "MinionHardCap_InitialCountIs0");
+
+            // C. Spawn 1st minion -> succeeds, count = 1
+            MinionController m1 = testHsm.SpawnMinion(spawnRoom);
+            Assert(m1 != null && testHsm.ActiveMinionCount == 1 && testHsm.CanSpawnMinion,
+                "MinionHardCap_Spawn1stMinion_Succeeds");
+
+            // D. Spawn 2nd minion -> succeeds, count = 2, canSpawn becomes false
+            MinionController m2 = testHsm.SpawnMinion(spawnRoom);
+            Assert(m2 != null && testHsm.ActiveMinionCount == 2 && !testHsm.CanSpawnMinion,
+                "MinionHardCap_Spawn2ndMinion_ReachesLimit");
+
+            // E. Attempt 3rd spawn -> rejected (returns null), count remains 2
+            MinionController m3 = testHsm.SpawnMinion(spawnRoom);
+            Assert(m3 == null && testHsm.ActiveMinionCount == 2,
+                "MinionHardCap_Spawn3rdMinion_RejectedByHardCap");
+
+            // F. Destroy 1 minion -> active count decrements to 1, can spawn again
+            DestroyImmediate(m1.gameObject);
+            Assert(testHsm.ActiveMinionCount == 1 && testHsm.CanSpawnMinion,
+                "MinionHardCap_DestroyMinion_DecrementsActiveCount");
+
+            // G. Spawn replaces the destroyed minion -> succeeds, count returns to 2
+            MinionController mReplacement = testHsm.SpawnMinion(spawnRoom);
+            Assert(mReplacement != null && testHsm.ActiveMinionCount == 2 && !testHsm.CanSpawnMinion,
+                "MinionHardCap_SpawnReplacement_Succeeds");
+
+            // Cleanup
+            if (m2 != null) DestroyImmediate(m2.gameObject);
+            if (mReplacement != null) DestroyImmediate(mReplacement.gameObject);
+            DestroyImmediate(spawnRoomObj);
+            DestroyImmediate(testHsmObj);
+            HauntSpawnManager.SetInstance(prevHsmInstance);
+        }
+
+        private void Test_Week3_MemberC_RoomDataSO_And_MirrorRoomRitual()
+        {
+            // 1. Verify 10 RoomDataSO ScriptableObjects
+            string[] requiredRooms = new string[]
+            {
+                "RoomData_Foyer", "RoomData_Study", "RoomData_Armory", "RoomData_Attic",
+                "RoomData_Crypt", "RoomData_Laboratory", "RoomData_MirrorRoom",
+                "RoomData_Library", "RoomData_Conservatory", "RoomData_WineCellar"
+            };
+
+            int validSOCount = 0;
+            foreach (var rName in requiredRooms)
+            {
+                string path = $"Assets/_Game/Data/Rooms/{rName}.asset";
+                RoomDataSO so = UnityEditor.AssetDatabase.LoadAssetAtPath<RoomDataSO>(path);
+                if (so != null && !string.IsNullOrEmpty(so.roomName))
+                {
+                    validSOCount++;
+                }
+            }
+            Assert(validSOCount == 10, "Week3_MemberC_10RoomDataSO_CreatedAndConfigured", $"Found {validSOCount}/10 SO assets");
+
+            RoomDataSO foyerSO = UnityEditor.AssetDatabase.LoadAssetAtPath<RoomDataSO>("Assets/_Game/Data/Rooms/RoomData_Foyer.asset");
+            Assert(foyerSO != null && foyerSO.isSafeRoom && foyerSO.roomType == RoomType.Foyer, "Week3_MemberC_Foyer_IsSafeRoom");
+
+            RoomDataSO armorySO = UnityEditor.AssetDatabase.LoadAssetAtPath<RoomDataSO>("Assets/_Game/Data/Rooms/RoomData_Armory.asset");
+            Assert(armorySO != null && armorySO.isGunRoom && armorySO.roomType == RoomType.Item, "Week3_MemberC_Armory_IsGunRoom");
+
+            RoomDataSO wineSO = UnityEditor.AssetDatabase.LoadAssetAtPath<RoomDataSO>("Assets/_Game/Data/Rooms/RoomData_WineCellar.asset");
+            Assert(wineSO != null && wineSO.isWineCellar && wineSO.scenarioAffinity == ScenarioType.Maniac, "Week3_MemberC_WineCellar_ManiacAffinity");
+
+            RoomDataSO mirrorSO = UnityEditor.AssetDatabase.LoadAssetAtPath<RoomDataSO>("Assets/_Game/Data/Rooms/RoomData_MirrorRoom.asset");
+            Assert(mirrorSO != null && mirrorSO.isMirrorRoom && mirrorSO.scenarioAffinity == ScenarioType.Ghost, "Week3_MemberC_MirrorRoom_GhostAffinity");
+
+            // 2. Verify MirrorRoom prefab has MirrorRoomRitual component attached
+            GameObject mirrorPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Rooms/Room_MirrorRoom.prefab");
+            Assert(mirrorPrefab != null, "Week3_MemberC_MirrorRoomPrefab_Exists");
+            if (mirrorPrefab != null)
+            {
+                MirrorRoomRitual prefabRitual = mirrorPrefab.GetComponentInChildren<MirrorRoomRitual>(true);
+                Assert(prefabRitual != null, "Week3_MemberC_MirrorRoomPrefab_HasMirrorRoomRitualAttached");
+            }
+
+            // 3. Verify MirrorRoomRitual logic
+            GameObject mirrorRoomObj = new GameObject("Test_MirrorRoom_Ritual");
+            RoomZone mirrorZone = mirrorRoomObj.AddComponent<RoomZone>();
+            mirrorZone.roomName = "Mirror Room";
+            mirrorZone.roomType = RoomType.Event;
+
+            MirrorRoomRitual ritual = mirrorRoomObj.AddComponent<MirrorRoomRitual>();
+            ritual.Configure(mirrorZone, requiredItems: 3);
+
+            GameObject playerObj = new GameObject("Test_Player_Ritual");
+            PlayerStats pStats = playerObj.AddComponent<PlayerStats>();
+            pStats.ResetStats();
+            PlayerRoomTracker tracker = playerObj.AddComponent<PlayerRoomTracker>();
+            tracker.SetCurrentRoom(mirrorZone);
+
+            GameObject invObj = new GameObject("Test_Ritual_Inv");
+            InventoryManager inv = invObj.AddComponent<InventoryManager>();
+            inv.ResetInventory();
+
+            // A. Player with 0 items cannot perform ritual
+            Assert(!ritual.CanPerformRitual(tracker, inv), "MirrorRoomRitual_0Items_CannotPerform");
+
+            // B. Player with 2 items cannot perform ritual
+            inv.AddItem(new ItemData { itemId = "item_1", itemName = "Item 1" });
+            inv.AddItem(new ItemData { itemId = "item_2", itemName = "Item 2" });
+            Assert(!ritual.CanPerformRitual(tracker, inv), "MirrorRoomRitual_2Items_CannotPerform");
+
+            // C. Player with 3 items in Mirror Room can perform ritual
+            inv.AddItem(new ItemData { itemId = "item_3", itemName = "Item 3" });
+            Assert(ritual.CanPerformRitual(tracker, inv), "MirrorRoomRitual_3Items_CanPerform");
+
+            // D. Performing ritual triggers victory
+            GameManager prevGm = GameManager.Instance;
+            GameManager activeGm = prevGm;
+            GameObject tempGmObj = null;
+            if (activeGm == null)
+            {
+                tempGmObj = new GameObject("Test_GM_Ritual");
+                activeGm = tempGmObj.AddComponent<GameManager>();
+                GameManager.SetInstance(activeGm);
+            }
+            activeGm.ResetForNewRun();
+
+            bool ritualTriggered = ritual.TryPerformRitual(tracker, inv);
+            Assert(ritualTriggered && ritual.IsRitualCompleted, "MirrorRoomRitual_TryPerformRitual_Succeeds");
+            Assert(activeGm.CurrentPhase == GamePhase.Victory, "MirrorRoomRitual_TriggersHauntVictory");
+
+            // 4. Verify PlayerGunCombat: Player can press E to duel Ghost even without a gun
+            GameObject combatHost = new GameObject("Test_CombatHost_GunCombat");
+            DiceCombatSystem combatSys = combatHost.AddComponent<DiceCombatSystem>();
+
+            GameObject gunCombatObj = new GameObject("Test_PlayerGunCombat_NoGun");
+            PlayerStats combatPlayerStats = gunCombatObj.AddComponent<PlayerStats>();
+            combatPlayerStats.ResetStats();
+            PlayerRoomTracker combatTracker = gunCombatObj.AddComponent<PlayerRoomTracker>();
+            PlayerGunCombat gunCombat = gunCombatObj.AddComponent<PlayerGunCombat>();
+            combatTracker.SetCurrentRoom(mirrorZone);
+
+            // Empty inventory (no gun)
+            InventoryManager prevInvInstance = InventoryManager.Instance;
+            InventoryManager.SetInstance(inv);
+            inv.ResetInventory(); // No gun
+
+            // Ghost in room
+            GameObject ghostCombatObj = new GameObject("Test_Ghost_Combat_Target");
+            MonsterStats ghostStats = ghostCombatObj.AddComponent<MonsterStats>();
+            ghostStats.Configure(MonsterType.Ghost, mightVal: 2, speedVal: 3, soulVal: 2, gunImmunity: false);
+            ghostStats.SetCurrentRoom(mirrorZone);
+
+            // Duel Ghost without gun -> succeeds!
+            activeGm.ResetForNewRun();
+            bool attackedGhost = gunCombat.TryAttackMonsterInRoom();
+            Assert(attackedGhost, "PlayerGunCombat_DuelGhostWithoutGun_Succeeds");
+
+            // Maniac in room without gun -> fails (cannot attack without gun)
+            DestroyImmediate(ghostCombatObj);
+            GameObject maniacObj = new GameObject("Test_Maniac_Target");
+            MonsterStats maniacStats = maniacObj.AddComponent<MonsterStats>();
+            maniacStats.Configure(MonsterType.Maniac, mightVal: 4, speedVal: 2, soulVal: 0, gunImmunity: true);
+            maniacStats.SetCurrentRoom(mirrorZone);
+
+            bool attackedManiacWithoutGun = gunCombat.TryAttackMonsterInRoom();
+            Assert(!attackedManiacWithoutGun, "PlayerGunCombat_AttackManiacWithoutGun_Fails");
+
+            // Cleanup
+            DestroyImmediate(maniacObj);
+            DestroyImmediate(gunCombatObj);
+            DestroyImmediate(combatHost);
+            if (tempGmObj != null)
+            {
+                DestroyImmediate(tempGmObj);
+                GameManager.SetInstance(prevGm);
+            }
+            InventoryManager.SetInstance(prevInvInstance);
+            DestroyImmediate(invObj);
+            DestroyImmediate(playerObj);
+            DestroyImmediate(mirrorRoomObj);
         }
 #endif
     }

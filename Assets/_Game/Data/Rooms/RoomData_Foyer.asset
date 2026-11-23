@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f1cb44c08b38f044bb4553b65aee16a, type: 3}
+  m_Name: RoomData_Foyer
+  m_EditorClassIdentifier: Assembly-CSharp::RoomDataSO
+  roomName: Foyer
+  roomType: 0
+  scenarioAffinity: 0
+  roomPrefab: {fileID: 8329864545218218643, guid: 2cf43b2cd1b96054dae55b45d602724b, type: 3}
+  description: Grand entrance foyer of the haunted mansion. Safe haven.
+  isSafeRoom: 1
+  isGunRoom: 0
+  isWineCellar: 0
+  isLibrary: 0
+  isMirrorRoom: 0
+  itemSpawnProbability: 0

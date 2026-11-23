@@ -25,12 +25,14 @@ namespace HauntedMansion.Enemy
         private bool isStunned = false;
         private int stunTurnsRemaining = 0;
         private RoomZone currentRoom;
+        private bool isInitialized = false;
 
         public MonsterType Type => monsterType;
         public int Might => might;
         public int Speed => speed;
-        public int SoulPower => currentSoulPower;
-        public int Health => currentHealth;
+        public int InitialSoulPower => soulPower;
+        public int SoulPower => isInitialized ? currentSoulPower : soulPower;
+        public int Health => isInitialized ? currentHealth : maxHealth;
         public bool ImmuneToGun => immuneToGun;
         public bool IsStunned => isStunned;
         public int StunTurnsRemaining => stunTurnsRemaining;
@@ -45,13 +47,16 @@ namespace HauntedMansion.Enemy
         {
             currentHealth = maxHealth;
             currentSoulPower = soulPower;
+            isInitialized = true;
         }
 
         public void Configure(MonsterType type, int mightVal, int speedVal, int soulVal, bool gunImmunity, int healthVal = -1)
         {
+            isInitialized = true;
             monsterType = type;
             might = mightVal;
             speed = speedVal;
+            soulPower = soulVal;
             currentSoulPower = soulVal;
             immuneToGun = gunImmunity;
 
@@ -79,6 +84,7 @@ namespace HauntedMansion.Enemy
             }
 
             currentHealth = maxHealth;
+            OnSoulPowerChanged?.Invoke(currentSoulPower);
         }
 
         public void SetCurrentRoom(RoomZone room)
@@ -92,6 +98,13 @@ namespace HauntedMansion.Enemy
 
         public void TakeDamage(int amount)
         {
+            if (!isInitialized)
+            {
+                currentHealth = maxHealth;
+                currentSoulPower = soulPower;
+                isInitialized = true;
+            }
+
             if (amount <= 0 || currentHealth <= 0)
                 return;
 
@@ -132,9 +145,51 @@ namespace HauntedMansion.Enemy
             if (amount <= 0)
                 return;
 
+            if (!isInitialized)
+            {
+                currentSoulPower = soulPower;
+                currentHealth = maxHealth;
+                isInitialized = true;
+            }
+
             currentSoulPower += amount;
+            currentSoulPower = Mathf.Min(currentSoulPower, 5);
             Debug.Log($"[MonsterStats] Ghost Soul Power increased by {amount}! Current Soul Power: {currentSoulPower}/5");
             OnSoulPowerChanged?.Invoke(currentSoulPower);
+
+            // Member A condition: If Ghost reaches 5 Soul Power, trigger immediate Game Over
+            if (monsterType == MonsterType.Ghost && currentSoulPower >= 5)
+            {
+                if (HauntedMansion.Core.GameManager.Instance != null && HauntedMansion.Core.GameManager.Instance.CurrentPhase != HauntedMansion.Core.GamePhase.GameOver)
+                {
+                    Debug.LogWarning("[MonsterStats] Ghost reached 5 Soul Power! Evil triumphs!");
+                    HauntedMansion.Core.GameManager.Instance.TriggerGameOver(Player.StatType.Sanity, "Ghost đã hấp thụ đủ linh hồn để thống trị dinh thự!");
+                }
+            }
+        }
+
+        public void SetSoulPower(int value)
+        {
+            if (!isInitialized)
+            {
+                currentSoulPower = soulPower;
+                currentHealth = maxHealth;
+                isInitialized = true;
+            }
+
+            currentSoulPower = Mathf.Clamp(value, 0, 5);
+            Debug.Log($"[MonsterStats] Ghost Soul Power set to {currentSoulPower}/5");
+            OnSoulPowerChanged?.Invoke(currentSoulPower);
+
+            // Member A condition: If Ghost reaches 5 Soul Power, trigger immediate Game Over
+            if (monsterType == MonsterType.Ghost && currentSoulPower >= 5)
+            {
+                if (HauntedMansion.Core.GameManager.Instance != null && HauntedMansion.Core.GameManager.Instance.CurrentPhase != HauntedMansion.Core.GamePhase.GameOver)
+                {
+                    Debug.LogWarning("[MonsterStats] Ghost reached 5 Soul Power! Evil triumphs!");
+                    HauntedMansion.Core.GameManager.Instance.TriggerGameOver(Player.StatType.Sanity, "Ghost đã hấp thụ đủ linh hồn để thống trị dinh thự!");
+                }
+            }
         }
 
         public void Stun(int turns = 1)

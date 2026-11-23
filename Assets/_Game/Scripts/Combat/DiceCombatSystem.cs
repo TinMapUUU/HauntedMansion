@@ -56,24 +56,29 @@ namespace HauntedMansion.Combat
 
         /// <summary>
         /// Executes a dice duel between Player and Monster.
+        /// - If Monster is Ghost: Player duels using SANITY. If player has a gun, salt bullets deal direct damage; otherwise Ghost is pushed back 2 rooms safely.
+        /// - If Monster is Maniac/Minion: Player duels using MIGHT.
         /// Resolves damage, pushback (2 rooms avoiding player), dead-end stun, and armor reduction.
-        /// <summary>
-        /// Executes a dice duel between Player and Monster with rolled special dice.
         /// </summary>
-        public DuelResult ExecuteDuel(PlayerStats player, MonsterStats monster, PlayerRoomTracker playerTracker, PlayerMovement playerMovement)
+        public DuelResult ExecuteDuel(PlayerStats player, MonsterStats monster, PlayerRoomTracker playerTracker, PlayerMovement playerMovement, InventoryManager inventory = null)
         {
-            // 1. Calculate player dice count (Might + Weapon bonus)
-            int playerBonusDice = InventoryManager.Instance != null ? InventoryManager.Instance.GunBonusDice : 0;
-            int playerDiceCount = Mathf.Max(1, (player != null ? player.Might : 3) + playerBonusDice);
+            bool isGhost = monster != null && monster.Type == MonsterType.Ghost;
+
+            // 1. Calculate player dice count (Sanity for Ghost, Might for others + Weapon bonus)
+            InventoryManager activeInv = inventory != null ? inventory : InventoryManager.Instance;
+            int playerBonusDice = activeInv != null ? activeInv.GunBonusDice : 0;
+            int playerBaseStat = isGhost ? (player != null ? player.Sanity : 3) : (player != null ? player.Might : 3);
+            int playerDiceCount = Mathf.Max(1, playerBaseStat + playerBonusDice);
 
             // 2. Monster dice count (Monster Might)
             int monsterDiceCount = Mathf.Max(1, monster != null ? monster.Might : 3);
 
             // 3. Roll special D6 dice [0, 0, 1, 1, 1, 2]
-            int playerRoll = DiceSystem.RollTotal(playerDiceCount, "Player Combat Roll", out int[] playerRolls);
+            string rollLabel = isGhost ? "Player Sanity Combat Roll" : "Player Might Combat Roll";
+            int playerRoll = DiceSystem.RollTotal(playerDiceCount, rollLabel, out int[] playerRolls);
             int monsterRoll = DiceSystem.RollTotal(monsterDiceCount, "Monster Combat Roll", out int[] monsterRolls);
 
-            return ExecuteDuelWithRolls(player, monster, playerTracker, playerMovement, playerRoll, monsterRoll, null, null, playerRolls, monsterRolls);
+            return ExecuteDuelWithRolls(player, monster, playerTracker, playerMovement, playerRoll, monsterRoll, activeInv, null, playerRolls, monsterRolls);
         }
 
         /// <summary>
@@ -109,16 +114,37 @@ namespace HauntedMansion.Combat
             MansionGraph activeGraph = graph != null ? graph : MansionGraph.Instance;
             InventoryManager activeInv = inventory != null ? inventory : InventoryManager.Instance;
 
+            bool isGhost = monster != null && monster.Type == MonsterType.Ghost;
+            bool hasGun = activeInv != null && activeInv.HasGun;
+
             if (playerRoll > monsterRoll)
             {
                 // PLAYER WINS
                 result.isPlayerWinner = true;
                 result.isTie = false;
-                result.damage = 2 + result.delta; // BaseDamage (2) + Delta
 
-                monster.TakeDamage(result.damage);
+                if (isGhost)
+                {
+                    // Ghost combat rule:
+                    // If player has Gun (salt bullets) -> damages Ghost directly!
+                    // If player has NO Gun -> pure Sanity banishment pushback, Ghost takes 0 damage.
+                    if (hasGun)
+                    {
+                        result.damage = 2 + result.delta; // Base (2) + Delta
+                        monster.TakeDamage(result.damage);
+                    }
+                    else
+                    {
+                        result.damage = 0;
+                    }
+                }
+                else
+                {
+                    result.damage = 2 + result.delta; // BaseDamage (2) + Delta
+                    monster.TakeDamage(result.damage);
+                }
 
-                // If monster survives, push back 2 rooms avoiding player room
+                // If monster survives (or Ghost is banished), push back 2 rooms avoiding player room
                 if (monster.Health > 0 && activeGraph != null && playerRoom != null)
                 {
                     RoomZone retreatRoom = activeGraph.PushMonsterBack(monster.CurrentRoom, playerRoom, 2, out bool isDeadEnd);
@@ -132,8 +158,17 @@ namespace HauntedMansion.Combat
                     }
                 }
 
-                result.message = $"Player WINS duel! ({playerRoll} vs {monsterRoll}). Monster takes {result.damage} damage" +
-                                 (result.monsterStunned ? " and is STUNNED in a dead end!" : (result.pushedBackToRoom != null ? " and is pushed back 2 rooms." : "."));
+                if (isGhost)
+                {
+                    result.message = $"Player WINS Sanity duel against Ghost! ({playerRoll} vs {monsterRoll}). " +
+                                     (hasGun ? $"Salt bullets inflict {result.damage} damage directly to Ghost!" : "Ghost is warded off without physical damage.") +
+                                     (result.monsterStunned ? " Ghost is pushed back 2 rooms and STUNNED in a dead end!" : (result.pushedBackToRoom != null ? " Ghost is pushed back 2 rooms, creating safe space." : "."));
+                }
+                else
+                {
+                    result.message = $"Player WINS duel! ({playerRoll} vs {monsterRoll}). Monster takes {result.damage} damage" +
+                                     (result.monsterStunned ? " and is STUNNED in a dead end!" : (result.pushedBackToRoom != null ? " and is pushed back 2 rooms." : "."));
+                }
             }
             else if (monsterRoll > playerRoll)
             {
@@ -144,9 +179,11 @@ namespace HauntedMansion.Combat
                 int armorReduction = activeInv != null ? activeInv.ArmorReduction : 0;
                 result.damage = Mathf.Max(0, result.delta - armorReduction);
 
-                player.TakeDamage(StatType.Might, result.damage);
+                StatType damageStat = isGhost ? StatType.Sanity : StatType.Might;
+                player.TakeDamage(damageStat, result.damage);
 
-                result.message = $"Monster WINS duel! ({monsterRoll} vs {playerRoll}). Player takes {result.damage} damage" +
+                result.message = (isGhost ? "Ghost WINS duel!" : "Monster WINS duel!") +
+                                 $" ({monsterRoll} vs {playerRoll}). Player takes {result.damage} damage" +
                                  (armorReduction > 0 ? $" (Armor reduced damage by {armorReduction})." : ".");
             }
             else
