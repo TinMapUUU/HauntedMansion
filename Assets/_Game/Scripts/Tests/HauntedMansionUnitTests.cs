@@ -81,6 +81,7 @@ namespace HauntedMansion.Tests
             Test_Week3_MemberD_GhostMinion_Lighting_SoulPower_And_GothicFont();
             Test_Week3_Day11_GhostController_And_SoulPowerHUD();
             Test_Week3_MemberC_RoomDataSO_And_MirrorRoomRitual();
+            Test_Week3_EdgeCases_ZeroAmmoGun_And_RealTimeRitual_And_PropCycles();
 #endif
 
             Debug.Log("==========================================================");
@@ -3250,6 +3251,185 @@ namespace HauntedMansion.Tests
             DestroyImmediate(invObj);
             DestroyImmediate(playerObj);
             DestroyImmediate(mirrorRoomObj);
+        }
+
+        private void Test_Week3_EdgeCases_ZeroAmmoGun_And_RealTimeRitual_And_PropCycles()
+        {
+            // 1. Edge Case: Player has a Gun in inventory, but GunAmmo == 0
+            GameObject hostObj = new GameObject("Test_Host_EdgeCases");
+            DiceCombatSystem combatSystem = hostObj.AddComponent<DiceCombatSystem>();
+            MansionGraph testGraph = hostObj.AddComponent<MansionGraph>();
+
+            GameObject roomAObj = new GameObject("Room_Edge_A");
+            RoomZone zoneA = roomAObj.AddComponent<RoomZone>();
+            zoneA.roomName = "Room A";
+
+            GameObject roomBObj = new GameObject("Room_Edge_B");
+            RoomZone zoneB = roomBObj.AddComponent<RoomZone>();
+            zoneB.roomName = "Room B";
+
+            GameObject roomCObj = new GameObject("Room_Edge_C");
+            RoomZone zoneC = roomCObj.AddComponent<RoomZone>();
+            zoneC.roomName = "Room C";
+
+            testGraph.RegisterRoom(zoneA);
+            testGraph.RegisterRoom(zoneB);
+            testGraph.RegisterRoom(zoneC);
+            testGraph.ConnectRooms(zoneA, zoneB);
+            testGraph.ConnectRooms(zoneB, zoneC);
+
+            GameObject playerObj = new GameObject("Test_Player_Edge");
+            PlayerStats playerStats = playerObj.AddComponent<PlayerStats>();
+            playerStats.ResetStats();
+            PlayerRoomTracker tracker = playerObj.AddComponent<PlayerRoomTracker>();
+            tracker.SetCurrentRoom(zoneA);
+            PlayerGunCombat gunCombat = playerObj.AddComponent<PlayerGunCombat>();
+
+            GameObject invObj = new GameObject("Test_Inv_Edge");
+            InventoryManager inv = invObj.AddComponent<InventoryManager>();
+            InventoryManager prevInv = InventoryManager.Instance;
+            InventoryManager.SetInstance(inv);
+            inv.ResetInventory();
+
+            // Add gun with 0 ammo
+            inv.AddItem(new ItemData { itemId = "empty_gun", itemName = "Empty Gun", itemType = ItemType.Gun, ammo = 0, bonusDice = 2 });
+            Assert(inv.HasGun && inv.GunAmmo == 0, "EdgeCase_GunPresentWithZeroAmmo");
+
+            // Setup Ghost in room A
+            GameObject ghostObj = new GameObject("Test_Ghost_Edge");
+            MonsterStats ghostStats = ghostObj.AddComponent<MonsterStats>();
+            ghostStats.Configure(MonsterType.Ghost, mightVal: 2, speedVal: 3, soulVal: 2, gunImmunity: false);
+            ghostStats.SetCurrentRoom(zoneA);
+
+            // A. Player duels Ghost with 0-ammo gun -> duel is allowed
+            bool duelGhostAllowed = gunCombat.TryAttackMonsterInRoom();
+            Assert(duelGhostAllowed, "EdgeCase_PlayerWithZeroAmmoGun_CanDuelGhostWithSanity");
+
+            // B. Sanity duel with 0-ammo gun dealt 0 physical damage to Ghost and pushed Ghost back 2 rooms
+            DuelResult zeroAmmoDuel = combatSystem.ExecuteDuelWithRolls(playerStats, ghostStats, tracker, null, playerRoll: 4, monsterRoll: 1, inventory: inv, graph: testGraph);
+            Assert(zeroAmmoDuel.isPlayerWinner && zeroAmmoDuel.damage == 0 && ghostStats.Health == 6,
+                "EdgeCase_ZeroAmmoGun_GhostTakesZeroDamage");
+            Assert(zeroAmmoDuel.pushedBackToRoom == zoneC,
+                "EdgeCase_ZeroAmmoGun_GhostPushedBack2Rooms");
+
+            // C. Player with 0-ammo gun tries to attack Maniac -> rejected! (Out of ammo)
+            ghostStats.SetCurrentRoom(zoneC); // Move ghost away
+            GameObject maniacObj = new GameObject("Test_Maniac_Edge");
+            MonsterStats maniacStats = maniacObj.AddComponent<MonsterStats>();
+            maniacStats.Configure(MonsterType.Maniac, mightVal: 4, speedVal: 2, soulVal: 0, gunImmunity: true);
+            maniacStats.SetCurrentRoom(zoneA);
+
+            bool attackManiacAllowed = gunCombat.TryAttackMonsterInRoom();
+            Assert(!attackManiacAllowed, "EdgeCase_ZeroAmmoGun_CannotAttackManiac");
+
+            // D. Player with 1 ammo attacks Ghost -> ammo consumed, salt bullets deal direct damage
+            inv.AddGunAmmo(1);
+            Assert(inv.GunAmmo == 1, "EdgeCase_Added1Ammo");
+            ghostStats.SetCurrentRoom(zoneA);
+            DestroyImmediate(maniacObj);
+
+            bool attackGhostWithAmmo = gunCombat.TryAttackMonsterInRoom();
+            Assert(attackGhostWithAmmo && inv.GunAmmo == 0, "EdgeCase_AttackGhostWithAmmo_Consumes1Ammo");
+
+            // 2. Real-time Item Pickup in Mirror Room Ritual
+            GameObject mirrorRoomObj = new GameObject("Test_Mirror_Edge");
+            RoomZone mirrorZone = mirrorRoomObj.AddComponent<RoomZone>();
+            mirrorZone.roomName = "Mirror Room";
+            mirrorZone.roomType = RoomType.Event;
+
+            MirrorRoomRitual ritual = mirrorRoomObj.AddComponent<MirrorRoomRitual>();
+            ritual.Configure(mirrorZone, requiredItems: 3);
+            tracker.SetCurrentRoom(mirrorZone);
+
+            inv.ResetInventory();
+            inv.AddItem(new ItemData { itemId = "i1", itemName = "Item 1" });
+            inv.AddItem(new ItemData { itemId = "i2", itemName = "Item 2" });
+            Assert(!ritual.CanPerformRitual(tracker, inv), "EdgeCase_Ritual_2Items_CannotPerform");
+
+            // Pick up 3rd item in room
+            inv.AddItem(new ItemData { itemId = "i3", itemName = "Item 3" });
+            Assert(ritual.CanPerformRitual(tracker, inv), "EdgeCase_Ritual_3rdItemPickedUpInRoom_DynamicallyCanPerform");
+
+            GameManager prevGm = GameManager.Instance;
+            GameManager activeGm = prevGm;
+            GameObject tempGm = null;
+            if (activeGm == null)
+            {
+                tempGm = new GameObject("Test_GM_Edge");
+                activeGm = tempGm.AddComponent<GameManager>();
+                GameManager.SetInstance(activeGm);
+            }
+            activeGm.ResetForNewRun();
+
+            bool ritualCompleted = ritual.TryPerformRitual(tracker, inv);
+            Assert(ritualCompleted && activeGm.CurrentPhase == GamePhase.Victory, "EdgeCase_Ritual_TriggersVictory");
+            Assert(!ritual.CanPerformRitual(tracker, inv), "EdgeCase_Ritual_CannotDoublePerformAfterCompletion");
+
+            // 3. MinionController EditMode / PlayMode sacrifice cleanup
+            GameObject minionObj = new GameObject("Test_Minion_Sacrifice");
+            MinionController minionCtrl = minionObj.AddComponent<MinionController>();
+            minionCtrl.Stats.SetCurrentRoom(zoneA);
+            ghostStats.SetCurrentRoom(zoneA);
+            minionCtrl.SetGhostReference(ghostStats);
+            int ghostSoulBefore = ghostStats.SoulPower;
+
+            // Give player 2 items to trigger ReturningToGhost
+            inv.ResetInventory();
+            inv.AddItem(new ItemData { itemId = "i1", itemName = "I1" });
+            inv.AddItem(new ItemData { itemId = "i2", itemName = "I2" });
+            minionCtrl.EvaluateAIState();
+            Assert(minionCtrl.CurrentAIState == MinionAIState.ReturningToGhost, "EdgeCase_MinionAI_2Items_ReturnsToGhost");
+
+            // Execute turn in same room as ghost -> sacrifice increases ghost soul power and destroys minion cleanly
+            minionCtrl.ExecuteTurn(tracker, playerStats, forcedDieRoll: 1);
+            Assert(ghostStats.SoulPower == ghostSoulBefore + 1, "EdgeCase_MinionSacrifice_IncreasesGhostSoulPower");
+            Assert(minionObj == null, "EdgeCase_MinionSacrifice_MinionCleanlyDestroyedInEditMode");
+
+            // 4. Repeated 360-degree rotation preview preserving alpha & colliders
+            GameObject previewRoomObj = new GameObject("Test_PreviewRoom_360");
+            RoomPiece previewPiece = previewRoomObj.AddComponent<RoomPiece>();
+            BoxCollider2D pBounds = previewRoomObj.AddComponent<BoxCollider2D>();
+            pBounds.size = new Vector2(14f, 14f);
+            FieldInfo bField = typeof(RoomPiece).GetField("placementBounds", BindingFlags.NonPublic | BindingFlags.Instance);
+            if (bField != null) bField.SetValue(previewPiece, pBounds);
+
+            GameObject pProps = new GameObject("Props");
+            pProps.transform.SetParent(previewRoomObj.transform, false);
+            GameObject pProp = new GameObject("PropWithSrAndCol");
+            pProp.transform.SetParent(pProps.transform, false);
+            BoxCollider2D propCol = pProp.AddComponent<BoxCollider2D>();
+            SpriteRenderer propSr = pProp.AddComponent<SpriteRenderer>();
+
+            previewPiece.SetPreview(true);
+            Assert(!propCol.enabled && Mathf.Approximately(propSr.color.a, 0.45f), "EdgeCase_PreviewTrue_Alpha45AndColliderDisabled");
+
+            // Rotate 8 times (2 full 360 rotations)
+            for (int r = 0; r < 8; r++)
+            {
+                previewPiece.Rotate90Clockwise();
+                Assert(!propCol.enabled, $"EdgeCase_PreviewRotate_{r}_ColliderRemainsDisabled");
+                Assert(Mathf.Approximately(propSr.color.a, 0.45f), $"EdgeCase_PreviewRotate_{r}_AlphaRemains45");
+            }
+
+            previewPiece.SetPreview(false);
+            Assert(propCol.enabled && Mathf.Approximately(propSr.color.a, 1f), "EdgeCase_PreviewFalse_RestoresColliderAndAlpha1");
+
+            // Cleanup
+            DestroyImmediate(previewRoomObj);
+            DestroyImmediate(mirrorRoomObj);
+            DestroyImmediate(ghostObj);
+            DestroyImmediate(playerObj);
+            DestroyImmediate(invObj);
+            DestroyImmediate(roomAObj);
+            DestroyImmediate(roomBObj);
+            DestroyImmediate(roomCObj);
+            DestroyImmediate(hostObj);
+            if (tempGm != null)
+            {
+                DestroyImmediate(tempGm);
+                GameManager.SetInstance(prevGm);
+            }
+            InventoryManager.SetInstance(prevInv);
         }
 #endif
     }

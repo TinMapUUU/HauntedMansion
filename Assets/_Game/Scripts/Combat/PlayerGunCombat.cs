@@ -92,6 +92,7 @@ namespace HauntedMansion.Combat
             }
 
             // Check ammo if using gun
+            bool firedGun = false;
             if (hasGun)
             {
                 if (InventoryManager.Instance.GunAmmo <= 0)
@@ -101,19 +102,21 @@ namespace HauntedMansion.Combat
                         Debug.LogWarning("[PlayerGunCombat] Click! Out of ammo!");
                         return false;
                     }
-                    // For Ghost, player can still duel using Sanity even with 0 ammo
+                    // For Ghost, player can still duel using Sanity even with 0 ammo (pure Sanity duel, no salt bullets)
+                    firedGun = false;
                 }
                 else
                 {
                     // Consume 1 ammo for salt bullets
                     InventoryManager.Instance.ConsumeGunAmmo(1);
+                    firedGun = true;
                 }
             }
 
             DiceCombatSystem combatSystem = DiceCombatSystem.Instance != null ? DiceCombatSystem.Instance : FindAnyObjectByType<DiceCombatSystem>();
             if (combatSystem != null)
             {
-                combatSystem.ExecuteDuel(playerStats, targetMonster, roomTracker, playerMovement);
+                combatSystem.ExecuteDuel(playerStats, targetMonster, roomTracker, playerMovement, null, firedGun);
                 return true;
             }
 

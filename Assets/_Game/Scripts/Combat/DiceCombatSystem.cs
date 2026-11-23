@@ -60,13 +60,14 @@ namespace HauntedMansion.Combat
         /// - If Monster is Maniac/Minion: Player duels using MIGHT.
         /// Resolves damage, pushback (2 rooms avoiding player), dead-end stun, and armor reduction.
         /// </summary>
-        public DuelResult ExecuteDuel(PlayerStats player, MonsterStats monster, PlayerRoomTracker playerTracker, PlayerMovement playerMovement, InventoryManager inventory = null)
+        public DuelResult ExecuteDuel(PlayerStats player, MonsterStats monster, PlayerRoomTracker playerTracker, PlayerMovement playerMovement, InventoryManager inventory = null, bool? usingGun = null)
         {
             bool isGhost = monster != null && monster.Type == MonsterType.Ghost;
+            InventoryManager activeInv = inventory != null ? inventory : InventoryManager.Instance;
+            bool gunUsed = usingGun ?? (activeInv != null && activeInv.HasGun && activeInv.GunAmmo > 0);
 
             // 1. Calculate player dice count (Sanity for Ghost, Might for others + Weapon bonus)
-            InventoryManager activeInv = inventory != null ? inventory : InventoryManager.Instance;
-            int playerBonusDice = activeInv != null ? activeInv.GunBonusDice : 0;
+            int playerBonusDice = (activeInv != null && gunUsed) ? activeInv.GunBonusDice : 0;
             int playerBaseStat = isGhost ? (player != null ? player.Sanity : 3) : (player != null ? player.Might : 3);
             int playerDiceCount = Mathf.Max(1, playerBaseStat + playerBonusDice);
 
@@ -78,7 +79,7 @@ namespace HauntedMansion.Combat
             int playerRoll = DiceSystem.RollTotal(playerDiceCount, rollLabel, out int[] playerRolls);
             int monsterRoll = DiceSystem.RollTotal(monsterDiceCount, "Monster Combat Roll", out int[] monsterRolls);
 
-            return ExecuteDuelWithRolls(player, monster, playerTracker, playerMovement, playerRoll, monsterRoll, activeInv, null, playerRolls, monsterRolls);
+            return ExecuteDuelWithRolls(player, monster, playerTracker, playerMovement, playerRoll, monsterRoll, activeInv, null, playerRolls, monsterRolls, gunUsed);
         }
 
         /// <summary>
@@ -94,7 +95,8 @@ namespace HauntedMansion.Combat
             InventoryManager inventory = null,
             MansionGraph graph = null,
             int[] playerRolls = null,
-            int[] monsterRolls = null)
+            int[] monsterRolls = null,
+            bool? usingGun = null)
         {
             if (playerMovement != null)
             {
@@ -115,7 +117,7 @@ namespace HauntedMansion.Combat
             InventoryManager activeInv = inventory != null ? inventory : InventoryManager.Instance;
 
             bool isGhost = monster != null && monster.Type == MonsterType.Ghost;
-            bool hasGun = activeInv != null && activeInv.HasGun;
+            bool gunUsed = usingGun ?? (activeInv != null && activeInv.HasGun && activeInv.GunAmmo > 0);
 
             if (playerRoll > monsterRoll)
             {
@@ -126,9 +128,9 @@ namespace HauntedMansion.Combat
                 if (isGhost)
                 {
                     // Ghost combat rule:
-                    // If player has Gun (salt bullets) -> damages Ghost directly!
-                    // If player has NO Gun -> pure Sanity banishment pushback, Ghost takes 0 damage.
-                    if (hasGun)
+                    // If player has Gun with ammo (salt bullets) -> damages Ghost directly!
+                    // If player has NO Gun or no ammo -> pure Sanity banishment pushback, Ghost takes 0 damage.
+                    if (gunUsed)
                     {
                         result.damage = 2 + result.delta; // Base (2) + Delta
                         monster.TakeDamage(result.damage);
@@ -161,7 +163,7 @@ namespace HauntedMansion.Combat
                 if (isGhost)
                 {
                     result.message = $"Player WINS Sanity duel against Ghost! ({playerRoll} vs {monsterRoll}). " +
-                                     (hasGun ? $"Salt bullets inflict {result.damage} damage directly to Ghost!" : "Ghost is warded off without physical damage.") +
+                                     (gunUsed ? $"Salt bullets inflict {result.damage} damage directly to Ghost!" : "Ghost is warded off without physical damage.") +
                                      (result.monsterStunned ? " Ghost is pushed back 2 rooms and STUNNED in a dead end!" : (result.pushedBackToRoom != null ? " Ghost is pushed back 2 rooms, creating safe space." : "."));
                 }
                 else

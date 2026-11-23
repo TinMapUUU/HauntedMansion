@@ -194,7 +194,10 @@ namespace HauntedMansion.Enemy
                     OnSacrificedToGhost?.Invoke();
 
                     // Minion self-destructs upon absorption
-                    Destroy(gameObject);
+                    if (Application.isPlaying)
+                        Destroy(gameObject);
+                    else
+                        DestroyImmediate(gameObject);
                 }
             }
         }
