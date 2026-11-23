@@ -13,6 +13,9 @@ namespace HauntedMansion.Editor
         private const string CryptPath = "Assets/_Game/Prefabs/Rooms/Room_Crypt.prefab";
         private const string LabPath = "Assets/_Game/Prefabs/Rooms/Room_Laboratory.prefab";
         private const string MirrorPath = "Assets/_Game/Prefabs/Rooms/Room_MirrorRoom.prefab";
+        private const string LibraryPath = "Assets/_Game/Prefabs/Rooms/Room_Library.prefab";
+        private const string WineCellarPath = "Assets/_Game/Prefabs/Rooms/Room_WineCellar.prefab";
+        private const string KitchenPath = "Assets/_Game/Prefabs/Rooms/Room_Kitchen.prefab";
 
         private const string TablePrefabPath = "Assets/_Game/Prefabs/Props/BanquetTable.prefab";
         private const string ShelfPrefabPath = "Assets/_Game/Prefabs/Props/Bookshelf.prefab";
@@ -39,46 +42,65 @@ namespace HauntedMansion.Editor
                 return;
             }
 
-            // 3. Configure each of the 6 rooms with kiting props ensuring >= 2.5m corridor clearance
-            // Armory: North (0, 7) & South (0, -7). Central vertical corridor.
+            // 3. Configure rooms with corner kiting props ensuring >= 2.5m clearance to all 4 door markers and open cross corridors
+            // Corner positions: NW (-3.5, 3.5), NE (3.5, 3.5), SW (-3.5, -3.5), SE (3.5, -3.5)
+            // Armory: NW (-3.5, 3.5), NE (3.5, 3.5), SE (3.5, -3.5)
             ConfigureRoom(ArmoryPath, tablePrefab, shelfPrefab, barrelsPrefab,
-                new Vector3(-3.5f, 0f, 0f),      // Table west
-                new Vector3(3.5f, 0f, 0f),       // Shelf east
-                new Vector3(-4.0f, 4.0f, 0f));   // Barrels north-west
+                new Vector3(-3.5f, 3.5f, 0f),    // Table NW
+                new Vector3(3.5f, 3.5f, 0f),     // Shelf NE
+                new Vector3(3.5f, -3.5f, 0f));   // Barrels SE
 
-            // Attic: South (0, -7) & East (7, 0). Corridor through south-east.
+            // Attic: NW (-3.5, 3.5), SW (-3.5, -3.5), NE (3.5, 3.5)
             ConfigureRoom(AtticPath, tablePrefab, shelfPrefab, barrelsPrefab,
-                new Vector3(-3.5f, 2.0f, 0f),    // Table north-west
-                new Vector3(-1.5f, 3.5f, 0f),    // Shelf north
-                new Vector3(-3.5f, -3.5f, 0f));  // Barrels south-west
+                new Vector3(-3.5f, 3.5f, 0f),    // Table NW
+                new Vector3(-3.5f, -3.5f, 0f),   // Shelf SW
+                new Vector3(3.5f, 3.5f, 0f));    // Barrels NE
 
-            // Conservatory: South (0, -7) & West (-7, 0). Corridor through south-west.
+            // Conservatory: NE (3.5, 3.5), NW (-3.5, 3.5), SE (3.5, -3.5)
             ConfigureRoom(ConservatoryPath, tablePrefab, shelfPrefab, barrelsPrefab,
-                new Vector3(3.5f, 2.0f, 0f),     // Table north-east
-                new Vector3(1.5f, 3.5f, 0f),     // Shelf north
-                new Vector3(3.5f, -3.5f, 0f));   // Barrels south-east
+                new Vector3(3.5f, 3.5f, 0f),     // Table NE
+                new Vector3(-3.5f, 3.5f, 0f),    // Shelf NW
+                new Vector3(3.5f, -3.5f, 0f));   // Barrels SE
 
-            // Crypt: North (0, 7) & West (-7, 0). Corridor through north-west.
+            // Crypt: SE (3.5, -3.5), SW (-3.5, -3.5), NE (3.5, 3.5)
             ConfigureRoom(CryptPath, tablePrefab, shelfPrefab, barrelsPrefab,
-                new Vector3(3.5f, -2.0f, 0f),    // Table south-east
-                new Vector3(1.5f, -3.5f, 0f),    // Shelf south
-                new Vector3(3.5f, 3.5f, 0f));    // Barrels north-east
+                new Vector3(3.5f, -3.5f, 0f),    // Table SE
+                new Vector3(-3.5f, -3.5f, 0f),   // Shelf SW
+                new Vector3(3.5f, 3.5f, 0f));    // Barrels NE
 
-            // Laboratory: North (0, 7) & East (7, 0). Corridor through north-east.
+            // Laboratory: SW (-3.5, -3.5), NW (-3.5, 3.5), NE (3.5, 3.5)
             ConfigureRoom(LabPath, tablePrefab, shelfPrefab, barrelsPrefab,
-                new Vector3(-3.5f, -2.0f, 0f),   // Table south-west
-                new Vector3(-1.5f, -3.5f, 0f),   // Shelf south
-                new Vector3(-3.5f, 3.5f, 0f));   // Barrels north-west
+                new Vector3(-3.5f, -3.5f, 0f),   // Table SW
+                new Vector3(-3.5f, 3.5f, 0f),    // Shelf NW
+                new Vector3(3.5f, 3.5f, 0f));    // Barrels NE
 
-            // MirrorRoom: East (7, 0) & West (-7, 0). Central horizontal corridor.
+            // MirrorRoom: NW (-3.5, 3.5), SW (-3.5, -3.5), SE (3.5, -3.5)
             ConfigureRoom(MirrorPath, tablePrefab, shelfPrefab, barrelsPrefab,
-                new Vector3(0f, 3.5f, 0f),       // Table north
-                new Vector3(-3.5f, -3.5f, 0f),   // Shelf south-west
-                new Vector3(3.5f, -3.5f, 0f));   // Barrels south-east
+                new Vector3(-3.5f, 3.5f, 0f),    // Table NW
+                new Vector3(-3.5f, -3.5f, 0f),   // Shelf SW
+                new Vector3(3.5f, -3.5f, 0f));   // Barrels SE
+
+            // Library: NW (-3.5, 3.5), NE (3.5, 3.5), SE (3.5, -3.5)
+            ConfigureRoom(LibraryPath, tablePrefab, shelfPrefab, barrelsPrefab,
+                new Vector3(-3.5f, 3.5f, 0f),    // Table NW
+                new Vector3(3.5f, 3.5f, 0f),     // Shelf NE
+                new Vector3(3.5f, -3.5f, 0f));   // Barrels SE
+
+            // WineCellar: NW (-3.5, 3.5), SW (-3.5, -3.5), NE (3.5, 3.5) (clear of lever at 3,0)
+            ConfigureRoom(WineCellarPath, tablePrefab, shelfPrefab, barrelsPrefab,
+                new Vector3(-3.5f, 3.5f, 0f),    // Table NW
+                new Vector3(-3.5f, -3.5f, 0f),   // Shelf SW
+                new Vector3(3.5f, 3.5f, 0f));    // Barrels NE
+
+            // Kitchen: NW (-3.5, 3.5), NE (3.5, 3.5), SE (3.5, -3.5)
+            ConfigureRoom(KitchenPath, tablePrefab, shelfPrefab, barrelsPrefab,
+                new Vector3(-3.5f, 3.5f, 0f),    // Table NW
+                new Vector3(3.5f, 3.5f, 0f),     // Shelf NE
+                new Vector3(3.5f, -3.5f, 0f));   // Barrels SE
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[RoomPropSetupUtility] All 6 room prefabs successfully configured with props and upright visuals!");
+            Debug.Log("[RoomPropSetupUtility] All room prefabs successfully configured with props and upright visuals!");
         }
 
         private static void SetupPropVisuals(string prefabPath)
@@ -156,6 +178,16 @@ namespace HauntedMansion.Editor
             b.transform.localPosition = barrelsPos;
             b.transform.localRotation = Quaternion.identity;
             b.transform.localScale = Vector3.one;
+
+            // Clean any duplicate tiles on Tilemap_Props so only GameObject props exist
+            UnityEngine.Tilemaps.Tilemap[] tilemaps = roomRoot.GetComponentsInChildren<UnityEngine.Tilemaps.Tilemap>(true);
+            foreach (var tm in tilemaps)
+            {
+                if (tm != null && tm.name.Equals("Tilemap_Props", System.StringComparison.OrdinalIgnoreCase))
+                {
+                    tm.ClearAllTiles();
+                }
+            }
 
             PrefabUtility.SaveAsPrefabAsset(roomRoot, roomPath);
             PrefabUtility.UnloadPrefabContents(roomRoot);

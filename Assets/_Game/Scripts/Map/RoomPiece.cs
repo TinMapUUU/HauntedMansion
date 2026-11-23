@@ -112,6 +112,8 @@ public class RoomPiece : MonoBehaviour
 
         rotationSteps = (rotationSteps + 1) % 4;
 
+        CounterRotateProps(center);
+
         UprightPropVisual[] uprights = GetComponentsInChildren<UprightPropVisual>(true);
         foreach (UprightPropVisual upright in uprights)
         {

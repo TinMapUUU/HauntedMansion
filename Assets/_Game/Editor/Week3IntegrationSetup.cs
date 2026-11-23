@@ -16,7 +16,14 @@ namespace HauntedMansion.Editor
             "Assets/_Game/Prefabs/Rooms/Room_Attic.prefab",
             "Assets/_Game/Prefabs/Rooms/Room_Crypt.prefab",
             "Assets/_Game/Prefabs/Rooms/Room_Laboratory.prefab",
-            "Assets/_Game/Prefabs/Rooms/Room_MirrorRoom.prefab"
+            "Assets/_Game/Prefabs/Rooms/Room_MirrorRoom.prefab",
+            "Assets/_Game/Prefabs/Rooms/Room_Library.prefab",
+            "Assets/_Game/Prefabs/Rooms/Room_WineCellar.prefab",
+            "Assets/_Game/Prefabs/Rooms/Room_Kitchen.prefab",
+            "Assets/_Game/Prefabs/Rooms/Room_Foyer.prefab",
+            "Assets/_Game/Prefabs/Rooms/Room_Corner.prefab",
+            "Assets/_Game/Prefabs/Rooms/Room_Straight.prefab",
+            "Assets/_Game/Prefabs/Rooms/Room_T.prefab"
         };
 
         [MenuItem("Tools/Haunted Mansion/Execute Week 3 Integration Setup")]
@@ -24,13 +31,16 @@ namespace HauntedMansion.Editor
         {
             Debug.Log("[Week3IntegrationSetup] Starting integration setup...");
 
-            // 1. Clean duplicate props on Tilemap_Props in 6 bespoke rooms
+            // 1. Setup Room Props with stationary upright visuals and corner clearances
+            RoomPropSetupUtility.SetupAllRoomProps();
+
+            // 2. Clean duplicate props on Tilemap_Props in all room prefabs
             CleanDuplicatePropsOnTilemaps();
 
-            // 2. Attach MirrorRoomRitual to Room_MirrorRoom.prefab
+            // 3. Attach MirrorRoomRitual to Room_MirrorRoom.prefab
             SetupMirrorRoomRitual();
 
-            // 3. Generate 10 RoomDataSO assets
+            // 4. Generate 10 RoomDataSO assets
             Generate10RoomDataAssets();
 
             AssetDatabase.SaveAssets();

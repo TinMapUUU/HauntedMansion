@@ -82,6 +82,7 @@ namespace HauntedMansion.Tests
             Test_Week3_Day11_GhostController_And_SoulPowerHUD();
             Test_Week3_MemberC_RoomDataSO_And_MirrorRoomRitual();
             Test_Week3_EdgeCases_ZeroAmmoGun_And_RealTimeRitual_And_PropCycles();
+            Test_Week3_AllRooms_PropsStationary_DoorClearanceAllOrientations();
 #endif
 
             Debug.Log("==========================================================");
@@ -2340,15 +2341,14 @@ namespace HauntedMansion.Tests
                 RoomPiece instPiece = instance.GetComponent<RoomPiece>();
                 Vector3 roomCenter = instPiece.GetVisualCenter();
 
-                // Check room rotation keeps prop visuals upright in world space AND props rotate with room around center
+                // Check room rotation keeps prop visuals upright in world space AND props stay stationary at original positions
                 instPiece.Rotate90Clockwise();
                 bool allUpright90 = true;
-                bool allRotated90 = true;
+                bool allPositionsPreserved90 = true;
                 for (int p = 0; p < instProps.childCount; p++)
                 {
-                    Vector3 expectedPos = roomCenter + Quaternion.Euler(0, 0, -90f) * (originalPropPositions[p] - roomCenter);
-                    if (Vector3.Distance(instProps.GetChild(p).position, expectedPos) > 0.05f)
-                        allRotated90 = false;
+                    if (Vector3.Distance(instProps.GetChild(p).position, originalPropPositions[p]) > 0.05f)
+                        allPositionsPreserved90 = false;
                 }
                 foreach (var u in instUprights)
                 {
@@ -2356,16 +2356,15 @@ namespace HauntedMansion.Tests
                         allUpright90 = false;
                 }
                 Assert(allUpright90, $"Week2_Room_{rName}_Rotate90_PropVisualsStayUpright");
-                Assert(allRotated90, $"Week2_Room_{rName}_Rotate90_PropsRotateWithRoomAroundCenter");
+                Assert(allPositionsPreserved90, $"Week2_Room_{rName}_Rotate90_PropsPositionsPreserved");
 
                 instPiece.Rotate90Clockwise(); // 180 total
                 bool allUpright180 = true;
-                bool allRotated180 = true;
+                bool allPositionsPreserved180 = true;
                 for (int p = 0; p < instProps.childCount; p++)
                 {
-                    Vector3 expectedPos = roomCenter + Quaternion.Euler(0, 0, -180f) * (originalPropPositions[p] - roomCenter);
-                    if (Vector3.Distance(instProps.GetChild(p).position, expectedPos) > 0.05f)
-                        allRotated180 = false;
+                    if (Vector3.Distance(instProps.GetChild(p).position, originalPropPositions[p]) > 0.05f)
+                        allPositionsPreserved180 = false;
                 }
                 foreach (var u in instUprights)
                 {
@@ -2373,16 +2372,15 @@ namespace HauntedMansion.Tests
                         allUpright180 = false;
                 }
                 Assert(allUpright180, $"Week2_Room_{rName}_Rotate180_PropVisualsStayUpright");
-                Assert(allRotated180, $"Week2_Room_{rName}_Rotate180_PropsRotateWithRoomAroundCenter");
+                Assert(allPositionsPreserved180, $"Week2_Room_{rName}_Rotate180_PropsPositionsPreserved");
 
                 instPiece.Rotate90Clockwise(); // 270 total
                 bool allUpright270 = true;
-                bool allRotated270 = true;
+                bool allPositionsPreserved270 = true;
                 for (int p = 0; p < instProps.childCount; p++)
                 {
-                    Vector3 expectedPos = roomCenter + Quaternion.Euler(0, 0, -270f) * (originalPropPositions[p] - roomCenter);
-                    if (Vector3.Distance(instProps.GetChild(p).position, expectedPos) > 0.05f)
-                        allRotated270 = false;
+                    if (Vector3.Distance(instProps.GetChild(p).position, originalPropPositions[p]) > 0.05f)
+                        allPositionsPreserved270 = false;
                 }
                 foreach (var u in instUprights)
                 {
@@ -2390,15 +2388,15 @@ namespace HauntedMansion.Tests
                         allUpright270 = false;
                 }
                 Assert(allUpright270, $"Week2_Room_{rName}_Rotate270_PropVisualsStayUpright");
-                Assert(allRotated270, $"Week2_Room_{rName}_Rotate270_PropsRotateWithRoomAroundCenter");
+                Assert(allPositionsPreserved270, $"Week2_Room_{rName}_Rotate270_PropsPositionsPreserved");
 
                 instPiece.Rotate90Clockwise(); // 360 total (full cycle back to 0)
                 bool allUpright360 = true;
-                bool allRotated360 = true;
+                bool allPositionsPreserved360 = true;
                 for (int p = 0; p < instProps.childCount; p++)
                 {
                     if (Vector3.Distance(instProps.GetChild(p).position, originalPropPositions[p]) > 0.05f)
-                        allRotated360 = false;
+                        allPositionsPreserved360 = false;
                 }
                 foreach (var u in instUprights)
                 {
@@ -2406,7 +2404,7 @@ namespace HauntedMansion.Tests
                         allUpright360 = false;
                 }
                 Assert(allUpright360, $"Week2_Room_{rName}_Rotate360_PropVisualsStayUpright");
-                Assert(allRotated360, $"Week2_Room_{rName}_Rotate360_PropsRotateWithRoomAroundCenter");
+                Assert(allPositionsPreserved360, $"Week2_Room_{rName}_Rotate360_PropsPositionsPreserved");
 
                 // Cleaned Tilemap_Props check
                 Tilemap[] tms = instance.GetComponentsInChildren<Tilemap>(true);
@@ -2474,12 +2472,10 @@ namespace HauntedMansion.Tests
             DoorMarker northDoor = piece.GetDoorFacing(DoorDirection.North);
             Assert(northDoor == westDoor, "MemberD_Rotate90_WestDoorRotatedToNorth");
 
-            // Props rotate naturally with the room around center!
-            // Table was at West (-3.5, 0), rotated 90° clockwise moves to North (0, 3.5)!
-            Vector3 expectedTablePosNorth = initialRoomCenter + new Vector3(0f, 3.5f, 0f);
-            Assert(Vector3.Distance(tableObj.transform.position, expectedTablePosNorth) < 0.05f,
-                "MemberD_Rotate90_TableRotatesWithRoomToNorth",
-                $"Table position was {tableObj.transform.position}, expected {expectedTablePosNorth}");
+            // Props stay stationary in world space!
+            Assert(Vector3.Distance(tableObj.transform.position, initialTableWorldPos) < 0.05f,
+                "MemberD_Rotate90_TableStaysAtWest",
+                $"Table position was {tableObj.transform.position}, expected {initialTableWorldPos}");
 
             // And Table visual stays upright (billboarding)
             Assert(Mathf.Abs(tableVisual.transform.eulerAngles.z) < 0.01f, "MemberD_Rotate90_TableVisualUpright");
@@ -2491,19 +2487,17 @@ namespace HauntedMansion.Tests
             Assert(Mathf.Approximately(tableSr.color.a, 1f), "MemberD_PreviewFalse_PropSpriteRestoresAlpha");
 
             // Full 360 test: Rotate 3 more times to complete 360 circle
-            piece.Rotate90Clockwise(); // 180°: door at East, table at East (3.5, 0)
-            Vector3 expectedTablePosEast = initialRoomCenter + new Vector3(3.5f, 0f, 0f);
+            piece.Rotate90Clockwise(); // 180°: door at East, table still at West
             Assert(piece.GetDoorFacing(DoorDirection.East) == westDoor &&
-                   Vector3.Distance(tableObj.transform.position, expectedTablePosEast) < 0.05f,
-                "MemberD_Rotate180_DoorAtEast_TableRotatesToEast");
+                   Vector3.Distance(tableObj.transform.position, initialTableWorldPos) < 0.05f,
+                "MemberD_Rotate180_DoorAtEast_TableStaysAtWest");
 
-            piece.Rotate90Clockwise(); // 270°: door at South, table at South (0, -3.5)
-            Vector3 expectedTablePosSouth = initialRoomCenter + new Vector3(0f, -3.5f, 0f);
+            piece.Rotate90Clockwise(); // 270°: door at South, table still at West
             Assert(piece.GetDoorFacing(DoorDirection.South) == westDoor &&
-                   Vector3.Distance(tableObj.transform.position, expectedTablePosSouth) < 0.05f,
-                "MemberD_Rotate270_DoorAtSouth_TableRotatesToSouth");
+                   Vector3.Distance(tableObj.transform.position, initialTableWorldPos) < 0.05f,
+                "MemberD_Rotate270_DoorAtSouth_TableStaysAtWest");
 
-            piece.Rotate90Clockwise(); // 360° / 0°: door back at West, table back at West (-3.5, 0)
+            piece.Rotate90Clockwise(); // 360° / 0°: door back at West, table still at West
             Assert(piece.GetDoorFacing(DoorDirection.West) == westDoor &&
                    Vector3.Distance(tableObj.transform.position, initialTableWorldPos) < 0.05f,
                 "MemberD_Rotate360_DoorAtWest_TableBackAtWest");
@@ -2565,17 +2559,15 @@ namespace HauntedMansion.Tests
                 "EdgeCase_Rotate90_StandaloneDoorRotatesToNorth");
             Assert(piece.GetDoorFacing(DoorDirection.North) == rootDoor, "EdgeCase_Rotate90_FacingNorth");
 
-            // 2. Table in lowercase "props" rotates with the room to North (0, 3.5)
-            Vector3 expectedTableAfter90 = initialCenter + new Vector3(0f, 3.5f, 0f);
-            Assert(Vector3.Distance(tableObj.transform.position, expectedTableAfter90) < 0.05f,
-                "EdgeCase_Rotate90_LowercasePropsContainerRotatesWithRoom",
-                $"Table was at {tableObj.transform.position}, expected {expectedTableAfter90}");
+            // 2. Table in lowercase "props" stays stationary at (-3.5, 0)
+            Assert(Vector3.Distance(tableObj.transform.position, expectedTablePos) < 0.05f,
+                "EdgeCase_Rotate90_LowercasePropsContainerStationary",
+                $"Table was at {tableObj.transform.position}, expected {expectedTablePos}");
 
-            // 3. Standalone prop on layer 8 rotates with the room: (2, 2) rotated -90° is (2, -2)
-            Vector3 expectedBarrelAfter90 = initialCenter + new Vector3(2f, -2f, 0f);
-            Assert(Vector3.Distance(standaloneProp.transform.position, expectedBarrelAfter90) < 0.05f,
-                "EdgeCase_Rotate90_StandaloneLayer8PropRotatesWithRoom",
-                $"Barrel was at {standaloneProp.transform.position}, expected {expectedBarrelAfter90}");
+            // 3. Standalone prop on layer 8 stays stationary at (2, 2)
+            Assert(Vector3.Distance(standaloneProp.transform.position, expectedBarrelPos) < 0.05f,
+                "EdgeCase_Rotate90_StandaloneLayer8PropStationary",
+                $"Barrel was at {standaloneProp.transform.position}, expected {expectedBarrelPos}");
 
             // 4. SetPreview fades both props and standalone props
             piece.SetPreview(true);
@@ -3430,6 +3422,79 @@ namespace HauntedMansion.Tests
                 GameManager.SetInstance(prevGm);
             }
             InventoryManager.SetInstance(prevInv);
+        }
+
+        private void Test_Week3_AllRooms_PropsStationary_DoorClearanceAllOrientations()
+        {
+            string[] rooms = new string[] { "Armory", "Attic", "Conservatory", "Crypt", "Laboratory", "MirrorRoom", "Library", "WineCellar", "Kitchen" };
+            foreach (string rName in rooms)
+            {
+                string path = $"Assets/_Game/Prefabs/Rooms/Room_{rName}.prefab";
+                GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                Assert(prefab != null, $"Week3_Room_{rName}_PrefabLoaded");
+                if (prefab == null) continue;
+
+                GameObject instance = UnityEngine.Object.Instantiate(prefab, Vector3.zero, Quaternion.identity);
+                Physics2D.SyncTransforms();
+
+                Transform propsContainer = instance.transform.Find("Props");
+                Assert(propsContainer != null && propsContainer.childCount >= 3, $"Week3_Room_{rName}_HasStationaryPropsContainer");
+
+                Collider2D[] propColliders = propsContainer != null ? propsContainer.GetComponentsInChildren<Collider2D>(true) : new Collider2D[0];
+                Assert(propColliders.Length >= 3, $"Week3_Room_{rName}_PropsHaveValidColliders");
+
+                RoomPiece piece = instance.GetComponent<RoomPiece>();
+                Assert(piece != null, $"Week3_Room_{rName}_HasRoomPiece");
+
+                // Record initial positions
+                Vector3[] initialPositions = new Vector3[propsContainer.childCount];
+                for (int i = 0; i < propsContainer.childCount; i++)
+                {
+                    initialPositions[i] = propsContainer.GetChild(i).position;
+                }
+
+                // Verify door clearance >= 2.45m in all 4 orientations
+                for (int step = 0; step < 4; step++)
+                {
+                    DoorMarker[] doors = instance.GetComponentsInChildren<DoorMarker>(true);
+                    foreach (DoorMarker door in doors)
+                    {
+                        if (!door.HasDoor) continue;
+                        Vector2 dPos = door.transform.position;
+                        foreach (Collider2D col in propColliders)
+                        {
+                            Vector2 closest = col.ClosestPoint(dPos);
+                            float dist = Vector2.Distance(dPos, closest);
+                            Assert(dist >= 2.45f, $"Week3_Room_{rName}_Step{step}_Door_{door.name}_Clearance_GTE_2_5m",
+                                $"Distance was {dist:F2}m from {door.name} to {col.name}");
+                        }
+                    }
+
+                    // Rotate
+                    piece.Rotate90Clockwise();
+
+                    // Verify props remained stationary
+                    bool preserved = true;
+                    for (int i = 0; i < propsContainer.childCount; i++)
+                    {
+                        if (Vector3.Distance(propsContainer.GetChild(i).position, initialPositions[i]) > 0.05f)
+                            preserved = false;
+                    }
+                    Assert(preserved, $"Week3_Room_{rName}_Step{step}_PropsRemainedStationary");
+                }
+
+                // Verify Tilemap_Props is 100% empty
+                UnityEngine.Tilemaps.Tilemap[] tms = instance.GetComponentsInChildren<UnityEngine.Tilemaps.Tilemap>(true);
+                foreach (var tm in tms)
+                {
+                    if (tm != null && tm.name.Equals("Tilemap_Props", StringComparison.OrdinalIgnoreCase))
+                    {
+                        Assert(tm.GetUsedTilesCount() == 0, $"Week3_Room_{rName}_TilemapProps_ZeroTiles");
+                    }
+                }
+
+                UnityEngine.Object.DestroyImmediate(instance);
+            }
         }
 #endif
     }
