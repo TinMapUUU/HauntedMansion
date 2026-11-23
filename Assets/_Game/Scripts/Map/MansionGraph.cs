@@ -241,8 +241,8 @@ public class MansionGraph : MonoBehaviour
                 if (n == playerRoom)
                     continue;
 
-                // Prefer not to backtrack immediately in the same push
-                if (n == previous && neighbors.Count > 1)
+                // Never return to the room just left, even when it is the only exit.
+                if (n == previous)
                     continue;
 
                 float dist = Vector2.Distance(n.GetCenterPosition(), playerRoom.GetCenterPosition());
