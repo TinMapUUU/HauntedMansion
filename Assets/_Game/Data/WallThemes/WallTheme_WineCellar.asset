@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8021fab0e570a2046838d053dd186d0f, type: 3}
+  m_Name: WallTheme_WineCellar
+  m_EditorClassIdentifier: Assembly-CSharp::WallThemeSO
+  northWall: {fileID: 11400000, guid: d3c038aab2751f744ad9d2d51509784f, type: 2}
+  southWall: {fileID: 11400000, guid: 32dee64df27bed34da5e1b405d5fd559, type: 2}
+  eastWall: {fileID: 11400000, guid: 6d1d7e6c538cd96449a319d195d095b2, type: 2}
+  westWall: {fileID: 11400000, guid: 679d35359e412b84d8ea1209b11ac325, type: 2}
+  northWestCorner: {fileID: 11400000, guid: dc45725e13e43e14887328225fedaa9c, type: 2}
+  northEastCorner: {fileID: 11400000, guid: a24cc88b2fd31c24ea87b363ba807ade, type: 2}
+  southWestCorner: {fileID: 11400000, guid: dcb6fdfb27126dc4393a95bdbfed8437, type: 2}
+  southEastCorner: {fileID: 11400000, guid: a3adc46e3131af547a0dd5b7232d5382, type: 2}

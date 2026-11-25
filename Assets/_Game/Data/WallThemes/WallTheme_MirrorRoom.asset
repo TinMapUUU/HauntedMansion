@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8021fab0e570a2046838d053dd186d0f, type: 3}
+  m_Name: WallTheme_MirrorRoom
+  m_EditorClassIdentifier: Assembly-CSharp::WallThemeSO
+  northWall: {fileID: 11400000, guid: 592a02ad286671d499b774fe4ad6c9dc, type: 2}
+  southWall: {fileID: 11400000, guid: bc0dffce44ebf6d4eb4503408b9811f5, type: 2}
+  eastWall: {fileID: 11400000, guid: 40153848ca087444f89cfe4ae7b5afc9, type: 2}
+  westWall: {fileID: 11400000, guid: 37040838d9b831446a7f79faaefa8ea5, type: 2}
+  northWestCorner: {fileID: 11400000, guid: f139783d0d18ac04884c8c4ef696625f, type: 2}
+  northEastCorner: {fileID: 11400000, guid: bb6e6827633210f4a982e2dae891bb57, type: 2}
+  southWestCorner: {fileID: 11400000, guid: 06b2afec0e1df4049904ce932c6d31c7, type: 2}
+  southEastCorner: {fileID: 11400000, guid: dbe354ef949d1904fa744727b342ca40, type: 2}

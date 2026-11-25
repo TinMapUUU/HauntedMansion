@@ -7,6 +7,7 @@ public class RoomPiece : MonoBehaviour
     private Tilemap[] tilemaps;
     private Renderer[] renderers;
     private DoorMarker[] doors;
+    private WorldOrientedWallReskin wallReskin;
 
     // 0 = 0°
     // 1 = 90° clockwise
@@ -24,6 +25,24 @@ public class RoomPiece : MonoBehaviour
         tilemaps = GetComponentsInChildren<Tilemap>(true);
         renderers = GetComponentsInChildren<Renderer>(true);
         doors = GetComponentsInChildren<DoorMarker>(true);
+        wallReskin = GetComponent<WorldOrientedWallReskin>();
+        SyncRotationStepsFromTransform();
+    }
+
+    /// <summary>
+    /// Synchronizes <see cref="rotationSteps"/> from the room's current Z Euler angle so
+    /// pre-rotated room instances report accurate world door directions and wall slots.
+    /// </summary>
+    public int SyncRotationStepsFromTransform()
+    {
+        rotationSteps = ComputeRotationStepsFromEulerZ(transform.eulerAngles.z);
+        return rotationSteps;
+    }
+
+    public static int ComputeRotationStepsFromEulerZ(float eulerZ)
+    {
+        int rawSteps = Mathf.RoundToInt(-eulerZ / 90f);
+        return ((rawSteps % 4) + 4) % 4;
     }
 
     public void SetPreview(bool preview)
@@ -46,6 +65,10 @@ public class RoomPiece : MonoBehaviour
             }
 
             col.enabled = !preview;
+            if (!preview && col is TilemapCollider2D tilemapCollider)
+            {
+                tilemapCollider.ProcessTilemapChanges();
+            }
         }
 
         foreach (Tilemap tilemap in tilemaps)
@@ -111,6 +134,11 @@ public class RoomPiece : MonoBehaviour
         );
 
         rotationSteps = (rotationSteps + 1) % 4;
+
+        if (wallReskin == null)
+            wallReskin = GetComponent<WorldOrientedWallReskin>();
+        if (wallReskin != null)
+            wallReskin.ApplyForRotationSteps(rotationSteps);
 
         CounterRotateProps(center);
 

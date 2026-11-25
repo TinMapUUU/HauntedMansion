@@ -74,9 +74,41 @@ public class DeadEndDoorHandler : MonoBehaviour
         renderer.sortingOrder = 5;
         renderer.enabled = true;
 
-        // Match the physical blocker, including parent rotation, scale and collider offset.
+        // Match URP 2D lighting of the parent room's Tilemap_Walls so sealed dead-end bricks don't glow unlit.
+        Material wallMaterial = ResolveParentWallMaterial();
+        if (wallMaterial != null && (renderer.sharedMaterial == null || renderer.sharedMaterial.name == "Sprites-Default"))
+        {
+            renderer.sharedMaterial = wallMaterial;
+        }
+
+        // Size the visual to the full door-opening width/height, NOT the thin physics blocker.
+        // The blocker stays thin (0.2m) so physics are correct; the visual fills the gap properly (2m wide or tall).
+        BoxCollider2D triggerCol = null;
+        foreach (var col in allColliders)
+        {
+            if (col is BoxCollider2D box && box.isTrigger)
+            {
+                triggerCol = box;
+                break;
+            }
+        }
+
+        Vector2 baseSize = triggerCol != null ? triggerCol.size : solidCollider.size;
+        if (triggerCol != null && solidCollider.transform != transform)
+        {
+            Vector3 blockerScale = solidCollider.transform.localScale;
+            if (Mathf.Abs(blockerScale.x) > 0.0001f) baseSize.x /= Mathf.Abs(blockerScale.x);
+            if (Mathf.Abs(blockerScale.y) > 0.0001f) baseSize.y /= Mathf.Abs(blockerScale.y);
+        }
+        Vector2 openingSize = new Vector2(
+            Mathf.Max(baseSize.x, solidCollider.size.x, 1f),
+            Mathf.Max(baseSize.y, solidCollider.size.y, 1f)
+        );
+
         Vector2 spriteSize = renderer.sprite.bounds.size;
-        visual.localScale = new Vector3(solidCollider.size.x / spriteSize.x, solidCollider.size.y / spriteSize.y, 1f);
+        float safeSpriteX = spriteSize.x > 0.0001f ? spriteSize.x : 1f;
+        float safeSpriteY = spriteSize.y > 0.0001f ? spriteSize.y : 1f;
+        visual.localScale = new Vector3(openingSize.x / safeSpriteX, openingSize.y / safeSpriteY, 1f);
         visual.localPosition = (Vector3)solidCollider.offset - Vector3.Scale(renderer.sprite.bounds.center, visual.localScale);
 
         SpriteRenderer doorRenderer = GetComponent<SpriteRenderer>();
@@ -85,6 +117,24 @@ public class DeadEndDoorHandler : MonoBehaviour
 
         gameObject.name = gameObject.name + "_DeadEndSealed";
         Debug.Log($"[DeadEndDoorHandler] Door '{gameObject.name}' successfully converted into solid wall ('Mảng tường gạch phẳng lì').");
+    }
+
+    private Material ResolveParentWallMaterial()
+    {
+        RoomPiece parentRoom = GetComponentInParent<RoomPiece>();
+        if (parentRoom == null)
+            return null;
+
+        UnityEngine.Tilemaps.TilemapRenderer[] tilemapRenderers = parentRoom.GetComponentsInChildren<UnityEngine.Tilemaps.TilemapRenderer>(true);
+        foreach (var tr in tilemapRenderers)
+        {
+            if (tr != null && tr.name == "Tilemap_Walls" && tr.sharedMaterial != null)
+            {
+                return tr.sharedMaterial;
+            }
+        }
+
+        return null;
     }
 
     private Sprite FindDefaultSquare()

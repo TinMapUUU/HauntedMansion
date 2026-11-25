@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8021fab0e570a2046838d053dd186d0f, type: 3}
+  m_Name: WallTheme_Library
+  m_EditorClassIdentifier: Assembly-CSharp::WallThemeSO
+  northWall: {fileID: 11400000, guid: ec5b5ea01fe6c944da28e63087f1e86e, type: 2}
+  southWall: {fileID: 11400000, guid: 0ef35502d02803743a3c3df842449130, type: 2}
+  eastWall: {fileID: 11400000, guid: c03ed071b2a3cac49bba9940e217b6a3, type: 2}
+  westWall: {fileID: 11400000, guid: f1e292d7545c3c840a4f515fde3cb010, type: 2}
+  northWestCorner: {fileID: 11400000, guid: 0d305ba27b4961d4dba16728ef1fa587, type: 2}
+  northEastCorner: {fileID: 11400000, guid: 5e9c810129cd3bb499f73a906d1944e1, type: 2}
+  southWestCorner: {fileID: 11400000, guid: add46044697472949ab02da0dcda8741, type: 2}
+  southEastCorner: {fileID: 11400000, guid: 98ef5c309c2b0b4498d41e6345019eee, type: 2}

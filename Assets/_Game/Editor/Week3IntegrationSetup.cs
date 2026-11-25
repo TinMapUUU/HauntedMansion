@@ -31,8 +31,8 @@ namespace HauntedMansion.Editor
         {
             Debug.Log("[Week3IntegrationSetup] Starting integration setup...");
 
-            // 1. Setup Room Props with stationary upright visuals and corner clearances
-            RoomPropSetupUtility.SetupAllRoomProps();
+            // 1. Apply upgraded themed walls, floors, and room-appropriate stationary upright props
+            RoomGraphicsUpgradeUtility.UpgradeAllRoomGraphics();
 
             // 2. Clean duplicate props on Tilemap_Props in all room prefabs
             CleanDuplicatePropsOnTilemaps();

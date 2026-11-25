@@ -83,6 +83,7 @@ namespace HauntedMansion.Tests
             Test_Week3_MemberC_RoomDataSO_And_MirrorRoomRitual();
             Test_Week3_EdgeCases_ZeroAmmoGun_And_RealTimeRitual_And_PropCycles();
             Test_Week3_AllRooms_PropsStationary_DoorClearanceAllOrientations();
+            Test_StrategyA_WallReskinning_And_RoomGraphicsUpgrade();
 #endif
 
             Debug.Log("==========================================================");
@@ -1282,10 +1283,14 @@ namespace HauntedMansion.Tests
                                 caseName + "_DeliveredSprite");
                             Assert(wall != null && wall.sortingLayerName == "Walls",
                                 caseName + "_SortingLayerWalls", $"layer={wall?.sortingLayerName}");
+                            // Visual must stay centered on the blocker AND fill the full trigger opening (not the thin 0.2m physics blocker).
+                            // Here doorObject has localScale=(1.5, 0.75) rotated 90deg and trigger.size=(1, 1) -> expected world size=(0.75, 1.5).
+                            Vector2 expectedWorldSize = new Vector2(0.75f, 1.5f);
                             Assert(wall != null
                                 && Vector2.Distance(wall.bounds.center, blocker.bounds.center) < 0.001f
-                                && Vector2.Distance(wall.bounds.size, blocker.bounds.size) < 0.001f,
-                                caseName + "_VisualFitsBlocker");
+                                && Vector2.Distance(wall.bounds.size, expectedWorldSize) < 0.001f,
+                                caseName + "_VisualFillsOpening",
+                                $"centerDelta={(wall != null ? Vector2.Distance(wall.bounds.center, blocker.bounds.center) : -1f):F4}, size={wall?.bounds.size}, expected={expectedWorldSize}");
 
                             door.SealAsDeadEnd();
                             Assert(doorObject.GetComponentsInChildren<SpriteRenderer>(true).Length == 1
@@ -1295,6 +1300,39 @@ namespace HauntedMansion.Tests
                         {
                             DestroyImmediate(doorObject);
                         }
+                    }
+                }
+
+                // Verify standard 1:1 scale room doors (2x1 N/S and 1x2 E/W) are NOT squashed to 0.2m blocker thickness
+                foreach (DoorDirection stdDir in Enum.GetValues(typeof(DoorDirection)))
+                {
+                    bool horizontalOpening = stdDir == DoorDirection.North || stdDir == DoorDirection.South;
+                    Vector2 expectedOpening = horizontalOpening ? new Vector2(2f, 1f) : new Vector2(1f, 2f);
+                    GameObject stdDoorObj = new GameObject($"DeadEndWall_Standard_{stdDir}");
+                    try
+                    {
+                        stdDoorObj.transform.position = new Vector3(220f, 220f, 0f);
+                        BoxCollider2D stdTrigger = stdDoorObj.AddComponent<BoxCollider2D>();
+                        stdTrigger.isTrigger = true;
+                        stdTrigger.size = expectedOpening;
+                        ExplorationDoor stdDoor = stdDoorObj.AddComponent<ExplorationDoor>();
+                        stdDoor.Configure(stdDir, manager);
+
+                        stdDoor.SealAsDeadEnd();
+                        Physics2D.SyncTransforms();
+
+                        BoxCollider2D stdBlocker = stdDoorObj.transform.Find("Blocker").GetComponent<BoxCollider2D>();
+                        SpriteRenderer stdWall = stdBlocker.GetComponentInChildren<SpriteRenderer>();
+                        Assert(stdWall != null
+                            && Vector2.Distance(stdWall.bounds.size, expectedOpening) < 0.001f
+                            && stdWall.bounds.size.x >= 0.99f
+                            && stdWall.bounds.size.y >= 0.99f,
+                            $"DeadEndWall_Standard_{stdDir}_NotSquashedToThinBlocker",
+                            $"wallSize={stdWall?.bounds.size}, blockerSize={stdBlocker.bounds.size}, expected={expectedOpening}");
+                    }
+                    finally
+                    {
+                        DestroyImmediate(stdDoorObj);
                     }
                 }
 
@@ -1480,6 +1518,9 @@ namespace HauntedMansion.Tests
                     else if (tm.name == "Tilemap_Props") propsMap = tm;
                 }
 
+                // Template rooms (Corner/Straight/T) must still use Wall_DeadEnd_Flat exclusively.
+                // Themed rooms (Foyer, Kitchen, Library, WineCellar, etc.) may use any perimeter tile (Strategy A theming).
+                bool isTemplateRoom = label == "Room_Corner" || label == "Room_Straight" || label == "Room_T";
                 bool walls1mAndCorrectAsset = wallMap != null;
                 if (wallMap != null)
                 {
@@ -1491,7 +1532,13 @@ namespace HauntedMansion.Tests
                             bool isPerimeter = (x == -7 || x == 6 || y == -7 || y == 6);
                             if (tile != null)
                             {
-                                if (!isPerimeter || (wallTile != null && tile != wallTile))
+                                // Any tile must be on the perimeter (never interior)
+                                if (!isPerimeter)
+                                {
+                                    walls1mAndCorrectAsset = false;
+                                }
+                                // Template rooms must use exactly Wall_DeadEnd_Flat
+                                else if (isTemplateRoom && wallTile != null && tile != wallTile)
                                 {
                                     walls1mAndCorrectAsset = false;
                                 }
@@ -1499,7 +1546,7 @@ namespace HauntedMansion.Tests
                         }
                     }
                 }
-                Assert(walls1mAndCorrectAsset, $"{label}_Walls_1mPerimeter_WallDeadEndFlat");
+                Assert(walls1mAndCorrectAsset, $"{label}_Walls_1mPerimeter_{(isTemplateRoom ? "WallDeadEndFlat" : "AnyThemedTile")}");
 
                 bool floorFull12x12 = floorMap != null;
                 if (floorMap != null)
@@ -3494,6 +3541,402 @@ namespace HauntedMansion.Tests
                 }
 
                 UnityEngine.Object.DestroyImmediate(instance);
+            }
+        }
+
+        private void Test_StrategyA_WallReskinning_And_RoomGraphicsUpgrade()
+        {
+            // 1. All 11 WallThemeSO assets exist and have all 8 directional tiles wired
+            string[] expectedWallThemes = new[]
+            {
+                "WallTheme_Armory", "WallTheme_Conservatory", "WallTheme_Crypt", "WallTheme_Foyer",
+                "WallTheme_Kitchen", "WallTheme_Laboratory", "WallTheme_Library", "WallTheme_MirrorRoom",
+                "WallTheme_Study", "WallTheme_Vault", "WallTheme_WineCellar"
+            };
+            int completeThemes = 0;
+            foreach (string themeName in expectedWallThemes)
+            {
+                WallThemeSO theme = UnityEditor.AssetDatabase.LoadAssetAtPath<WallThemeSO>($"Assets/_Game/Data/WallThemes/{themeName}.asset");
+                if (theme != null && theme.IsComplete)
+                    completeThemes++;
+            }
+            Assert(completeThemes == 11, "StrategyA_All11WallThemeSO_Complete", $"Found {completeThemes}/11 complete themes");
+
+            // 2. All 13 approved hero prop prefabs exist with SpriteRenderer, UprightPropVisual, and Layer 8 (Props)
+            string[] heroPropNames = new[]
+            {
+                "Prop_Grandfather_Clock",
+                "Prop_Stone_Fireplace",
+                "Prop_Gun_Cabinet_1920s",
+                "Prop_Vault_SafeDoor",
+                "Prop_Brick_Planter",
+                "Decal_Shattered_Glass",
+                "Prop_Detective_Corkboard",
+                "Prop_Stone_Sarcophagus",
+                "Prop_Kitchen_Counter",
+                "Prop_Alchemy_Table",
+                "Prop_Bubbling_Alembic",
+                "Prop_Haunted_Mirror",
+                "Prop_WroughtIron_Chandelier"
+            };
+            int validHeroPrefabs = 0;
+            foreach (string heroName in heroPropNames)
+            {
+                GameObject hp = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Game/Prefabs/Props/{heroName}.prefab");
+                SpriteRenderer sr = hp != null ? hp.GetComponentInChildren<SpriteRenderer>(true) : null;
+                UprightPropVisual up = hp != null ? hp.GetComponentInChildren<UprightPropVisual>(true) : null;
+                if (hp != null && hp.layer == 8 && sr != null && sr.sprite != null && up != null)
+                    validHeroPrefabs++;
+            }
+            Assert(validHeroPrefabs == 13, "GraphicsUpgrade_All13HeroPropPrefabs_Valid", $"Valid {validHeroPrefabs}/13");
+
+            // 3. Strategy A runtime rotation verification (4 cardinal edges + 4 corners + counter-rotation matrix + door openings stay null)
+            WallThemeSO foyerTheme = UnityEditor.AssetDatabase.LoadAssetAtPath<WallThemeSO>("Assets/_Game/Data/WallThemes/WallTheme_Foyer.asset");
+            Assert(foyerTheme != null && foyerTheme.IsComplete, "StrategyA_FoyerTheme_LoadedForRuntimeTest");
+            if (foyerTheme != null && foyerTheme.IsComplete)
+            {
+                GameObject roomObj = new GameObject("Test_StrategyA_RuntimeRoom");
+                try
+                {
+                    RoomPiece piece = roomObj.AddComponent<RoomPiece>();
+                    BoxCollider2D bounds = roomObj.AddComponent<BoxCollider2D>();
+                    bounds.size = new Vector2(14f, 14f);
+                    typeof(RoomPiece).GetField("placementBounds", BindingFlags.NonPublic | BindingFlags.Instance)?.SetValue(piece, bounds);
+
+                    GameObject gridObj = new GameObject("Grid");
+                    gridObj.transform.SetParent(roomObj.transform, false);
+                    gridObj.AddComponent<Grid>();
+
+                    GameObject wallMapObj = new GameObject("Tilemap_Walls");
+                    wallMapObj.transform.SetParent(gridObj.transform, false);
+                    Tilemap wallMap = wallMapObj.AddComponent<Tilemap>();
+                    wallMapObj.AddComponent<TilemapRenderer>();
+
+                    // Paint full 14x14 perimeter EXCEPT 2-tile door openings at North (-1,6),(0,6) and West (-7,-1),(-7,0)
+                    for (int y = -7; y <= 6; y++)
+                    {
+                        for (int x = -7; x <= 6; x++)
+                        {
+                            bool isPerimeter = (x == -7 || x == 6 || y == -7 || y == 6);
+                            if (!isPerimeter) continue;
+                            bool isNorthDoor = y == 6 && (x == -1 || x == 0);
+                            bool isWestDoor = x == -7 && (y == -1 || y == 0);
+                            if (isNorthDoor || isWestDoor) continue;
+                            wallMap.SetTile(new Vector3Int(x, y, 0), foyerTheme.northWall);
+                        }
+                    }
+
+                    WorldOrientedWallReskin reskin = roomObj.AddComponent<WorldOrientedWallReskin>();
+                    reskin.Configure(foyerTheme, wallMap);
+                    reskin.ApplyForRotationSteps(0);
+
+                    Vector3Int posN = new Vector3Int(2, 6, 0);
+                    Vector3Int posE = new Vector3Int(6, 2, 0);
+                    Vector3Int posS = new Vector3Int(2, -7, 0);
+                    Vector3Int posW = new Vector3Int(-7, 2, 0);
+                    Vector3Int posNW = new Vector3Int(-7, 6, 0);
+                    Vector3Int posNE = new Vector3Int(6, 6, 0);
+                    Vector3Int posSE = new Vector3Int(6, -7, 0);
+                    Vector3Int posSW = new Vector3Int(-7, -7, 0);
+                    Vector3Int doorGapN = new Vector3Int(0, 6, 0);
+                    Vector3Int doorGapW = new Vector3Int(-7, 0, 0);
+
+                    // Step 0 (0 deg): local == world, tile matrix Z == 0 deg
+                    Assert(wallMap.GetTile(posN) == foyerTheme.northWall &&
+                           wallMap.GetTile(posE) == foyerTheme.eastWall &&
+                           wallMap.GetTile(posS) == foyerTheme.southWall &&
+                           wallMap.GetTile(posW) == foyerTheme.westWall &&
+                           wallMap.GetTile(posNW) == foyerTheme.northWestCorner &&
+                           wallMap.GetTile(posNE) == foyerTheme.northEastCorner &&
+                           wallMap.GetTile(posSE) == foyerTheme.southEastCorner &&
+                           wallMap.GetTile(posSW) == foyerTheme.southWestCorner &&
+                           wallMap.GetTile(doorGapN) == null &&
+                           wallMap.GetTile(doorGapW) == null,
+                        "StrategyA_Step0_All8SlotsAndDoorGapsCorrect");
+
+                    // Preview mode should stay 0.45f alpha across rotations
+                    piece.SetPreview(true);
+
+                    // Step 1 (90 deg CW): local W->world N, N->E, E->S, S->W; SW->NW, NW->NE, NE->SE, SE->SW; matrix Z == +90 deg
+                    piece.Rotate90Clockwise();
+                    float matZ1 = wallMap.GetTransformMatrix(posW).rotation.eulerAngles.z;
+                    Assert(wallMap.GetTile(posW) == foyerTheme.northWall &&
+                           wallMap.GetTile(posN) == foyerTheme.eastWall &&
+                           wallMap.GetTile(posE) == foyerTheme.southWall &&
+                           wallMap.GetTile(posS) == foyerTheme.westWall &&
+                           wallMap.GetTile(posSW) == foyerTheme.northWestCorner &&
+                           wallMap.GetTile(posNW) == foyerTheme.northEastCorner &&
+                           wallMap.GetTile(posNE) == foyerTheme.southEastCorner &&
+                           wallMap.GetTile(posSE) == foyerTheme.southWestCorner &&
+                           wallMap.GetTile(doorGapN) == null &&
+                           wallMap.GetTile(doorGapW) == null &&
+                           Mathf.Abs(Mathf.DeltaAngle(90f, matZ1)) < 0.1f &&
+                           Mathf.Approximately(wallMap.color.a, 0.45f),
+                        "StrategyA_Step1_90CW_ReskinsWorldOrientedAndCounterRotatesMatrix",
+                        $"matZ1={matZ1:F1}, alpha={wallMap.color.a:F2}");
+
+                    // Step 2 (180 deg): local S->world N, N->S, W->E, E->W; SE->NW, SW->NE, NW->SE, NE->SW; matrix Z == +180 deg
+                    piece.Rotate90Clockwise();
+                    float matZ2 = wallMap.GetTransformMatrix(posS).rotation.eulerAngles.z;
+                    Assert(wallMap.GetTile(posS) == foyerTheme.northWall &&
+                           wallMap.GetTile(posW) == foyerTheme.eastWall &&
+                           wallMap.GetTile(posN) == foyerTheme.southWall &&
+                           wallMap.GetTile(posE) == foyerTheme.westWall &&
+                           wallMap.GetTile(posSE) == foyerTheme.northWestCorner &&
+                           wallMap.GetTile(posSW) == foyerTheme.northEastCorner &&
+                           wallMap.GetTile(posNW) == foyerTheme.southEastCorner &&
+                           wallMap.GetTile(posNE) == foyerTheme.southWestCorner &&
+                           Mathf.Abs(Mathf.DeltaAngle(180f, matZ2)) < 0.1f,
+                        "StrategyA_Step2_180_ReskinsWorldOrientedAndCounterRotatesMatrix",
+                        $"matZ2={matZ2:F1}");
+
+                    // Step 3 (270 deg CW): local E->world N, S->E, W->S, N->W; NE->NW, SE->NE, SW->SE, NW->SW; matrix Z == +270 deg
+                    piece.Rotate90Clockwise();
+                    float matZ3 = wallMap.GetTransformMatrix(posE).rotation.eulerAngles.z;
+                    Assert(wallMap.GetTile(posE) == foyerTheme.northWall &&
+                           wallMap.GetTile(posS) == foyerTheme.eastWall &&
+                           wallMap.GetTile(posW) == foyerTheme.southWall &&
+                           wallMap.GetTile(posN) == foyerTheme.westWall &&
+                           wallMap.GetTile(posNE) == foyerTheme.northWestCorner &&
+                           wallMap.GetTile(posSE) == foyerTheme.northEastCorner &&
+                           wallMap.GetTile(posSW) == foyerTheme.southEastCorner &&
+                           wallMap.GetTile(posNW) == foyerTheme.southWestCorner &&
+                           Mathf.Abs(Mathf.DeltaAngle(270f, matZ3)) < 0.1f,
+                        "StrategyA_Step3_270CW_ReskinsWorldOrientedAndCounterRotatesMatrix",
+                        $"matZ3={matZ3:F1}");
+
+                    // Step 4 (360 deg full cycle back to 0)
+                    piece.Rotate90Clockwise();
+                    float matZ0 = wallMap.GetTransformMatrix(posN).rotation.eulerAngles.z;
+                    Assert(wallMap.GetTile(posN) == foyerTheme.northWall &&
+                           wallMap.GetTile(posNW) == foyerTheme.northWestCorner &&
+                           Mathf.Abs(Mathf.DeltaAngle(0f, matZ0)) < 0.1f,
+                        "StrategyA_Step4_360Cycle_RestoresInitialTilesAndIdentityMatrix",
+                        $"matZ0={matZ0:F1}");
+
+                    // Edge cases: negative & overflow rotation steps
+                    reskin.ApplyForRotationSteps(-1);
+                    Assert(wallMap.GetTile(posE) == foyerTheme.northWall && reskin.LastAppliedRotationSteps == 3,
+                        "StrategyA_EdgeCase_NegativeRotationStepNormalizedTo3");
+                    reskin.ApplyForRotationSteps(5);
+                    Assert(wallMap.GetTile(posW) == foyerTheme.northWall && reskin.LastAppliedRotationSteps == 1,
+                        "StrategyA_EdgeCase_OverflowRotationStepNormalizedTo1");
+
+                    // Edge case: null theme does not throw
+                    reskin.Configure(null, wallMap);
+                    reskin.ApplyForRotationSteps(2);
+                    Assert(true, "StrategyA_EdgeCase_NullThemeSafeNoOp");
+                }
+                finally
+                {
+                    DestroyImmediate(roomObj);
+                }
+            }
+
+            // 4. Verify all 10 bespoke rooms have distinct WallThemeSOs, no broken BanquetTable, DoubleWineBarrels only in WineCellar, and all 13 hero props wired
+            string[] bespokeRooms = new[]
+            {
+                "Room_Foyer", "Room_Armory", "Room_Attic", "Room_Conservatory", "Room_Crypt",
+                "Room_Kitchen", "Room_Laboratory", "Room_Library", "Room_MirrorRoom", "Room_WineCellar"
+            };
+            HashSet<WallThemeSO> uniqueThemes = new HashSet<WallThemeSO>();
+            HashSet<string> placedHeroProps = new HashSet<string>();
+            bool anyBanquetTable = false;
+            bool doubleWineBarrelsOutsideCellar = false;
+            bool doubleWineBarrelsInCellar = false;
+
+            foreach (string roomName in bespokeRooms)
+            {
+                GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Game/Prefabs/Rooms/{roomName}.prefab");
+                Assert(prefab != null, $"GraphicsUpgrade_{roomName}_Loaded");
+                if (prefab == null) continue;
+
+                WorldOrientedWallReskin reskin = prefab.GetComponent<WorldOrientedWallReskin>();
+                Assert(reskin != null && reskin.WallTheme != null && reskin.WallTheme.IsComplete,
+                    $"GraphicsUpgrade_{roomName}_HasCompleteWallThemeReskin");
+                if (reskin != null && reskin.WallTheme != null)
+                    uniqueThemes.Add(reskin.WallTheme);
+
+                Transform props = prefab.transform.Find("Props");
+                Assert(props != null && props.childCount >= 3, $"GraphicsUpgrade_{roomName}_HasPropsContainer");
+                if (props != null)
+                {
+                    for (int i = 0; i < props.childCount; i++)
+                    {
+                        string childName = props.GetChild(i).name;
+                        if (childName.IndexOf("BanquetTable", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            childName.IndexOf("DiningTable", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            anyBanquetTable = true;
+                        }
+                        if (childName.IndexOf("DoubleWineBarrels", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            if (roomName == "Room_WineCellar") doubleWineBarrelsInCellar = true;
+                            else doubleWineBarrelsOutsideCellar = true;
+                        }
+                        foreach (string hero in heroPropNames)
+                        {
+                            if (childName.StartsWith(hero, StringComparison.OrdinalIgnoreCase))
+                                placedHeroProps.Add(hero);
+                        }
+                    }
+                }
+            }
+
+            Assert(uniqueThemes.Count == 10, "GraphicsUpgrade_All10BespokeRooms_HaveDistinctWallThemes", $"Unique themes={uniqueThemes.Count}");
+            Assert(!anyBanquetTable, "GraphicsUpgrade_ZeroBanquetOrDiningTablesAcrossAllRooms");
+            Assert(doubleWineBarrelsInCellar && !doubleWineBarrelsOutsideCellar,
+                "GraphicsUpgrade_DoubleWineBarrels_OnlyInWineCellar",
+                $"inCellar={doubleWineBarrelsInCellar}, outside={doubleWineBarrelsOutsideCellar}");
+            Assert(placedHeroProps.Count == 13, "GraphicsUpgrade_All13HeroProps_PlacedAcrossMansionRooms",
+                $"Placed {placedHeroProps.Count}/13 hero props");
+
+            // Verify Room_Foyer props also meet >= 2.45m door clearance and stationary upright rotation
+            GameObject foyerPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Rooms/Room_Foyer.prefab");
+            if (foyerPrefab != null)
+            {
+                GameObject foyerInst = UnityEngine.Object.Instantiate(foyerPrefab, Vector3.zero, Quaternion.identity);
+                try
+                {
+                    Physics2D.SyncTransforms();
+                    Transform foyerProps = foyerInst.transform.Find("Props");
+                    Collider2D[] foyerCols = foyerProps != null ? foyerProps.GetComponentsInChildren<Collider2D>(true) : new Collider2D[0];
+                    RoomPiece foyerPiece = foyerInst.GetComponent<RoomPiece>();
+                    bool foyerClearanceOk = foyerCols.Length >= 3;
+                    for (int step = 0; step < 4; step++)
+                    {
+                        foreach (DoorMarker door in foyerInst.GetComponentsInChildren<DoorMarker>(true))
+                        {
+                            if (!door.HasDoor) continue;
+                            Vector2 dPos = door.transform.position;
+                            foreach (Collider2D col in foyerCols)
+                            {
+                                if (Vector2.Distance(dPos, col.ClosestPoint(dPos)) < 2.45f)
+                                    foyerClearanceOk = false;
+                            }
+                        }
+                        foyerPiece.Rotate90Clockwise();
+                    }
+                    Assert(foyerClearanceOk, "GraphicsUpgrade_RoomFoyer_DoorClearanceGTE2_45mAllOrientations");
+                }
+                finally
+                {
+                    DestroyImmediate(foyerInst);
+                }
+            }
+
+            // 5. Verify template rooms remain untouched (no WorldOrientedWallReskin)
+            foreach (string tpl in new[] { "Room_Corner", "Room_Straight", "Room_T" })
+            {
+                GameObject tplPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Game/Prefabs/Rooms/{tpl}.prefab");
+                Assert(tplPrefab != null && tplPrefab.GetComponent<WorldOrientedWallReskin>() == null,
+                    $"GraphicsUpgrade_Template_{tpl}_Untouched");
+            }
+
+            // 6. Verify ZERO legacy Floor_Wood_Dark tiles remain in ANY cell (including doorway thresholds) of all 10 bespoke rooms
+            TileBase legacyFloorWood = UnityEditor.AssetDatabase.LoadAssetAtPath<TileBase>("Assets/_Game/Art/Tiles/Floor_Wood_Dark.asset");
+            foreach (string roomName in bespokeRooms)
+            {
+                GameObject prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Game/Prefabs/Rooms/{roomName}.prefab");
+                if (prefab == null) continue;
+                bool hasLegacyFloor = legacyFloorWood != null && RoomHasFloorTile(prefab, legacyFloorWood);
+                Assert(!hasLegacyFloor, $"GraphicsUpgrade_{roomName}_ZeroLegacyFloorWoodInInteriorOrDoorways");
+            }
+
+            // 7. Verify Room_Foyer overhead chandelier clears player spawn at (0, 0)
+            if (foyerPrefab != null)
+            {
+                Transform chandelier = foyerPrefab.transform.Find("Props/Prop_WroughtIron_Chandelier");
+                Assert(chandelier != null && chandelier.localPosition.y >= 2.0f,
+                    "GraphicsUpgrade_RoomFoyer_ChandelierClearsPlayerSpawn",
+                    $"pos={chandelier?.localPosition}");
+            }
+
+            // 8. Verify pre-rotated room Awake() syncs RoomPiece.RotationSteps & WorldOrientedWallReskin automatically
+            GameObject armoryPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Rooms/Room_Armory.prefab");
+            if (armoryPrefab != null)
+            {
+                GameObject preRotInst = UnityEngine.Object.Instantiate(armoryPrefab, new Vector3(400f, 400f, 0f), Quaternion.Euler(0f, 0f, -90f));
+                try
+                {
+                    RoomPiece preRotPiece = preRotInst.GetComponent<RoomPiece>();
+                    WorldOrientedWallReskin preRotReskin = preRotInst.GetComponent<WorldOrientedWallReskin>();
+                    // In EditMode batchmode tests, Unity does not auto-invoke Awake() on Instantiate; invoke Awake() directly on
+                    // WorldOrientedWallReskin BEFORE RoomPiece.Awake() to verify both Awake execution-order independence and pre-rotated sync.
+                    if (!Application.isPlaying && preRotReskin != null)
+                    {
+                        typeof(WorldOrientedWallReskin).GetMethod("Awake", BindingFlags.NonPublic | BindingFlags.Instance)?.Invoke(preRotReskin, null);
+                    }
+                    Tilemap preRotWallMap = preRotReskin != null ? preRotReskin.WallTilemap : null;
+                    WallThemeSO armoryTheme = preRotReskin != null ? preRotReskin.WallTheme : null;
+
+                    // Local North cell (2,6) is now at world East; local West cell (-7,2) is now at world North
+                    float matZ = preRotWallMap != null ? preRotWallMap.GetTransformMatrix(new Vector3Int(2, 6, 0)).rotation.eulerAngles.z : -1f;
+                    Assert(preRotPiece != null && preRotPiece.RotationSteps == 1 &&
+                           preRotPiece.GetDoorFacing(DoorDirection.East) != null &&
+                           preRotPiece.GetDoorFacing(DoorDirection.West) != null &&
+                           preRotReskin != null && preRotReskin.LastAppliedRotationSteps == 1 &&
+                           preRotWallMap != null && armoryTheme != null &&
+                           preRotWallMap.GetTile(new Vector3Int(2, 6, 0)) == armoryTheme.eastWall &&
+                           preRotWallMap.GetTile(new Vector3Int(-7, 2, 0)) == armoryTheme.northWall &&
+                           Mathf.Abs(Mathf.DeltaAngle(90f, matZ)) < 0.1f,
+                        "StrategyA_PreRotatedRoom_AwakeSyncsRotationStepsAndReskinsWalls",
+                        $"steps={preRotPiece?.RotationSteps}, reskinSteps={preRotReskin?.LastAppliedRotationSteps}, matZ={matZ:F1}");
+                }
+                finally
+                {
+                    DestroyImmediate(preRotInst);
+                }
+
+                // 9. Verify real Physics2D TilemapCollider2D wall collisions & passable rotated doorways after preview->rotate->confirm
+                GameObject physRoom = UnityEngine.Object.Instantiate(armoryPrefab, new Vector3(500f, 500f, 0f), Quaternion.identity);
+                try
+                {
+                    RoomPiece physPiece = physRoom.GetComponent<RoomPiece>();
+                    physPiece.SetPreview(true);
+                    physPiece.Rotate90Clockwise(); // Armory N/S doors become E/W doors; N/S perimeter cells become solid walls
+                    physPiece.SetPreview(false);
+                    Physics2D.SyncTransforms();
+
+                    TilemapCollider2D wallCol = physRoom.transform.Find("Grid/Tilemap_Walls")?.GetComponent<TilemapCollider2D>();
+                    // World North perimeter center (500, 506.5) should hit wall collider; world East doorway center (506.5, 500) should NOT hit wall collider
+                    bool northWallBlocked = false;
+                    foreach (Collider2D h in Physics2D.OverlapPointAll(new Vector2(500f, 506.5f)))
+                    {
+                        if (h == wallCol) northWallBlocked = true;
+                    }
+                    bool eastDoorwayOpen = true;
+                    foreach (Collider2D h in Physics2D.OverlapPointAll(new Vector2(506.5f, 500f)))
+                    {
+                        if (h == wallCol) eastDoorwayOpen = false;
+                    }
+                    Assert(wallCol != null && wallCol.enabled && northWallBlocked && eastDoorwayOpen,
+                        "StrategyA_RotatedRoom_Physics2D_TilemapColliderMatchesRotatedWallsAndDoorways",
+                        $"northWallBlocked={northWallBlocked}, eastDoorwayOpen={eastDoorwayOpen}");
+
+                    // 10. Verify DeadEndDoorHandler on rotated real room inherits URP 2D lit wall material and fills 1x2m vertical opening
+                    Sprite deliveredWallSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/Art/Tiles/Wall_DeadEnd_Flat.png");
+                    DoorMarker eastDoorMarker = physPiece.GetDoorFacing(DoorDirection.East);
+                    ExplorationDoor eastExpDoor = eastDoorMarker != null ? eastDoorMarker.GetComponent<ExplorationDoor>() : null;
+                    if (eastExpDoor == null && eastDoorMarker != null)
+                        eastExpDoor = eastDoorMarker.gameObject.AddComponent<ExplorationDoor>();
+                    eastExpDoor.Configure(DoorDirection.East, null);
+                    DeadEndDoorHandler deadEnd = eastExpDoor.gameObject.AddComponent<DeadEndDoorHandler>();
+                    deadEnd.ConvertToSolidWall(deliveredWallSprite);
+                    Physics2D.SyncTransforms();
+
+                    SpriteRenderer brickSr = eastExpDoor.transform.Find("Blocker/BrickWallVisual")?.GetComponent<SpriteRenderer>();
+                    TilemapRenderer wallRenderer = physRoom.transform.Find("Grid/Tilemap_Walls")?.GetComponent<TilemapRenderer>();
+                    Assert(brickSr != null && wallRenderer != null &&
+                           brickSr.sharedMaterial == wallRenderer.sharedMaterial &&
+                           Vector2.Distance(brickSr.bounds.size, new Vector2(1f, 2f)) < 0.01f,
+                        "DeadEndWall_RotatedRealRoom_InheritsLitWallMaterialAndFills1x2Opening",
+                        $"mat={brickSr?.sharedMaterial?.name}, wallMat={wallRenderer?.sharedMaterial?.name}, size={brickSr?.bounds.size}");
+                }
+                finally
+                {
+                    DestroyImmediate(physRoom);
+                }
             }
         }
 #endif
