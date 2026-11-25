@@ -13,10 +13,12 @@ MonoBehaviour:
   m_Name: RoomData_Crypt
   m_EditorClassIdentifier: Assembly-CSharp::RoomDataSO
   roomName: Crypt
-  roomType: 2
+  roomType: 3
   scenarioAffinity: 1
   roomPrefab: {fileID: 8329864545218218643, guid: ece622840d784596874462d17dc96278, type: 3}
-  description: Chilling whispers echo from cold stone sarcophagi.
+  description: "\xC1nh \u0111u\u1ED1c ch\u1EADp ch\u1EDDn soi r\u1ECDi nh\u1EEFng
+    bia m\u1ED9 c\u1ED5 v\xE0 chi\u1EBFc quan t\xE0i \u0111\xE1 b\u1ECB c\xE0o x\u01B0\u1EDBc
+    t\u1EEB b\xEAn trong."
   isSafeRoom: 0
   isGunRoom: 0
   isWineCellar: 0

@@ -31,6 +31,7 @@ namespace HauntedMansion.Items
         public int GunAmmo => gunAmmo;
 
         public bool HasGun => items.Exists(i => i.itemType == ItemType.Gun);
+        public bool HasInfiniteAmmo => HasGun;
         public bool HasArmor => items.Exists(i => i.itemType == ItemType.Armor);
         public bool HasShoes => items.Exists(i => i.itemType == ItemType.Shoes);
 
@@ -153,16 +154,16 @@ namespace HauntedMansion.Items
 
         public bool ConsumeGunAmmo(int amount = 1)
         {
-            if (gunAmmo >= amount)
+            // Infinite ammo rule: any owned gun can fire endlessly without depleting ammo to 0.
+            if (HasGun)
             {
-                gunAmmo -= amount;
                 OnAmmoChanged?.Invoke(gunAmmo);
                 NotifyChanged();
-                Debug.Log($"[InventoryManager] Consumed {amount} ammo. Remaining: {gunAmmo}");
+                Debug.Log($"[InventoryManager] Fired gun (Infinite Ammo ∞).");
                 return true;
             }
 
-            Debug.LogWarning("[InventoryManager] Out of ammo!");
+            Debug.LogWarning("[InventoryManager] Cannot fire: no gun in inventory!");
             return false;
         }
 

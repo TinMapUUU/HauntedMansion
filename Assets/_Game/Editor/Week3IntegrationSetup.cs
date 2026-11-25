@@ -12,6 +12,7 @@ namespace HauntedMansion.Editor
         private static readonly string[] BespokeRoomPaths = new string[]
         {
             "Assets/_Game/Prefabs/Rooms/Room_Conservatory.prefab",
+            "Assets/_Game/Prefabs/Rooms/Room_Study.prefab",
             "Assets/_Game/Prefabs/Rooms/Room_Armory.prefab",
             "Assets/_Game/Prefabs/Rooms/Room_Attic.prefab",
             "Assets/_Game/Prefabs/Rooms/Room_Crypt.prefab",
@@ -26,12 +27,23 @@ namespace HauntedMansion.Editor
             "Assets/_Game/Prefabs/Rooms/Room_T.prefab"
         };
 
+        [MenuItem("Tools/Haunted Mansion/Execute All Vietnamese Overhaul Setup")]
+        public static void ExecuteAllOverhaulSetup()
+        {
+            GothicFontAssetGenerator.GenerateGothicFontAsset();
+            ExecuteIntegrationSetup();
+            LightingSetupUtility.SetupWeek3ArtAndLighting();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[Week3IntegrationSetup] ALL Vietnamese Overhaul setup COMPLETED!");
+        }
+
         [MenuItem("Tools/Haunted Mansion/Execute Week 3 Integration Setup")]
         public static void ExecuteIntegrationSetup()
         {
-            Debug.Log("[Week3IntegrationSetup] Starting integration setup...");
+            Debug.Log("[Week3IntegrationSetup] Starting integration setup (11 Rooms + Lighting + Storytelling)...");
 
-            // 1. Apply upgraded themed walls, floors, and room-appropriate stationary upright props
+            // 1. Apply upgraded themed walls, floors, baked prop Light2Ds, packs, and 11 bespoke rooms
             RoomGraphicsUpgradeUtility.UpgradeAllRoomGraphics();
 
             // 2. Clean duplicate props on Tilemap_Props in all room prefabs
@@ -40,8 +52,8 @@ namespace HauntedMansion.Editor
             // 3. Attach MirrorRoomRitual to Room_MirrorRoom.prefab
             SetupMirrorRoomRitual();
 
-            // 4. Generate 10 RoomDataSO assets
-            Generate10RoomDataAssets();
+            // 4. Generate all 11 RoomDataSO assets with evocative Gothic lore descriptions
+            Generate11RoomDataAssets();
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -106,7 +118,9 @@ namespace HauntedMansion.Editor
             PrefabUtility.UnloadPrefabContents(root);
         }
 
-        public static void Generate10RoomDataAssets()
+        public static void Generate10RoomDataAssets() => Generate11RoomDataAssets();
+
+        public static void Generate11RoomDataAssets()
         {
             string dataDir = "Assets/_Game/Data/Rooms";
             if (!Directory.Exists(dataDir))
@@ -116,53 +130,58 @@ namespace HauntedMansion.Editor
 
             CreateOrUpdateRoomDataSO("RoomData_Foyer", "Foyer", RoomType.Foyer, ScenarioType.None,
                 "Assets/_Game/Prefabs/Rooms/Room_Foyer.prefab",
-                "Grand entrance foyer of the haunted mansion. Safe haven.",
+                "Chiếc đồng hồ quả lắc dừng lại lúc 11:47 đêm — ánh lửa lò sưởi giữ ấm nơi ngưỡng cửa trước cơn bão.",
                 isSafe: true, isGun: false, isWine: false, isLib: false, isMirror: false, itemProb: 0f);
 
             CreateOrUpdateRoomDataSO("RoomData_Study", "Study", RoomType.Normal, ScenarioType.None,
-                "Assets/_Game/Prefabs/Rooms/Room_Conservatory.prefab",
-                "Quiet study filled with antique desks and manuscripts.",
+                "Assets/_Game/Prefabs/Rooms/Room_Study.prefab",
+                "Những sợi chỉ đỏ nối ảnh các điều tra viên mất tích trên bảng ghim bên cạnh chiếc két sắt khóa kín.",
                 isSafe: false, isGun: false, isWine: false, isLib: false, isMirror: false, itemProb: 0.2f);
-
-            CreateOrUpdateRoomDataSO("RoomData_Armory", "Armory", RoomType.Item, ScenarioType.None,
-                "Assets/_Game/Prefabs/Rooms/Room_Armory.prefab",
-                "An ancient rack of firearms. An Old Revolver rests here.",
-                isSafe: false, isGun: true, isWine: false, isLib: false, isMirror: false, itemProb: 1.0f);
-
-            CreateOrUpdateRoomDataSO("RoomData_Attic", "Attic", RoomType.Normal, ScenarioType.None,
-                "Assets/_Game/Prefabs/Rooms/Room_Attic.prefab",
-                "Dusty attic under creaking gothic rafters.",
-                isSafe: false, isGun: false, isWine: false, isLib: false, isMirror: false, itemProb: 0.3f);
-
-            CreateOrUpdateRoomDataSO("RoomData_Crypt", "Crypt", RoomType.Item, ScenarioType.Ghost,
-                "Assets/_Game/Prefabs/Rooms/Room_Crypt.prefab",
-                "Chilling whispers echo from cold stone sarcophagi.",
-                isSafe: false, isGun: false, isWine: false, isLib: false, isMirror: false, itemProb: 0.8f);
-
-            CreateOrUpdateRoomDataSO("RoomData_Laboratory", "Laboratory", RoomType.Item, ScenarioType.None,
-                "Assets/_Game/Prefabs/Rooms/Room_Laboratory.prefab",
-                "Alchemy lab containing swift Leather Shoes (+1 Speed).",
-                isSafe: false, isGun: false, isWine: false, isLib: false, isMirror: false, itemProb: 1.0f);
-
-            CreateOrUpdateRoomDataSO("RoomData_MirrorRoom", "Mirror Room", RoomType.Event, ScenarioType.Ghost,
-                "Assets/_Game/Prefabs/Rooms/Room_MirrorRoom.prefab",
-                "A hall of mirrors where dark spirits coalesce. Perform the ritual here.",
-                isSafe: false, isGun: false, isWine: false, isLib: false, isMirror: true, itemProb: 0f);
 
             CreateOrUpdateRoomDataSO("RoomData_Library", "Library", RoomType.Normal, ScenarioType.None,
                 "Assets/_Game/Prefabs/Rooms/Room_Library.prefab",
-                "Dusty tomes of occult lore line the shelves.",
+                "Ánh trăng lạnh rọi qua những giá sách cao vút nơi hồn ma vị quản thư vẫn lật giở các trang cổ thư cấm.",
                 isSafe: false, isGun: false, isWine: false, isLib: true, isMirror: false, itemProb: 0.5f);
+
+            CreateOrUpdateRoomDataSO("RoomData_Kitchen", "Kitchen", RoomType.Normal, ScenarioType.None,
+                "Assets/_Game/Prefabs/Rooms/Room_Kitchen.prefab",
+                "Than hồng vẫn cháy rực trong bếp gang dù bữa tiệc nửa đêm đã bị bỏ dở trong hỗn loạn.",
+                isSafe: false, isGun: false, isWine: false, isLib: false, isMirror: false, itemProb: 0.2f);
 
             CreateOrUpdateRoomDataSO("RoomData_Conservatory", "Conservatory", RoomType.Normal, ScenarioType.None,
                 "Assets/_Game/Prefabs/Rooms/Room_Conservatory.prefab",
-                "Overgrown conservatory under shattered glass panes.",
+                "Những tấm kính vỡ để mưa bão nuôi lớn bụi gai đen và hoa đỏ độc quanh đài phun nước phủ rêu.",
                 isSafe: false, isGun: false, isWine: false, isLib: false, isMirror: false, itemProb: 0.3f);
+
+            CreateOrUpdateRoomDataSO("RoomData_Attic", "Attic", RoomType.Item, ScenarioType.None,
+                "Assets/_Game/Prefabs/Rooms/Room_Attic.prefab",
+                "Dưới những xà gỗ mục và hòm đồ bỏ quên có giấu một chiếc áo giáp chống đạn gia cố.",
+                isSafe: false, isGun: false, isWine: false, isLib: false, isMirror: false, itemProb: 1.0f);
+
+            CreateOrUpdateRoomDataSO("RoomData_Armory", "Armory", RoomType.Item, ScenarioType.None,
+                "Assets/_Game/Prefabs/Rooms/Room_Armory.prefab",
+                "Ánh lửa lò than phản chiếu trên thanh kiếm gỉ và tủ súng cổ cất giữ khẩu súng lục bạc.",
+                isSafe: false, isGun: true, isWine: false, isLib: false, isMirror: false, itemProb: 1.0f);
 
             CreateOrUpdateRoomDataSO("RoomData_WineCellar", "Wine Cellar", RoomType.Event, ScenarioType.Maniac,
                 "Assets/_Game/Prefabs/Rooms/Room_WineCellar.prefab",
-                "Dark damp cellar with an ominous massive iron chandelier overhead.",
+                "Những thùng rượu ẩm mốc bốc mùi rượu chua dưới chiếc đèn chùm sắt khổng lồ treo bằng sợi cáp sờn.",
                 isSafe: false, isGun: false, isWine: true, isLib: false, isMirror: false, itemProb: 0f);
+
+            CreateOrUpdateRoomDataSO("RoomData_Laboratory", "Laboratory", RoomType.Item, ScenarioType.None,
+                "Assets/_Game/Prefabs/Rooms/Room_Laboratory.prefab",
+                "Bình chưng cất sủi bọt xanh bên cạnh tinh thể tím — nhà giả kim đã bỏ lại đôi giày da nhẹ.",
+                isSafe: false, isGun: false, isWine: false, isLib: false, isMirror: false, itemProb: 1.0f);
+
+            CreateOrUpdateRoomDataSO("RoomData_Crypt", "Crypt", RoomType.Event, ScenarioType.Ghost,
+                "Assets/_Game/Prefabs/Rooms/Room_Crypt.prefab",
+                "Ánh đuốc chập chờn soi rọi những bia mộ cổ và chiếc quan tài đá bị cào xước từ bên trong.",
+                isSafe: false, isGun: false, isWine: false, isLib: false, isMirror: false, itemProb: 0.8f);
+
+            CreateOrUpdateRoomDataSO("RoomData_MirrorRoom", "Mirror Room", RoomType.Event, ScenarioType.Ghost,
+                "Assets/_Game/Prefabs/Rooms/Room_MirrorRoom.prefab",
+                "Những tấm gương hư không phản chiếu bầu trời sao quanh tượng Lich cổ — mang 3 vật phẩm tới đây để mở khe phong ấn.",
+                isSafe: false, isGun: false, isWine: false, isLib: false, isMirror: true, itemProb: 0f);
         }
 
         private static void CreateOrUpdateRoomDataSO(string assetName, string roomName, RoomType type, ScenarioType affinity,

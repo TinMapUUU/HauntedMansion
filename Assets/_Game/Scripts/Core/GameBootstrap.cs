@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using HauntedMansion.Combat;
 using HauntedMansion.Enemy;
+using HauntedMansion.Events;
 using HauntedMansion.Items;
 using HauntedMansion.Player;
 using HauntedMansion.Scenario;
@@ -99,6 +100,20 @@ namespace HauntedMansion.Core
                 GrantStartingRevolver(InventoryManager.Instance);
             }
 
+            if (RoomEventManager.Instance == null)
+            {
+                GameObject obj = new GameObject("RoomEventManager");
+                obj.transform.SetParent(managersRoot.transform);
+                obj.AddComponent<RoomEventManager>();
+            }
+
+            if (QuestJournalManager.Instance == null)
+            {
+                GameObject obj = new GameObject("QuestJournalManager");
+                obj.transform.SetParent(managersRoot.transform);
+                obj.AddComponent<QuestJournalManager>();
+            }
+
             if (UIManager.Instance == null)
             {
                 GameObject obj = new GameObject("UIManager");
@@ -149,7 +164,7 @@ namespace HauntedMansion.Core
                 itemType = ItemType.Gun,
                 ammo = 4,
                 bonusDice = 1,
-                description = "A reliable snub-nosed revolver. Consumes 1 ammo per duel."
+                description = "Súng lục cổ đạn vô hạn (∞). Cộng +1 viên xúc xắc khi giao tranh và cho phép bắn tầm xa 1–2 phòng."
             };
             inv.AddItem(startingGun);
         }

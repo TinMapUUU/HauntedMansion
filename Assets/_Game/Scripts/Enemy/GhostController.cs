@@ -4,10 +4,9 @@ using HauntedMansion.Player;
 namespace HauntedMansion.Enemy
 {
     /// <summary>
-    /// Ghost Controller (Week 3 Haunt Scenario 1)
-    /// Might: 2, Speed: 3, Sanity/Soul Power: 2 (max 5).
-    /// Ghost attacks player Sanity directly, moves up to Speed (3) rooms per turn via BFS.
-    /// Soul Power increases when Minions sacrifice (up to 5 pips).
+    /// Ghost Controller (Haunt Scenario — Ác Linh)
+    /// Might: 2, Speed: 3 (rolls 2 movement dice, min 1 step), Soul Power: 2 (max 5).
+    /// On reaching Player's room, triggers a 2-sided Sanity Ambush Dice Duel (with Armor damage reduction).
     /// </summary>
     public class GhostController : MonsterController
     {
@@ -32,13 +31,9 @@ namespace HauntedMansion.Enemy
             }
         }
 
-        protected override void OnReachedPlayerRoom(PlayerStats playerStats)
+        public override int GetMovementDiceCount()
         {
-            if (playerStats == null)
-                return;
-
-            Debug.LogWarning("[GhostController] Ghost ambushed Player! Attacking Sanity directly (-1 Sanity).");
-            playerStats.TakeDamage(StatType.Sanity, 1);
+            return 2; // floor(3 * 2 / 3) = 2 dice, min 1 step
         }
     }
 }

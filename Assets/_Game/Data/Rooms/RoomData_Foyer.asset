@@ -16,7 +16,9 @@ MonoBehaviour:
   roomType: 0
   scenarioAffinity: 0
   roomPrefab: {fileID: 8329864545218218643, guid: 2cf43b2cd1b96054dae55b45d602724b, type: 3}
-  description: Grand entrance foyer of the haunted mansion. Safe haven.
+  description: "Chi\u1EBFc \u0111\u1ED3ng h\u1ED3 qu\u1EA3 l\u1EAFc d\u1EEBng l\u1EA1i
+    l\xFAc 11:47 \u0111\xEAm \u2014 \xE1nh l\u1EEDa l\xF2 s\u01B0\u1EDFi gi\u1EEF
+    \u1EA5m n\u01A1i ng\u01B0\u1EE1ng c\u1EEDa tr\u01B0\u1EDBc c\u01A1n b\xE3o."
   isSafeRoom: 1
   isGunRoom: 0
   isWineCellar: 0

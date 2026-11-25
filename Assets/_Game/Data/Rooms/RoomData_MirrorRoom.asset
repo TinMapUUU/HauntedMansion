@@ -16,8 +16,9 @@ MonoBehaviour:
   roomType: 3
   scenarioAffinity: 1
   roomPrefab: {fileID: 8329864545218218643, guid: f98b932dddc24390bf40783b009e0dbf, type: 3}
-  description: A hall of mirrors where dark spirits coalesce. Perform the ritual
-    here.
+  description: "Nh\u1EEFng t\u1EA5m g\u01B0\u01A1ng h\u01B0 kh\xF4ng ph\u1EA3n chi\u1EBFu
+    b\u1EA7u tr\u1EDDi sao quanh t\u01B0\u1EE3ng Lich c\u1ED5 \u2014 mang 3 v\u1EADt
+    ph\u1EA9m t\u1EDBi \u0111\xE2y \u0111\u1EC3 m\u1EDF khe phong \u1EA5n."
   isSafeRoom: 0
   isGunRoom: 0
   isWineCellar: 0

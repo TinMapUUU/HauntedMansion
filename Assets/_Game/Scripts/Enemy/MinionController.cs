@@ -37,6 +37,8 @@ namespace HauntedMansion.Enemy
         }
         public MonsterStats GhostReference => ghostReference;
         public MinionAIState CurrentAIState { get; private set; } = MinionAIState.ChasingPlayer;
+        public int[] LastMovementRolls { get; private set; } = System.Array.Empty<int>();
+        public int LastMovementSteps { get; private set; } = 0;
 
         public event Action<MinionAIState> OnAIStateChanged;
         public event Action OnSacrificedToGhost;
@@ -133,7 +135,18 @@ namespace HauntedMansion.Enemy
             EvaluateAIState();
 
             // Roll 1 special D6 for movement steps [0, 0, 1, 1, 1, 2]
-            int steps = forcedDieRoll ?? DiceSystem.RollSingleDie();
+            int steps;
+            if (forcedDieRoll.HasValue)
+            {
+                steps = forcedDieRoll.Value;
+                LastMovementRolls = new[] { steps };
+            }
+            else
+            {
+                steps = DiceSystem.RollTotal(1, "Minion Movement Roll", out int[] mRolls);
+                LastMovementRolls = mRolls;
+            }
+            LastMovementSteps = steps;
             Debug.Log($"[MinionController] Minion rolled {steps} movement steps.");
 
             // Resolve Ghost reference if missing

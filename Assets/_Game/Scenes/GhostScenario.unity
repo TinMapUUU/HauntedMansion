@@ -201,7 +201,7 @@ Camera:
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 1
-  m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
+  m_BackGroundColor: {r: 0.031, g: 0.031, b: 0.063, a: 1}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
   m_FOVAxisMode: 0
@@ -280,7 +280,7 @@ MonoBehaviour:
     m_Bits: 1
   m_VolumeTrigger: {fileID: 0}
   m_VolumeFrameworkUpdateModeOption: 2
-  m_RenderPostProcessing: 0
+  m_RenderPostProcessing: 1
   m_Antialiasing: 0
   m_AntialiasingQuality: 2
   m_StopNaN: 0
@@ -315,6 +315,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CameraFollow
   target: {fileID: 1282132123}
   smoothSpeed: 8
+  zoomSmoothSpeed: 6
+  defaultOrthoSize: 8
 --- !u!1 &455097508
 GameObject:
   m_ObjectHideFlags: 0
@@ -583,6 +585,71 @@ MonoBehaviour:
   turnText: {fileID: 0}
   gameOverPanel: {fileID: 0}
   victoryPanel: {fileID: 0}
+  roomLoreCatalog:
+  - {fileID: 11400000, guid: 19467f4498b410c41be04a088ee68528, type: 2}
+  - {fileID: 11400000, guid: aec1d5e6f2b3a294eaa691b004d7e9cd, type: 2}
+  - {fileID: 11400000, guid: 19b9b058e42dac844811e215bab306d6, type: 2}
+  - {fileID: 11400000, guid: 308039c471bf10340afc26939caa6164, type: 2}
+  - {fileID: 11400000, guid: 83c9bfe46a780a74eb7adec68437422b, type: 2}
+  - {fileID: 11400000, guid: 100666f4134bd71428394ce72d396ff0, type: 2}
+  - {fileID: 11400000, guid: d710fe9f16aa83943815e454c216f6ae, type: 2}
+  - {fileID: 11400000, guid: 5821b30b7441a8444bbcc49189ea2814, type: 2}
+  - {fileID: 11400000, guid: 6895c3938a63654439138bd72599e5f7, type: 2}
+  - {fileID: 11400000, guid: f757df8167409124c8e43c269b11c027, type: 2}
+  - {fileID: 11400000, guid: cbbee8dbc22b3b241bf2c7dd4260b224, type: 2}
+--- !u!1 &591893141
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 591893143}
+  - component: {fileID: 591893142}
+  m_Layer: 0
+  m_Name: GothicBackdrop
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &591893142
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 591893141}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 007517b2b562afb4ca8dac004e307801, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HauntedMansion.Effects.GothicBackdropController
+  cameraClearColor: {r: 0.031, g: 0.031, b: 0.063, a: 1}
+  skyTopColor: {r: 0.028, g: 0.028, b: 0.058, a: 1}
+  skyBottomColor: {r: 0.055, g: 0.048, b: 0.105, a: 1}
+  mistColor: {r: 0.2, g: 0.22, b: 0.36, a: 0.14}
+  blueprintGridColor: {r: 0.32, g: 0.36, b: 0.56, a: 0.14}
+  mistParallaxFactor: 0.25
+  mistDriftSpeed: {x: 0.18, y: 0.06}
+  roomGridSpacing: 14
+  roomGridOriginOffset: {x: 7, y: 7}
+--- !u!4 &591893143
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 591893141}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &646410900
 GameObject:
   m_ObjectHideFlags: 0
@@ -739,32 +806,38 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 79cf240816fc2a74fbfd36dd649146f1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RoomPlacementManager
-  maxTotalRooms: 10
+  maxTotalRooms: 11
   roomDeck:
   - roomName: Armory
-    prefab: {fileID: -5148493550069195715, guid: 84c3c5c71e9f1564dba9d89cafb45aa0, type: 3}
+    prefab: {fileID: 5362515433640111724, guid: cb23c8ab0bb94952a8f86351eb597214, type: 3}
     roomType: 2
     scenarioAffinity: 0
     isGunRoom: 1
     isWineCellar: 0
     isLibrary: 0
-    description: Ancient rack of firearms. An Old Revolver rests here.
-  - roomName: Vault
-    prefab: {fileID: -5148493550069195715, guid: 29e92d49e3195b84bb6939dd41a7ec88, type: 3}
+    description: "\xC1nh l\u1EEDa l\xF2 than ph\u1EA3n chi\u1EBFu tr\xEAn thanh ki\u1EBFm
+      g\u1EC9 v\xE0 t\u1EE7 s\xFAng c\u1ED5 c\u1EA5t gi\u1EEF kh\u1EA9u s\xFAng l\u1EE5c
+      b\u1EA1c."
+  - roomName: Attic
+    prefab: {fileID: 5362515433640111724, guid: 4a0be64e1cdc488ba6719b3393d94033, type: 3}
     roomType: 2
     scenarioAffinity: 0
     isGunRoom: 0
     isWineCellar: 0
     isLibrary: 0
-    description: Reinforced safe containing ballistic body armor.
+    description: "D\u01B0\u1EDBi nh\u1EEFng x\xE0 g\u1ED7 m\u1EE5c v\xE0 h\xF2m \u0111\u1ED3
+      b\u1ECF qu\xEAn c\xF3 gi\u1EA5u m\u1ED9t chi\u1EBFc \xE1o gi\xE1p ch\u1ED1ng
+      \u0111\u1EA1n gia c\u1ED1."
   - roomName: Laboratory
-    prefab: {fileID: -5148493550069195715, guid: 99eff7ef4bddd7a4292ac168f31fcf1c, type: 3}
+    prefab: {fileID: 5362515433640111724, guid: aa8ce4ab09cc4632b93bdc1a28e16639, type: 3}
     roomType: 2
     scenarioAffinity: 0
     isGunRoom: 0
     isWineCellar: 0
     isLibrary: 0
-    description: Alchemy lab containing swift Leather Shoes (+1 Speed).
+    description: "B\xECnh ch\u01B0ng c\u1EA5t s\u1EE7i b\u1ECDt xanh b\xEAn c\u1EA1nh
+      tinh th\u1EC3 t\xEDm \u2014 nh\xE0 gi\u1EA3 kim \u0111\xE3 b\u1ECF l\u1EA1i
+      \u0111\xF4i gi\xE0y da nh\u1EB9."
   - roomName: Library
     prefab: {fileID: 5362515433640111724, guid: 29a47ea04ae107b4a8333dd586996534, type: 3}
     roomType: 1
@@ -772,7 +845,19 @@ MonoBehaviour:
     isGunRoom: 0
     isWineCellar: 0
     isLibrary: 1
-    description: Dusty tomes of occult lore.
+    description: "\xC1nh tr\u0103ng l\u1EA1nh r\u1ECDi qua nh\u1EEFng gi\xE1 s\xE1ch
+      cao v\xFAt n\u01A1i h\u1ED3n ma v\u1ECB qu\u1EA3n th\u01B0 v\u1EABn l\u1EADt
+      gi\u1EDF c\xE1c trang c\u1ED5 th\u01B0 c\u1EA5m."
+  - roomName: Study
+    prefab: {fileID: -5148493550069195715, guid: 2fea9d1a4a8535c4baa533119557656a, type: 3}
+    roomType: 1
+    scenarioAffinity: 0
+    isGunRoom: 0
+    isWineCellar: 0
+    isLibrary: 0
+    description: "Nh\u1EEFng s\u1EE3i ch\u1EC9 \u0111\u1ECF n\u1ED1i \u1EA3nh c\xE1c
+      \u0111i\u1EC1u tra vi\xEAn m\u1EA5t t\xEDch tr\xEAn b\u1EA3ng ghim b\xEAn c\u1EA1nh
+      chi\u1EBFc k\xE9t s\u1EAFt kh\xF3a k\xEDn."
   - roomName: Kitchen
     prefab: {fileID: 5362515433640111724, guid: 42e23f4136434c046aa7b22811ca9c47, type: 3}
     roomType: 1
@@ -780,15 +865,19 @@ MonoBehaviour:
     isGunRoom: 0
     isWineCellar: 0
     isLibrary: 0
-    description: Cold Victorian kitchen.
-  - roomName: Study
-    prefab: {fileID: -5148493550069195715, guid: 99eff7ef4bddd7a4292ac168f31fcf1c, type: 3}
+    description: "Than h\u1ED3ng v\u1EABn ch\xE1y r\u1EF1c trong b\u1EBFp gang d\xF9
+      b\u1EEFa ti\u1EC7c n\u1EEDa \u0111\xEAm \u0111\xE3 b\u1ECB b\u1ECF d\u1EDF
+      trong h\u1ED7n lo\u1EA1n."
+  - roomName: Conservatory
+    prefab: {fileID: 5362515433640111724, guid: 243c102169b14f878e72f9327a460e6d, type: 3}
     roomType: 1
     scenarioAffinity: 0
     isGunRoom: 0
     isWineCellar: 0
     isLibrary: 0
-    description: Quiet mahogany study.
+    description: "Nh\u1EEFng t\u1EA5m k\xEDnh v\u1EE1 \u0111\u1EC3 m\u01B0a b\xE3o
+      nu\xF4i l\u1EDBn b\u1EE5i gai \u0111en v\xE0 hoa \u0111\u1ECF \u0111\u1ED9c
+      quanh \u0111\xE0i phun n\u01B0\u1EDBc ph\u1EE7 r\xEAu."
   - roomName: Wine Cellar
     prefab: {fileID: 5362515433640111724, guid: 984f1fab8c0cbcd4aae28b96372164ec, type: 3}
     roomType: 3
@@ -796,23 +885,32 @@ MonoBehaviour:
     isGunRoom: 0
     isWineCellar: 1
     isLibrary: 0
-    description: Dark damp cellar with a massive iron chandelier overhead.
+    description: "Nh\u1EEFng th\xF9ng r\u01B0\u1EE3u \u1EA9m m\u1ED1c b\u1ED1c m\xF9i
+      r\u01B0\u1EE3u chua d\u01B0\u1EDBi chi\u1EBFc \u0111\xE8n ch\xF9m s\u1EAFt
+      kh\u1ED5ng l\u1ED3 treo b\u1EB1ng s\u1EE3i c\xE1p s\u1EDDn."
   - roomName: Crypt
-    prefab: {fileID: -5148493550069195715, guid: 29e92d49e3195b84bb6939dd41a7ec88, type: 3}
+    prefab: {fileID: 5362515433640111724, guid: ece622840d784596874462d17dc96278, type: 3}
     roomType: 3
     scenarioAffinity: 1
     isGunRoom: 0
     isWineCellar: 0
     isLibrary: 0
-    description: Ancient stone sarcophagi and cold spectral air.
-  - roomName: Ritual Chamber
-    prefab: {fileID: -5148493550069195715, guid: 99eff7ef4bddd7a4292ac168f31fcf1c, type: 3}
+    description: "\xC1nh \u0111u\u1ED1c ch\u1EADp ch\u1EDDn soi r\u1ECDi nh\u1EEFng
+      bia m\u1ED9 c\u1ED5 v\xE0 chi\u1EBFc quan t\xE0i \u0111\xE1 b\u1ECB c\xE0o
+      x\u01B0\u1EDBc t\u1EEB b\xEAn trong."
+  - roomName: Mirror Room
+    prefab: {fileID: 5362515433640111724, guid: f98b932dddc24390bf40783b009e0dbf, type: 3}
     roomType: 3
     scenarioAffinity: 0
     isGunRoom: 0
     isWineCellar: 0
     isLibrary: 0
-    description: Dark circle drawn in ash on the floorboards.
+    description: "Nh\u1EEFng t\u1EA5m g\u01B0\u01A1ng h\u01B0 kh\xF4ng ph\u1EA3n
+      chi\u1EBFu b\u1EA7u tr\u1EDDi sao quanh t\u01B0\u1EE3ng Lich c\u1ED5 \u2014
+      mang 3 v\u1EADt ph\u1EA9m t\u1EDBi \u0111\xE2y \u0111\u1EC3 m\u1EDF khe phong
+      \u1EA5n."
+  previewCameraOrthoSize: 10
+  previewCameraRoomWeight: 0.75
   doorSnapDistance: 7
   deadEndWallSprite: {fileID: 21300000, guid: 74abdb6c2f00ca34ba4b9115a28aaa6f, type: 3}
   pistolPrefab: {fileID: 3347838645601746274, guid: 2bc64f1530e3dea418c8738363b19c05, type: 3}
@@ -1803,3 +1901,4 @@ SceneRoots:
   - {fileID: 1836972792}
   - {fileID: 2026686755}
   - {fileID: 455097509}
+  - {fileID: 591893143}

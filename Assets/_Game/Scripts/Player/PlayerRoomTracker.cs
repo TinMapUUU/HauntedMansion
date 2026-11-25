@@ -248,7 +248,7 @@ public class PlayerRoomTracker : MonoBehaviour
     {
         if (speedText != null)
         {
-            speedText.text = $"SPEED: {speedPoints}";
+            speedText.text = $"TỐC ĐỘ: {speedPoints}";
         }
     }
 }

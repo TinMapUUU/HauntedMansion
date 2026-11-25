@@ -1,8 +1,10 @@
 #if UNITY_EDITOR
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using TMPro;
 using HauntedMansion.Effects;
@@ -16,25 +18,75 @@ namespace HauntedMansion.Editor
         private const string CryptPrefabPath = "Assets/_Game/Prefabs/Rooms/Room_Crypt.prefab";
         private const string HudCanvasPrefabPath = "Assets/_Game/Prefabs/UI/HUD_Canvas.prefab";
         private const string GameScenePath = "Assets/_Game/Scenes/Game.unity";
+        private const string GhostScenarioScenePath = "Assets/_Game/Scenes/GhostScenario.unity";
+        private const string DefaultVolumeProfilePath = "Assets/Settings/DefaultVolumeProfile.asset";
 
         private const string SkullUnlitSpritePath = "Assets/_Game/Art/UI/Icon_SoulSkull_Unlit.png";
         private const string SkullLitSpritePath = "Assets/_Game/Art/UI/Icon_SoulSkull_Lit.png";
         private const string PixelGothicFontPath = "Assets/_Game/Art/Fonts/PixelGothic_SDF.asset";
 
+        private static readonly Color ObsidianCameraColor = new Color(0.031f, 0.031f, 0.063f, 1.0f); // #080810
+        private static readonly Color GlobalNightColor = new Color(0.18f, 0.20f, 0.38f, 1.0f);
+        private const float GlobalNightIntensity = 0.30f;
+        private static readonly Color LanternColor = new Color(1.0f, 0.86f, 0.56f, 1.0f);
+        private const float LanternIntensity = 1.35f;
+        private const float LanternInnerRadius = 2.0f;
+        private const float LanternOuterRadius = 8.0f;
+
         [MenuItem("Tools/Haunted Mansion/Setup Week 3 Art & Lighting")]
         public static void SetupWeek3ArtAndLighting()
         {
-            Debug.Log("[LightingSetupUtility] Starting Week 3 Lighting, Soul Power HUD, and Gothic Art setup...");
+            Debug.Log("[LightingSetupUtility] Starting Gothic Balanced Lighting, Post-Processing, Backdrop, Lore Toast & 11-Room Scene setup...");
 
+            SetupPostProcessingProfile();
             SetupLibraryMoonlight();
             SetupCryptTorches();
             SetupSoulPowerHud();
             SetupModalGothicFont();
+            LocalizeGameplayPrefabs();
             SetupGameSceneLighting();
+            SetupGhostScenarioSceneHygiene();
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[LightingSetupUtility] Week 3 Art & Lighting setup successfully completed!");
+            Debug.Log("[LightingSetupUtility] Art, Lighting, Post-Processing & Scene setup successfully completed!");
+        }
+
+        public static void SetupPostProcessingProfile()
+        {
+            VolumeProfile profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(DefaultVolumeProfilePath);
+            if (profile == null)
+            {
+                Debug.LogWarning($"[LightingSetupUtility] VolumeProfile not found at {DefaultVolumeProfilePath}");
+                return;
+            }
+
+            if (profile.TryGet<Bloom>(out Bloom bloom))
+            {
+                bloom.active = true;
+                bloom.threshold.overrideState = true;
+                bloom.threshold.value = 0.88f;
+                bloom.intensity.overrideState = true;
+                bloom.intensity.value = 0.32f;
+                bloom.scatter.overrideState = true;
+                bloom.scatter.value = 0.62f;
+                EditorUtility.SetDirty(bloom);
+            }
+
+            if (profile.TryGet<Vignette>(out Vignette vignette))
+            {
+                vignette.active = true;
+                vignette.color.overrideState = true;
+                vignette.color.value = new Color(0.035f, 0.027f, 0.071f, 1.0f); // Deep gothic indigo-black
+                vignette.intensity.overrideState = true;
+                vignette.intensity.value = 0.24f;
+                vignette.smoothness.overrideState = true;
+                vignette.smoothness.value = 0.45f;
+                EditorUtility.SetDirty(vignette);
+            }
+
+            EditorUtility.SetDirty(profile);
+            Debug.Log("[LightingSetupUtility] Configured subtle Bloom (0.32) + Vignette (0.24) in DefaultVolumeProfile.asset.");
         }
 
         public static void SetupLibraryMoonlight()
@@ -49,17 +101,18 @@ namespace HauntedMansion.Editor
             Transform existingLight = root.transform.Find("Light_Moonlight_Window");
             GameObject lightObj = existingLight != null ? existingLight.gameObject : new GameObject("Light_Moonlight_Window");
             lightObj.transform.SetParent(root.transform, false);
-            lightObj.transform.localPosition = new Vector3(0f, 3.5f, 0f);
+            lightObj.transform.localPosition = new Vector3(-2.25f, 5.2f, 0f);
 
             Light2D light = lightObj.GetComponent<Light2D>();
             if (light == null) light = lightObj.AddComponent<Light2D>();
 
             light.lightType = Light2D.LightType.Point;
-            light.color = new Color(0.65f, 0.82f, 1.0f, 1.0f); // Pale moonlight
-            light.intensity = 0.85f;
-            light.pointLightInnerRadius = 1.5f;
-            light.pointLightOuterRadius = 5.5f;
+            light.color = new Color(0.65f, 0.82f, 1.0f, 1.0f);
+            light.intensity = 1.15f;
+            light.pointLightInnerRadius = 1.8f;
+            light.pointLightOuterRadius = 6.5f;
             light.falloffIntensity = 0.5f;
+            RoomGraphicsUpgradeUtility.SetAllSortingLayersOnLight2D(light);
 
             PrefabUtility.SaveAsPrefabAsset(root, LibraryPrefabPath);
             PrefabUtility.UnloadPrefabContents(root);
@@ -75,7 +128,7 @@ namespace HauntedMansion.Editor
                 return;
             }
 
-            Color torchColor = new Color(1.0f, 0.55f, 0.15f, 1.0f); // Warm flame orange
+            Color torchColor = new Color(1.0f, 0.55f, 0.16f, 1.0f);
 
             ConfigureTorch(root.transform, "Torch_Left", new Vector3(-3.5f, 2.0f, 0f), torchColor);
             ConfigureTorch(root.transform, "Torch_Right", new Vector3(3.5f, 2.0f, 0f), torchColor);
@@ -97,14 +150,15 @@ namespace HauntedMansion.Editor
 
             light.lightType = Light2D.LightType.Point;
             light.color = color;
-            light.intensity = 1.0f;
-            light.pointLightInnerRadius = 0.8f;
-            light.pointLightOuterRadius = 4.0f;
-            light.falloffIntensity = 0.6f;
+            light.intensity = 1.25f;
+            light.pointLightInnerRadius = 1.0f;
+            light.pointLightOuterRadius = 5.0f;
+            light.falloffIntensity = 0.58f;
+            RoomGraphicsUpgradeUtility.SetAllSortingLayersOnLight2D(light);
 
             TorchFlicker2D flicker = obj.GetComponent<TorchFlicker2D>();
             if (flicker == null) flicker = obj.AddComponent<TorchFlicker2D>();
-            flicker.Configure(1.0f, 0.25f, 8.5f, color);
+            flicker.Configure(1.25f, 0.25f, 8.5f, color);
         }
 
         public static void SetupSoulPowerHud()
@@ -124,43 +178,38 @@ namespace HauntedMansion.Editor
             Sprite litSprite = AssetDatabase.LoadAssetAtPath<Sprite>(SkullLitSpritePath);
             TMP_FontAsset gothicFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(PixelGothicFontPath);
 
+            // --- 1. Ghost Soul Power Panel ---
             Transform existingPanel = hudPanel.Find("GhostSoulPowerPanel");
             GameObject soulPanelObj = existingPanel != null ? existingPanel.gameObject : new GameObject("GhostSoulPowerPanel");
             soulPanelObj.transform.SetParent(hudPanel, false);
 
-            RectTransform panelRect = soulPanelObj.GetComponent<RectTransform>();
-            if (panelRect == null) panelRect = soulPanelObj.AddComponent<RectTransform>();
+            RectTransform panelRect = GetOrAdd<RectTransform>(soulPanelObj);
             panelRect.anchorMin = new Vector2(1f, 1f);
             panelRect.anchorMax = new Vector2(1f, 1f);
             panelRect.pivot = new Vector2(1f, 1f);
             panelRect.anchoredPosition = new Vector2(-20f, -20f);
             panelRect.sizeDelta = new Vector2(220f, 65f);
 
-            // Title label
             Transform titleTr = soulPanelObj.transform.Find("SoulPowerLabel");
             GameObject titleObj = titleTr != null ? titleTr.gameObject : new GameObject("SoulPowerLabel");
             titleObj.transform.SetParent(soulPanelObj.transform, false);
-            RectTransform titleRect = titleObj.GetComponent<RectTransform>();
-            if (titleRect == null) titleRect = titleObj.AddComponent<RectTransform>();
+            RectTransform titleRect = GetOrAdd<RectTransform>(titleObj);
             titleRect.anchorMin = new Vector2(0f, 1f);
             titleRect.anchorMax = new Vector2(1f, 1f);
             titleRect.pivot = new Vector2(0.5f, 1f);
             titleRect.anchoredPosition = new Vector2(0f, 0f);
             titleRect.sizeDelta = new Vector2(220f, 22f);
 
-            TextMeshProUGUI titleText = titleObj.GetComponent<TextMeshProUGUI>();
-            if (titleText == null) titleText = titleObj.AddComponent<TextMeshProUGUI>();
-            titleText.text = "GHOST SOUL POWER";
+            TextMeshProUGUI titleText = GetOrAdd<TextMeshProUGUI>(titleObj);
+            titleText.text = "LINH HỒN ÁC LINH";
             titleText.fontSize = 14;
             titleText.alignment = TextAlignmentOptions.Center;
             titleText.color = new Color(0.4f, 0.95f, 1.0f, 1.0f);
             if (gothicFont != null) titleText.font = gothicFont;
 
-            // 5 Skull pips
             Image[] skulls = new Image[5];
             float startX = -70f;
             float stepX = 35f;
-
             for (int i = 0; i < 5; i++)
             {
                 string skullName = $"SkullPip_{i + 1}";
@@ -168,20 +217,78 @@ namespace HauntedMansion.Editor
                 GameObject skullObj = skullTr != null ? skullTr.gameObject : new GameObject(skullName);
                 skullObj.transform.SetParent(soulPanelObj.transform, false);
 
-                RectTransform sRect = skullObj.GetComponent<RectTransform>();
-                if (sRect == null) sRect = skullObj.AddComponent<RectTransform>();
+                RectTransform sRect = GetOrAdd<RectTransform>(skullObj);
                 sRect.anchorMin = new Vector2(0.5f, 0f);
                 sRect.anchorMax = new Vector2(0.5f, 0f);
                 sRect.pivot = new Vector2(0.5f, 0f);
                 sRect.anchoredPosition = new Vector2(startX + i * stepX, 6f);
                 sRect.sizeDelta = new Vector2(28f, 28f);
 
-                Image img = skullObj.GetComponent<Image>();
-                if (img == null) img = skullObj.AddComponent<Image>();
+                Image img = GetOrAdd<Image>(skullObj);
                 img.sprite = unlitSprite;
                 img.color = new Color(0.35f, 0.40f, 0.50f, 0.45f);
                 skulls[i] = img;
             }
+
+            // --- 2. Subtle Bottom-Center Room Lore Toast Panel ---
+            Transform existingToast = hudPanel.Find("LoreToastPanel");
+            GameObject toastObj = existingToast != null ? existingToast.gameObject : new GameObject("LoreToastPanel");
+            toastObj.transform.SetParent(hudPanel, false);
+
+            RectTransform toastRect = GetOrAdd<RectTransform>(toastObj);
+            toastRect.anchorMin = new Vector2(0.5f, 0f);
+            toastRect.anchorMax = new Vector2(0.5f, 0f);
+            toastRect.pivot = new Vector2(0.5f, 0f);
+            toastRect.anchoredPosition = new Vector2(0f, 28f);
+            toastRect.sizeDelta = new Vector2(640f, 84f);
+
+            Image toastBg = GetOrAdd<Image>(toastObj);
+            toastBg.color = new Color(0.05f, 0.04f, 0.10f, 0.84f);
+            toastBg.raycastTarget = false;
+
+            CanvasGroup toastGroup = GetOrAdd<CanvasGroup>(toastObj);
+            toastGroup.alpha = 0f;
+            toastGroup.blocksRaycasts = false;
+            toastGroup.interactable = false;
+
+            Transform toastTitleTr = toastObj.transform.Find("LoreToastTitle");
+            GameObject toastTitleObj = toastTitleTr != null ? toastTitleTr.gameObject : new GameObject("LoreToastTitle");
+            toastTitleObj.transform.SetParent(toastObj.transform, false);
+            RectTransform ttRect = GetOrAdd<RectTransform>(toastTitleObj);
+            ttRect.anchorMin = new Vector2(0f, 1f);
+            ttRect.anchorMax = new Vector2(1f, 1f);
+            ttRect.pivot = new Vector2(0.5f, 1f);
+            ttRect.anchoredPosition = new Vector2(0f, -8f);
+            ttRect.sizeDelta = new Vector2(-28f, 24f);
+
+            TextMeshProUGUI toastTitleText = GetOrAdd<TextMeshProUGUI>(toastTitleObj);
+            toastTitleText.text = "";
+            toastTitleText.fontSize = 15;
+            toastTitleText.alignment = TextAlignmentOptions.Center;
+            toastTitleText.color = new Color(0.95f, 0.80f, 0.45f, 1.0f);
+            toastTitleText.raycastTarget = false;
+            if (gothicFont != null) toastTitleText.font = gothicFont;
+
+            Transform toastBodyTr = toastObj.transform.Find("LoreToastBody");
+            GameObject toastBodyObj = toastBodyTr != null ? toastBodyTr.gameObject : new GameObject("LoreToastBody");
+            toastBodyObj.transform.SetParent(toastObj.transform, false);
+            RectTransform tbRect = GetOrAdd<RectTransform>(toastBodyObj);
+            tbRect.anchorMin = new Vector2(0f, 0f);
+            tbRect.anchorMax = new Vector2(1f, 1f);
+            tbRect.pivot = new Vector2(0.5f, 0.5f);
+            tbRect.offsetMin = new Vector2(16f, 8f);
+            tbRect.offsetMax = new Vector2(-16f, -30f);
+
+            TextMeshProUGUI toastBodyText = GetOrAdd<TextMeshProUGUI>(toastBodyObj);
+            toastBodyText.text = "";
+            toastBodyText.fontSize = 13;
+            toastBodyText.alignment = TextAlignmentOptions.Center;
+            toastBodyText.textWrappingMode = TextWrappingModes.Normal;
+            toastBodyText.color = new Color(0.88f, 0.90f, 0.96f, 0.95f);
+            toastBodyText.raycastTarget = false;
+            if (gothicFont != null) toastBodyText.font = gothicFont;
+
+            toastObj.SetActive(false);
 
             // Wire serialized fields on HUDCanvasView via SerializedObject
             SerializedObject so = new SerializedObject(hudView);
@@ -189,6 +296,10 @@ namespace HauntedMansion.Editor
             so.FindProperty("ghostSoulPowerValueText").objectReferenceValue = titleText;
             so.FindProperty("soulSkullUnlitSprite").objectReferenceValue = unlitSprite;
             so.FindProperty("soulSkullLitSprite").objectReferenceValue = litSprite;
+            so.FindProperty("loreToastPanel").objectReferenceValue = toastObj;
+            so.FindProperty("loreToastCanvasGroup").objectReferenceValue = toastGroup;
+            so.FindProperty("loreToastTitleText").objectReferenceValue = toastTitleText;
+            so.FindProperty("loreToastBodyText").objectReferenceValue = toastBodyText;
 
             SerializedProperty pipsProp = so.FindProperty("soulPowerSkullImages");
             pipsProp.ClearArray();
@@ -199,22 +310,65 @@ namespace HauntedMansion.Editor
             }
             so.ApplyModifiedProperties();
 
-            // Default panel hidden until Haunt/Ghost appears
             soulPanelObj.SetActive(false);
 
-            // Ensure GothicFontReplacer is attached to HUD_Canvas
-            GothicFontReplacer replacer = root.GetComponent<GothicFontReplacer>();
-            if (replacer == null) replacer = root.AddComponent<GothicFontReplacer>();
+            GothicFontReplacer replacer = GetOrAdd<GothicFontReplacer>(root);
             if (gothicFont != null)
             {
                 SerializedObject soReplacer = new SerializedObject(replacer);
                 soReplacer.FindProperty("gothicFontAsset").objectReferenceValue = gothicFont;
                 soReplacer.ApplyModifiedProperties();
+
+                // Ensure every TMP_Text inside HUD_Canvas uses PixelGothic_SDF (VT323) and Vietnamese defaults
+                foreach (TMP_Text txt in root.GetComponentsInChildren<TMP_Text>(true))
+                {
+                    txt.font = gothicFont;
+                    LocalizeStaticHudText(txt);
+                }
             }
 
             PrefabUtility.SaveAsPrefabAsset(root, HudCanvasPrefabPath);
             PrefabUtility.UnloadPrefabContents(root);
-            Debug.Log("[LightingSetupUtility] Saved HUD_Canvas with Soul Power skulls and GothicFontReplacer.");
+            Debug.Log("[LightingSetupUtility] Saved HUD_Canvas with Soul Power skulls, Lore Toast panel, Vietnamese labels, and VT323 PixelGothic_SDF.");
+        }
+
+        private static void LocalizeStaticHudText(TMP_Text txt)
+        {
+            if (txt == null || string.IsNullOrEmpty(txt.text))
+                return;
+
+            string raw = txt.text.Trim();
+            string upper = raw.ToUpperInvariant();
+            if (upper == "GAME OVER" || upper == "GAME OVER!" || upper == "YOU PERISHED")
+                txt.text = "BẠN ĐÃ GỤC NGÃ";
+            else if (upper.Contains("RESPAWN"))
+                txt.text = "HỒI SINH TẠI ĐIỂM LƯU";
+            else if (upper == "RESTART" || upper == "RESTART GAME" || upper == "RESTART RUN")
+                txt.text = "CHƠI LẠI TỪ ĐẦU";
+            else if (upper == "VICTORY" || upper == "VICTORY!")
+                txt.text = "CHIẾN THẮNG!";
+            else if (upper == "PLAY AGAIN")
+                txt.text = "CHƠI LẠI";
+            else if (upper == "EMPTY")
+                txt.text = "TRỐNG";
+            else if (upper == "INVENTORY")
+                txt.text = "TÚI ĐỒ";
+            else if (upper.Contains("SURVIVED THE HAUNTED MANSION"))
+                txt.text = "Bạn đã sống sót thoát khỏi Dinh Thự Ma Ám!";
+            else if (upper.Contains("DARKNESS CLAIMED YOU"))
+                txt.text = "Bóng tối đã nuốt chửng bạn trong dinh thự.";
+            else if (upper.StartsWith("EXPLORATION") && upper.Contains("WASD"))
+                txt.text = "Khám Phá  |  WASD: Đi | E: Tương tác | R: Xoay | Tab: Sổ | M: Map";
+            else if (upper.StartsWith("ROOM:"))
+                txt.text = "PHÒNG: Sảnh Chính";
+            else if (upper.StartsWith("MIGHT"))
+                txt.text = "SỨC MẠNH  3";
+            else if (upper.StartsWith("SANITY"))
+                txt.text = "TINH THẦN  3";
+            else if (upper.StartsWith("SPEED"))
+                txt.text = "TỐC ĐỘ  3  (3/3)";
+            else if (upper.Contains("SOUL POWER"))
+                txt.text = "LINH HỒN  0/5";
         }
 
         public static void SetupModalGothicFont()
@@ -228,25 +382,95 @@ namespace HauntedMansion.Editor
             }
 
             TMP_FontAsset gothicFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(PixelGothicFontPath);
-            GothicFontReplacer replacer = root.GetComponent<GothicFontReplacer>();
-            if (replacer == null) replacer = root.AddComponent<GothicFontReplacer>();
+            GothicFontReplacer replacer = GetOrAdd<GothicFontReplacer>(root);
             if (gothicFont != null)
             {
                 SerializedObject soReplacer = new SerializedObject(replacer);
                 soReplacer.FindProperty("gothicFontAsset").objectReferenceValue = gothicFont;
                 soReplacer.ApplyModifiedProperties();
+
+                foreach (TMP_Text txt in root.GetComponentsInChildren<TMP_Text>(true))
+                {
+                    txt.font = gothicFont;
+                    string u = (txt.text ?? "").Trim().ToUpperInvariant();
+                    if (u.Contains("DUEL")) txt.text = "GIAO TRANH XÚC XẮC";
+                    else if (u.StartsWith("PLAYER")) txt.text = "BẠN: 0";
+                    else if (u.StartsWith("MONSTER")) txt.text = "QUÁI: 0";
+                    else if (u.Contains("DELTA:") || u.Contains("DAMAGE:")) txt.text = "Chênh lệch: 0 | Sát thương: 0";
+                }
             }
 
             PrefabUtility.SaveAsPrefabAsset(root, modalPath);
             PrefabUtility.UnloadPrefabContents(root);
-            Debug.Log("[LightingSetupUtility] Saved DiceDuel_Modal with GothicFontReplacer.");
+            Debug.Log("[LightingSetupUtility] Saved DiceDuel_Modal with GothicFontReplacer and Vietnamese defaults.");
+        }
+
+        public static void LocalizeGameplayPrefabs()
+        {
+            const string vnChandelierMsg = "Chiếc đèn chùm sắt khổng lồ rơi ầm xuống, nghiền nát Kẻ Sát Nhân!";
+            const string vnChestPrompt = "Nhấn [E] để Mở Rương";
+
+            string[] trapPrefabs =
+            {
+                "Assets/_Game/Prefabs/Trap_Chandelier.prefab",
+                "Assets/_Game/Prefabs/Rooms/Room_WineCellar.prefab"
+            };
+            foreach (string path in trapPrefabs)
+            {
+                if (!System.IO.File.Exists(path)) continue;
+                GameObject root = PrefabUtility.LoadPrefabContents(path);
+                if (root == null) continue;
+                bool changed = false;
+                foreach (var trap in root.GetComponentsInChildren<HauntedMansion.Scenario.WineCellarTrap>(true))
+                {
+                    SerializedObject soTrap = new SerializedObject(trap);
+                    SerializedProperty msgProp = soTrap.FindProperty("trapSuccessMessage");
+                    if (msgProp != null && msgProp.stringValue != vnChandelierMsg)
+                    {
+                        msgProp.stringValue = vnChandelierMsg;
+                        soTrap.ApplyModifiedPropertiesWithoutUndo();
+                        changed = true;
+                    }
+                }
+                if (changed) PrefabUtility.SaveAsPrefabAsset(root, path);
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+
+            string[] itemPrefabs =
+            {
+                "Assets/_Game/Prefabs/Items/Armor.prefab",
+                "Assets/_Game/Prefabs/Items/LeatherShoes.prefab",
+                "Assets/_Game/Prefabs/Items/Pistol.prefab"
+            };
+            foreach (string path in itemPrefabs)
+            {
+                if (!System.IO.File.Exists(path)) continue;
+                GameObject root = PrefabUtility.LoadPrefabContents(path);
+                if (root == null) continue;
+                bool changed = false;
+                foreach (var pickup in root.GetComponentsInChildren<HauntedMansion.Items.ItemPickup>(true))
+                {
+                    SerializedObject soPickup = new SerializedObject(pickup);
+                    SerializedProperty promptProp = soPickup.FindProperty("promptText");
+                    if (promptProp != null && promptProp.stringValue != vnChestPrompt)
+                    {
+                        promptProp.stringValue = vnChestPrompt;
+                        soPickup.ApplyModifiedPropertiesWithoutUndo();
+                        changed = true;
+                    }
+                }
+                if (changed) PrefabUtility.SaveAsPrefabAsset(root, path);
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+
+            Debug.Log("[LightingSetupUtility] Localized Trap_Chandelier, Room_WineCellar, and ItemPickup prefabs to Vietnamese.");
         }
 
         public static void SetupGameSceneLighting()
         {
             var scene = EditorSceneManager.OpenScene(GameScenePath, OpenSceneMode.Single);
 
-            // 1. Global Light 2D
+            // 1. Global Light 2D (Gothic Balanced: 0.30 intensity, dark blue-violet, all sorting layers)
             Light2D globalLight = null;
             Light2D[] allLights = Object.FindObjectsByType<Light2D>(FindObjectsInactive.Exclude);
             foreach (var l in allLights)
@@ -265,10 +489,11 @@ namespace HauntedMansion.Editor
                 globalLight.lightType = Light2D.LightType.Global;
             }
 
-            globalLight.color = new Color(0.12f, 0.12f, 0.28f, 1.0f); // Dark blue-violet
-            globalLight.intensity = 0.15f; // Weak ambient night light
+            globalLight.color = GlobalNightColor;
+            globalLight.intensity = GlobalNightIntensity;
+            RoomGraphicsUpgradeUtility.SetAllSortingLayersOnLight2D(globalLight);
 
-            // 2. Player Lantern Point Light 2D (5m vision radius)
+            // 2. Player Lantern Point Light 2D (8.0m vision radius)
             GameObject player = GameObject.Find("Player");
             if (player != null)
             {
@@ -277,18 +502,17 @@ namespace HauntedMansion.Editor
                 lanternObj.transform.SetParent(player.transform, false);
                 lanternObj.transform.localPosition = Vector3.zero;
 
-                Light2D lanternLight = lanternObj.GetComponent<Light2D>();
-                if (lanternLight == null) lanternLight = lanternObj.AddComponent<Light2D>();
-
+                Light2D lanternLight = GetOrAdd<Light2D>(lanternObj);
                 lanternLight.lightType = Light2D.LightType.Point;
-                lanternLight.color = new Color(1.0f, 0.85f, 0.52f, 1.0f); // Warm yellow
-                lanternLight.intensity = 1.2f;
-                lanternLight.pointLightInnerRadius = 1.2f;
-                lanternLight.pointLightOuterRadius = 5.0f; // 5m vision radius
+                lanternLight.color = LanternColor;
+                lanternLight.intensity = LanternIntensity;
+                lanternLight.pointLightInnerRadius = LanternInnerRadius;
+                lanternLight.pointLightOuterRadius = LanternOuterRadius;
                 lanternLight.falloffIntensity = 0.55f;
+                RoomGraphicsUpgradeUtility.SetAllSortingLayersOnLight2D(lanternLight);
             }
 
-            // 3. MansionLightingManager
+            // 3. MansionLightingManager synced to Gothic Balanced defaults
             GameObject managersRoot = GameObject.Find("[System_Managers]");
             if (managersRoot == null) managersRoot = new GameObject("[System_Managers]");
 
@@ -297,13 +521,177 @@ namespace HauntedMansion.Editor
             {
                 GameObject lmObj = new GameObject("MansionLightingManager");
                 lmObj.transform.SetParent(managersRoot.transform, false);
-                lmObj.AddComponent<MansionLightingManager>();
+                lm = lmObj.AddComponent<MansionLightingManager>();
+            }
+            {
+                SerializedObject soLm = new SerializedObject(lm);
+                soLm.FindProperty("globalNightColor").colorValue = GlobalNightColor;
+                soLm.FindProperty("globalNightIntensity").floatValue = GlobalNightIntensity;
+                soLm.FindProperty("playerLanternColor").colorValue = LanternColor;
+                soLm.FindProperty("playerLanternIntensity").floatValue = LanternIntensity;
+                soLm.FindProperty("playerLanternInnerRadius").floatValue = LanternInnerRadius;
+                soLm.FindProperty("playerLanternOuterRadius").floatValue = LanternOuterRadius;
+                soLm.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            // 4. Main Camera: Midnight Obsidian background + URP 2D Post-Processing enabled
+            ConfigureCameraAndGothicBackdrop();
+
+            // 5. RoomPlacementManager: 10 distinct room cards + maxTotalRooms = 11
+            ConfigureGameScene10CardDeck();
+
+            // 6. UIManager: Wire all 11 RoomDataSO assets for First-Visit Room Lore Toast
+            ConfigureUIManagerRoomLoreCatalog();
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log("[LightingSetupUtility] Saved Game.unity with Gothic Balanced Lighting, Post-Processing, Backdrop, 10-card Deck (11 rooms), and Room Lore Catalog.");
+        }
+
+        public static void SetupGhostScenarioSceneHygiene()
+        {
+            if (!System.IO.File.Exists(GhostScenarioScenePath))
+                return;
+
+            var scene = EditorSceneManager.OpenScene(GhostScenarioScenePath, OpenSceneMode.Single);
+            ConfigureCameraAndGothicBackdrop();
+            ConfigureGameScene10CardDeck(); // Core Fix: Sync GhostScenario.unity to 11 rooms (10-card deck) matching Game.unity!
+            ConfigureUIManagerRoomLoreCatalog();
+
+            Light2D[] lights = Object.FindObjectsByType<Light2D>(FindObjectsInactive.Include);
+            foreach (Light2D l in lights)
+            {
+                if (l == null) continue;
+                RoomGraphicsUpgradeUtility.SetAllSortingLayersOnLight2D(l);
+                if (l.lightType == Light2D.LightType.Global)
+                {
+                    l.color = GlobalNightColor;
+                    l.intensity = GlobalNightIntensity;
+                }
+                else if (l.gameObject.name.Contains("PlayerLantern"))
+                {
+                    l.pointLightOuterRadius = LanternOuterRadius;
+                    l.pointLightInnerRadius = LanternInnerRadius;
+                    l.intensity = LanternIntensity;
+                }
             }
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
-            Debug.Log("[LightingSetupUtility] Saved Game.unity scene with 2D lighting.");
+            Debug.Log("[LightingSetupUtility] Saved GhostScenario.unity with matching Obsidian backdrop & URP Post-Processing.");
+
+            // Reopen Game.unity as default active scene
+            EditorSceneManager.OpenScene(GameScenePath, OpenSceneMode.Single);
         }
-    }
+
+        private static void ConfigureCameraAndGothicBackdrop()
+        {
+            Camera cam = Camera.main != null ? Camera.main : Object.FindAnyObjectByType<Camera>();
+            if (cam != null)
+            {
+                cam.backgroundColor = ObsidianCameraColor;
+                UniversalAdditionalCameraData camData = GetOrAdd<UniversalAdditionalCameraData>(cam);
+                camData.renderPostProcessing = true;
+                EditorUtility.SetDirty(cam);
+                EditorUtility.SetDirty(camData);
+            }
+
+            GothicBackdropController backdrop = Object.FindAnyObjectByType<GothicBackdropController>();
+            if (backdrop == null)
+            {
+                GameObject bgObj = new GameObject("GothicBackdrop");
+                bgObj.AddComponent<GothicBackdropController>();
+            }
+        }
+
+        private static void ConfigureGameScene10CardDeck()
+        {
+            RoomPlacementManager rpm = Object.FindAnyObjectByType<RoomPlacementManager>();
+            if (rpm == null) return;
+
+            var entries = new (string assetName, string fallbackName, string prefabPath, RoomType type, ScenarioType affinity, bool isGun, bool isWine, bool isLib)[]
+            {
+                ("RoomData_Armory", "Armory", "Assets/_Game/Prefabs/Rooms/Room_Armory.prefab", RoomType.Item, ScenarioType.None, true, false, false),
+                ("RoomData_Attic", "Attic", "Assets/_Game/Prefabs/Rooms/Room_Attic.prefab", RoomType.Item, ScenarioType.None, false, false, false),
+                ("RoomData_Laboratory", "Laboratory", "Assets/_Game/Prefabs/Rooms/Room_Laboratory.prefab", RoomType.Item, ScenarioType.None, false, false, false),
+                ("RoomData_Library", "Library", "Assets/_Game/Prefabs/Rooms/Room_Library.prefab", RoomType.Normal, ScenarioType.None, false, false, true),
+                ("RoomData_Study", "Study", "Assets/_Game/Prefabs/Rooms/Room_Study.prefab", RoomType.Normal, ScenarioType.None, false, false, false),
+                ("RoomData_Kitchen", "Kitchen", "Assets/_Game/Prefabs/Rooms/Room_Kitchen.prefab", RoomType.Normal, ScenarioType.None, false, false, false),
+                ("RoomData_Conservatory", "Conservatory", "Assets/_Game/Prefabs/Rooms/Room_Conservatory.prefab", RoomType.Normal, ScenarioType.None, false, false, false),
+                ("RoomData_WineCellar", "Wine Cellar", "Assets/_Game/Prefabs/Rooms/Room_WineCellar.prefab", RoomType.Event, ScenarioType.Maniac, false, true, false),
+                ("RoomData_Crypt", "Crypt", "Assets/_Game/Prefabs/Rooms/Room_Crypt.prefab", RoomType.Event, ScenarioType.Ghost, false, false, false),
+                ("RoomData_MirrorRoom", "Mirror Room", "Assets/_Game/Prefabs/Rooms/Room_MirrorRoom.prefab", RoomType.Event, ScenarioType.None, false, false, false)
+            };
+
+            SerializedObject so = new SerializedObject(rpm);
+            so.FindProperty("maxTotalRooms").intValue = 11;
+            SerializedProperty deckProp = so.FindProperty("roomDeck");
+            deckProp.arraySize = entries.Length;
+
+            for (int i = 0; i < entries.Length; i++)
+            {
+                var e = entries[i];
+                RoomDataSO dataSO = AssetDatabase.LoadAssetAtPath<RoomDataSO>($"Assets/_Game/Data/Rooms/{e.assetName}.asset");
+                RoomPiece piece = AssetDatabase.LoadAssetAtPath<RoomPiece>(e.prefabPath);
+
+                SerializedProperty elem = deckProp.GetArrayElementAtIndex(i);
+                elem.FindPropertyRelative("roomName").stringValue = dataSO != null ? dataSO.roomName : e.fallbackName;
+                elem.FindPropertyRelative("prefab").objectReferenceValue = piece;
+                elem.FindPropertyRelative("roomType").enumValueIndex = (int)e.type;
+                elem.FindPropertyRelative("scenarioAffinity").enumValueIndex = (int)e.affinity;
+                elem.FindPropertyRelative("isGunRoom").boolValue = e.isGun;
+                elem.FindPropertyRelative("isWineCellar").boolValue = e.isWine;
+                elem.FindPropertyRelative("isLibrary").boolValue = e.isLib;
+                elem.FindPropertyRelative("description").stringValue = dataSO != null ? dataSO.description : "";
+            }
+
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(rpm);
+        }
+
+        private static void ConfigureUIManagerRoomLoreCatalog()
+        {
+            UIManager uiMgr = Object.FindAnyObjectByType<UIManager>();
+            if (uiMgr == null) return;
+
+            string[] roomDataNames = new[]
+            {
+                "RoomData_Foyer", "RoomData_Study", "RoomData_Library", "RoomData_Kitchen",
+                "RoomData_Conservatory", "RoomData_Attic", "RoomData_Armory",
+                "RoomData_WineCellar", "RoomData_Laboratory", "RoomData_Crypt", "RoomData_MirrorRoom"
+            };
+
+            List<RoomDataSO> catalog = new List<RoomDataSO>();
+            foreach (string name in roomDataNames)
+            {
+                RoomDataSO soData = AssetDatabase.LoadAssetAtPath<RoomDataSO>($"Assets/_Game/Data/Rooms/{name}.asset");
+                if (soData != null) catalog.Add(soData);
+            }
+
+            SerializedObject soUi = new SerializedObject(uiMgr);
+            SerializedProperty catProp = soUi.FindProperty("roomLoreCatalog");
+            if (catProp != null)
+            {
+                catProp.arraySize = catalog.Count;
+                for (int i = 0; i < catalog.Count; i++)
+                {
+                    catProp.GetArrayElementAtIndex(i).objectReferenceValue = catalog[i];
+                }
+                soUi.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(uiMgr);
+            }
+        }
+
+        private static T GetOrAdd<T>(GameObject obj) where T : Component
+        {
+            T comp = obj.GetComponent<T>();
+            if (comp == null) comp = obj.AddComponent<T>();
+            return comp;
+        }
+
+        private static T GetOrAdd<T>(Component host) where T : Component
+        {
+            return GetOrAdd<T>(host.gameObject);
+        }    }
 }
 #endif

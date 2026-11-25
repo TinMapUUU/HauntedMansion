@@ -10,6 +10,11 @@ namespace HauntedMansion.Scenario
     {
         public static ScenarioManager Instance { get; private set; }
 
+        public static void SetInstance(ScenarioManager instance)
+        {
+            Instance = instance;
+        }
+
         [Header("Haunt Trigger Requirements")]
         [Tooltip("Number of event rooms of the same scenario needed to trigger the Haunt.")]
         [SerializeField] private int requiredEventRooms = 2;
@@ -163,13 +168,13 @@ namespace HauntedMansion.Scenario
                     if (ghost.SoulPower >= 5)
                     {
                         Debug.LogWarning("[ScenarioManager] Ghost reached 5 Soul Power! Evil triumphs!");
-                        GameManager.Instance.TriggerGameOver(Player.StatType.Sanity, "Ghost reached 5 Soul Power!");
+                        GameManager.Instance.TriggerGameOver(Player.StatType.Sanity, "Ác Linh đã tích đủ 5/5 Sức Mạnh Linh Hồn và nuốt chửng dinh thự!");
                     }
                     // Ghost condition 2: Ghost HP <= 0 => Player wins!
                     else if (ghost.Health <= 0)
                     {
                         Debug.LogWarning("[ScenarioManager] Ghost boss was banished! Player WINS!");
-                        GameManager.Instance.TriggerVictory("You have banished the ancient Spectre!");
+                        GameManager.Instance.TriggerVictory("Bạn đã tiêu diệt Ác Linh bằng đạn muối thiêng và giải thoát dinh thự!");
                     }
                 }
             }

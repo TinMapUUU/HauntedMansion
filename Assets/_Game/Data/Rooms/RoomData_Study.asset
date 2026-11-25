@@ -15,8 +15,10 @@ MonoBehaviour:
   roomName: Study
   roomType: 1
   scenarioAffinity: 0
-  roomPrefab: {fileID: 8329864545218218643, guid: 243c102169b14f878e72f9327a460e6d, type: 3}
-  description: Quiet study filled with antique desks and manuscripts.
+  roomPrefab: {fileID: 4844195576193622988, guid: 2fea9d1a4a8535c4baa533119557656a, type: 3}
+  description: "Nh\u1EEFng s\u1EE3i ch\u1EC9 \u0111\u1ECF n\u1ED1i \u1EA3nh c\xE1c
+    \u0111i\u1EC1u tra vi\xEAn m\u1EA5t t\xEDch tr\xEAn b\u1EA3ng ghim b\xEAn c\u1EA1nh
+    chi\u1EBFc k\xE9t s\u1EAFt kh\xF3a k\xEDn."
   isSafeRoom: 0
   isGunRoom: 0
   isWineCellar: 0

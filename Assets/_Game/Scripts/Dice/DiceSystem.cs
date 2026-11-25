@@ -73,7 +73,12 @@ namespace HauntedMansion.Dice
         /// </summary>
         public static int RollSpeedDice(int speedStat)
         {
-            int rawRoll = RollTotal(speedStat, "Speed Movement Roll");
+            return RollSpeedDice(speedStat, out _);
+        }
+
+        public static int RollSpeedDice(int speedStat, out int[] rolls)
+        {
+            int rawRoll = RollTotal(speedStat, "Speed Movement Roll", out rolls);
             int finalSteps = Mathf.Max(1, rawRoll);
             Debug.Log($"[DiceSystem] Rolled {speedStat} Speed dice: Raw={rawRoll}, Final Steps (min floor 1)={finalSteps}");
             return finalSteps;

@@ -7,6 +7,7 @@ using HauntedMansion.Enemy;
 using HauntedMansion.Items;
 using HauntedMansion.Player;
 using HauntedMansion.Scenario;
+using HauntedMansion.UI;
 
 namespace HauntedMansion.Core
 {
@@ -57,7 +58,7 @@ namespace HauntedMansion.Core
 
         private void Update()
         {
-            if (isProcessingTurn || WineCellarTrap.IsAnyTrapDropping)
+            if (isProcessingTurn || WineCellarTrap.IsAnyTrapDropping || ModalInputLock.IsInputBlocked)
                 return;
 
             if (GameManager.Instance != null &&
@@ -124,7 +125,7 @@ namespace HauntedMansion.Core
 
             if (playerMovement != null)
             {
-                playerMovement.SetMovementLocked(false);
+                ModalInputLock.SyncPlayerMovementLock();
             }
 
             int speedStat = playerStats != null
@@ -133,7 +134,7 @@ namespace HauntedMansion.Core
 
             // In Scenario phase, Player rolls Speed dice to determine rooms they can travel.
             // Minimum floor of 1 step (cannot get 0 steps).
-            int rolledSpeed = DiceSystem.RollSpeedDice(speedStat);
+            int rolledSpeed = DiceSystem.RollSpeedDice(speedStat, out int[] speedRolls);
 
             if (playerTracker != null)
             {
@@ -143,6 +144,17 @@ namespace HauntedMansion.Core
             Debug.Log($"[TurnManager] === TURN {turnNumber}: PLAYER TURN === (Rolled Speed: {rolledSpeed})");
             OnTurnStarted?.Invoke(turnNumber);
             OnPhaseChanged?.Invoke(TurnPhase.PlayerTurn);
+
+            if (Application.isPlaying && UIManager.Instance != null)
+            {
+                UIManager.Instance.ShowOrDeferPlayerTurnMovementRoll(
+                    title: $"LƯỢT {turnNumber} — DI CHUYỂN NGƯỜI CHƠI",
+                    subtitle: $"Tung {speedStat} xúc xắc Tốc Độ (tối thiểu 1 bước)",
+                    rolls: speedRolls,
+                    total: rolledSpeed,
+                    outcomeSummary: $"Bạn nhận được {rolledSpeed} bước di chuyển lượt này!",
+                    autoDismissSeconds: 1.6f);
+            }
         }
 
         public void EndPlayerTurn()
@@ -179,18 +191,35 @@ namespace HauntedMansion.Core
             if (StopIfHauntEnded())
                 yield break;
 
-            // 1. Move Boss (Ghost or Maniac)
+            // 1. Move Boss (Ghost or Maniac) — rolls 2 dice (min 1 step)
             MonsterStats boss = HauntSpawnManager.Instance?.SpawnedBoss;
             if (boss != null && boss.Health > 0)
             {
                 MonsterController bossCtrl = boss.GetComponent<MonsterController>();
                 if (bossCtrl != null)
                 {
+                    bool wasStunned = boss.IsStunned;
                     bossCtrl.ExecuteTurn(playerTracker, playerStats);
+
+                    if (!wasStunned && bossCtrl.LastAmbushResult == null &&
+                        Application.isPlaying && UIManager.Instance != null && !StopIfHauntEnded())
+                    {
+                        string bossVn = VietnameseLocalization.GetMonsterDisplayName(boss.Type);
+                        UIManager.Instance.ShowSingleRollDiceTray(
+                            title: $"LƯỢT QUÁI VẬT — {bossVn.ToUpperInvariant()}",
+                            subtitle: $"Tung {bossCtrl.GetMovementDiceCount()} xúc xắc di chuyển (tối thiểu 1 bước)",
+                            rolls: bossCtrl.LastMovementRolls,
+                            total: bossCtrl.LastMovementSteps,
+                            outcomeSummary: $"{bossVn} di chuyển {bossCtrl.LastMovementSteps} bước!",
+                            autoDismissSeconds: 0.9f);
+                    }
+
+                    // Let the player see the Boss movement dice or Boss Ambush duel tray finish cleanly
+                    yield return WaitForDiceTrayOrHauntEnd(6.0f);
                 }
             }
 
-            yield return new WaitForSeconds(0.3f);
+            yield return new WaitForSeconds(0.25f);
 
             if (StopIfHauntEnded())
                 yield break;
@@ -201,14 +230,27 @@ namespace HauntedMansion.Core
             {
                 if (minion != null && minion.Stats.Health > 0)
                 {
+                    bool wasStunned = minion.Stats.IsStunned;
                     minion.ExecuteTurn(playerTracker, playerStats);
-                    yield return new WaitForSeconds(0.2f);
+                    if (!wasStunned && Application.isPlaying && UIManager.Instance != null && !StopIfHauntEnded())
+                    {
+                        UIManager.Instance.ShowSingleRollDiceTray(
+                            title: "LƯỢT QUÁI VẬT — TAY SAI",
+                            subtitle: "Tung 1 xúc xắc di chuyển",
+                            rolls: minion.LastMovementRolls,
+                            total: minion.LastMovementSteps,
+                            outcomeSummary: $"Tay Sai di chuyển {minion.LastMovementSteps} bước.",
+                            autoDismissSeconds: 0.75f);
+
+                        yield return WaitForDiceTrayOrHauntEnd(4.0f);
+                    }
+                    yield return new WaitForSeconds(0.15f);
                     if (StopIfHauntEnded())
                         yield break;
                 }
             }
 
-            yield return new WaitForSeconds(0.3f);
+            yield return new WaitForSeconds(0.25f);
 
             while (WineCellarTrap.IsAnyTrapDropping)
             {
@@ -219,6 +261,18 @@ namespace HauntedMansion.Core
                 yield break;
 
             StartPlayerTurn();
+        }
+
+        private IEnumerator WaitForDiceTrayOrHauntEnd(float maxWaitSeconds)
+        {
+            float waited = 0f;
+            while (ModalInputLock.IsModalOpen(ModalInputLock.DiceTray) && waited < maxWaitSeconds)
+            {
+                if (StopIfHauntEnded())
+                    yield break;
+                waited += Time.unscaledDeltaTime;
+                yield return null;
+            }
         }
 
         private bool StopIfHauntEnded()

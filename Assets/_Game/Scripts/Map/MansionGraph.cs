@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -9,6 +10,7 @@ public class MansionGraph : MonoBehaviour
     private readonly Dictionary<RoomZone, HashSet<RoomZone>> adjacencyList = new Dictionary<RoomZone, HashSet<RoomZone>>();
 
     public IReadOnlyList<RoomZone> AllRooms => allRooms;
+    public event Action OnGraphChanged;
 
     public static void SetInstance(MansionGraph instance)
     {
@@ -89,6 +91,7 @@ public class MansionGraph : MonoBehaviour
                 allRooms.Add(room);
             }
             Debug.Log($"[MansionGraph] Registered room: {room.roomName}");
+            OnGraphChanged?.Invoke();
         }
     }
 
@@ -102,10 +105,14 @@ public class MansionGraph : MonoBehaviour
         RegisterRoom(a);
         RegisterRoom(b);
 
-        adjacencyList[a].Add(b);
-        adjacencyList[b].Add(a);
+        bool addedA = adjacencyList[a].Add(b);
+        bool addedB = adjacencyList[b].Add(a);
 
         Debug.Log($"[MansionGraph] Connected: '{a.roomName}' <---> '{b.roomName}'");
+        if (addedA || addedB)
+        {
+            OnGraphChanged?.Invoke();
+        }
     }
 
     public HashSet<RoomZone> GetNeighbors(RoomZone room)
@@ -273,5 +280,108 @@ public class MansionGraph : MonoBehaviour
 
         Debug.Log($"[MansionGraph] Monster pushed back from '{currentRoom.roomName}' to '{destination.roomName}'. Dead-end stun: {isDeadEnd}");
         return destination;
+    }
+
+    /// <summary>
+    /// Returns shortest BFS room distance between two connected rooms.
+    /// Returns 0 if same room, or -1 if unreachable.
+    /// </summary>
+    public int GetRoomDistance(RoomZone start, RoomZone goal)
+    {
+        if (start == null || goal == null)
+            return -1;
+        if (start == goal)
+            return 0;
+
+        List<RoomZone> path = FindShortestPath(start, goal);
+        return path != null && path.Count >= 2 ? path.Count - 1 : -1;
+    }
+
+    /// <summary>
+    /// Checks whether toRoom lies on a straight horizontal or vertical line from fromRoom
+    /// within maxRoomDistance (1..maxRoomDistance rooms away), with every intermediate room
+    /// placed AND connected through open doors (no walls/gaps blocking line of sight).
+    /// </summary>
+    public bool TryGetStraightLineOfSight(
+        RoomZone fromRoom,
+        RoomZone toRoom,
+        int maxRoomDistance,
+        out int roomDistance,
+        out Vector2Int cardinalDirection)
+    {
+        roomDistance = 0;
+        cardinalDirection = Vector2Int.zero;
+
+        if (fromRoom == null || toRoom == null || fromRoom == toRoom || maxRoomDistance <= 0)
+            return false;
+
+        Vector2Int[] axes =
+        {
+            new Vector2Int(1, 0),
+            new Vector2Int(-1, 0),
+            new Vector2Int(0, 1),
+            new Vector2Int(0, -1)
+        };
+
+        foreach (Vector2Int axis in axes)
+        {
+            RoomZone current = fromRoom;
+            for (int step = 1; step <= maxRoomDistance; step++)
+            {
+                RoomZone next = FindConnectedNeighborInDirection(current, axis);
+                if (next == null)
+                    break;
+
+                if (next == toRoom)
+                {
+                    roomDistance = step;
+                    cardinalDirection = axis;
+                    return true;
+                }
+
+                current = next;
+            }
+        }
+
+        return false;
+    }
+
+    private RoomZone FindConnectedNeighborInDirection(RoomZone origin, Vector2Int axis)
+    {
+        if (origin == null)
+            return null;
+
+        Vector2 originCenter = origin.GetCenterPosition();
+        RoomZone bestMatch = null;
+        float bestDist = float.MaxValue;
+
+        foreach (RoomZone neighbor in GetNeighbors(origin))
+        {
+            if (neighbor == null)
+                continue;
+
+            Vector2 delta = neighbor.GetCenterPosition() - originCenter;
+            bool aligned;
+            float primaryDist;
+
+            if (axis.x != 0)
+            {
+                aligned = (delta.x * axis.x) >= 3.0f && Mathf.Abs(delta.y) <= 2.5f;
+                primaryDist = Mathf.Abs(delta.x);
+            }
+            else
+            {
+                aligned = (delta.y * axis.y) >= 3.0f && Mathf.Abs(delta.x) <= 2.5f;
+                primaryDist = Mathf.Abs(delta.y);
+            }
+
+            if (aligned && primaryDist < bestDist)
+            {
+                bestDist = primaryDist;
+                bestMatch = neighbor;
+            }
+        }
+
+        return bestMatch;
     }
 }

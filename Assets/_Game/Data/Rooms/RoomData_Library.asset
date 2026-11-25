@@ -16,7 +16,9 @@ MonoBehaviour:
   roomType: 1
   scenarioAffinity: 0
   roomPrefab: {fileID: 8329864545218218643, guid: 29a47ea04ae107b4a8333dd586996534, type: 3}
-  description: Dusty tomes of occult lore line the shelves.
+  description: "\xC1nh tr\u0103ng l\u1EA1nh r\u1ECDi qua nh\u1EEFng gi\xE1 s\xE1ch
+    cao v\xFAt n\u01A1i h\u1ED3n ma v\u1ECB qu\u1EA3n th\u01B0 v\u1EABn l\u1EADt
+    gi\u1EDF c\xE1c trang c\u1ED5 th\u01B0 c\u1EA5m."
   isSafeRoom: 0
   isGunRoom: 0
   isWineCellar: 0

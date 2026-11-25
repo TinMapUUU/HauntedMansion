@@ -13,13 +13,15 @@ MonoBehaviour:
   m_Name: RoomData_Attic
   m_EditorClassIdentifier: Assembly-CSharp::RoomDataSO
   roomName: Attic
-  roomType: 1
+  roomType: 2
   scenarioAffinity: 0
   roomPrefab: {fileID: 8329864545218218643, guid: 4a0be64e1cdc488ba6719b3393d94033, type: 3}
-  description: Dusty attic under creaking gothic rafters.
+  description: "D\u01B0\u1EDBi nh\u1EEFng x\xE0 g\u1ED7 m\u1EE5c v\xE0 h\xF2m \u0111\u1ED3
+    b\u1ECF qu\xEAn c\xF3 gi\u1EA5u m\u1ED9t chi\u1EBFc \xE1o gi\xE1p ch\u1ED1ng
+    \u0111\u1EA1n gia c\u1ED1."
   isSafeRoom: 0
   isGunRoom: 0
   isWineCellar: 0
   isLibrary: 0
   isMirrorRoom: 0
-  itemSpawnProbability: 0.3
+  itemSpawnProbability: 1

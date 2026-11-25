@@ -14,9 +14,13 @@ public class RoomPlacementManager : MonoBehaviour
     // =========================================================
 
     [Header("Room Deck & Limits")]
-    [Tooltip("Total rooms in the game including starting foyer (default 10).")]
-    [SerializeField] private int maxTotalRooms = 10;
+    [Tooltip("Total rooms in the game including starting foyer (default 11: Foyer + 10 deck rooms).")]
+    [SerializeField] private int maxTotalRooms = 11;
     [SerializeField] private RoomDefinition[] roomDeck;
+
+    [Header("Preview Camera Focus")]
+    [SerializeField] private float previewCameraOrthoSize = 10.0f;
+    [SerializeField] private float previewCameraRoomWeight = 0.75f;
 
     [Header("Grid & Dimensions")]
     [Tooltip("Distance from door threshold to room center (exact: 7.0m for 14x14 room).")]
@@ -197,7 +201,6 @@ public class RoomPlacementManager : MonoBehaviour
         {
             string sanitized = roomName.Replace(" ", "");
             if (sanitized == "Vault") sanitized = "Attic";
-            if (sanitized == "Study") sanitized = "Conservatory";
             if (sanitized == "RitualChamber") sanitized = "MirrorRoom";
             string path = $"Assets/_Game/Prefabs/Rooms/Room_{sanitized}.prefab";
             RoomPiece found = UnityEditor.AssetDatabase.LoadAssetAtPath<RoomPiece>(path);
@@ -214,7 +217,7 @@ public class RoomPlacementManager : MonoBehaviour
         List<RoomDefinition> normalRooms,
         RoomPiece fallbackPrefab)
     {
-        // 1. Ensure at least 3 Item rooms (with at least 1 Gun room)
+        // 1. Ensure at least 3 Item rooms (Armory [Gun], Attic [Armor], Laboratory [Shoes])
         bool hasGun = itemRooms.Exists(r => r.isGunRoom);
         if (!hasGun)
         {
@@ -224,25 +227,27 @@ public class RoomPlacementManager : MonoBehaviour
                 prefab = ResolveCanonicalRoomPrefab("Armory", fallbackPrefab),
                 roomType = RoomType.Item,
                 isGunRoom = true,
-                description = "An ancient rack of firearms. An Old Revolver rests here."
+                description = "Ánh lửa lò than phản chiếu trên thanh kiếm gỉ và tủ súng cổ cất giữ khẩu súng lục bạc."
             });
         }
 
         while (itemRooms.Count < 3)
         {
             int index = itemRooms.Count + 1;
-            string name = index == 2 ? "Vault" : "Laboratory";
+            string name = index == 2 ? "Attic" : "Laboratory";
             itemRooms.Add(new RoomDefinition
             {
                 roomName = name,
                 prefab = ResolveCanonicalRoomPrefab(name, fallbackPrefab),
                 roomType = RoomType.Item,
                 isGunRoom = false,
-                description = index == 2 ? "Contains a heavy reinforced security vest." : "Alchemy lab containing swift Leather Shoes (+1 Speed)."
+                description = index == 2
+                    ? "Dưới những xà gỗ mục và hòm đồ bỏ quên có giấu một chiếc áo giáp chống đạn gia cố."
+                    : "Bình chưng cất sủi bọt xanh bên cạnh tinh thể tím — nhà giả kim đã bỏ lại đôi giày da nhẹ."
             });
         }
 
-        // 2. Ensure at least 3 Event rooms (1 Wine Cellar for Maniac, 2 for Ghost)
+        // 2. Ensure at least 3 Event rooms (Wine Cellar [Maniac], Crypt [Ghost], Mirror Room [Ghost])
         bool hasWineCellar = eventRooms.Exists(r => r.isWineCellar || r.roomName.ToLower().Contains("wine"));
         if (!hasWineCellar)
         {
@@ -253,26 +258,29 @@ public class RoomPlacementManager : MonoBehaviour
                 roomType = RoomType.Event,
                 scenarioAffinity = ScenarioType.Maniac,
                 isWineCellar = true,
-                description = "Dark damp cellar with an ominous massive iron chandelier overhead."
+                description = "Những thùng rượu ẩm mốc bốc mùi rượu chua dưới chiếc đèn chùm sắt khổng lồ treo bằng sợi cáp sờn."
             });
         }
 
         while (eventRooms.Count < 3)
         {
             int index = eventRooms.Count + 1;
-            string name = index == 2 ? "Crypt" : "MirrorRoom";
+            string name = index == 2 ? "Crypt" : "Mirror Room";
+            string prefabKey = index == 2 ? "Crypt" : "MirrorRoom";
             eventRooms.Add(new RoomDefinition
             {
                 roomName = name,
-                prefab = ResolveCanonicalRoomPrefab(name, fallbackPrefab),
+                prefab = ResolveCanonicalRoomPrefab(prefabKey, fallbackPrefab),
                 roomType = RoomType.Event,
                 scenarioAffinity = ScenarioType.Ghost,
                 isWineCellar = false,
-                description = index == 2 ? "Chilling whispers echo from cold stone sarcophagi." : "A hall of mirrors where dark spirits coalesce."
+                description = index == 2
+                    ? "Ánh đuốc chập chờn soi rọi những bia mộ cổ và chiếc quan tài đá bị cào xước từ bên trong."
+                    : "Những tấm gương hư không phản chiếu bầu trời sao quanh tượng Lich cổ — mang 3 vật phẩm tới đây để mở khe phong ấn."
             });
         }
 
-        // 3. Ensure at least 3 Normal rooms (1 Library, 2 others)
+        // 3. Ensure at least 4 Normal rooms (Library, Study, Kitchen, Conservatory) -> 10 deck rooms + Foyer = 11 total rooms
         bool hasLibrary = normalRooms.Exists(r => r.isLibrary || r.roomName.ToLower().Contains("library"));
         if (!hasLibrary)
         {
@@ -282,21 +290,30 @@ public class RoomPlacementManager : MonoBehaviour
                 prefab = ResolveCanonicalRoomPrefab("Library", fallbackPrefab),
                 roomType = RoomType.Normal,
                 isLibrary = true,
-                description = "Dusty tomes of occult lore line the shelves."
+                description = "Ánh trăng lạnh rọi qua những giá sách cao vút nơi hồn ma vị quản thư vẫn lật giở các trang cổ thư cấm."
             });
         }
 
-        while (normalRooms.Count < 3)
+        string[] canonicalNormalNames = new[] { "Study", "Kitchen", "Conservatory" };
+        string[] canonicalNormalDescs = new[]
         {
-            int index = normalRooms.Count + 1;
-            string name = index == 2 ? "Attic" : "Conservatory";
-            normalRooms.Add(new RoomDefinition
+            "Những sợi chỉ đỏ nối ảnh các điều tra viên mất tích trên bảng ghim bên cạnh chiếc két sắt khóa kín.",
+            "Than hồng vẫn cháy rực trong bếp gang dù bữa tiệc nửa đêm đã bị bỏ dở trong hỗn loạn.",
+            "Những tấm kính vỡ để mưa bão nuôi lớn bụi gai đen và hoa đỏ độc quanh đài phun nước phủ rêu."
+        };
+        for (int i = 0; i < canonicalNormalNames.Length && normalRooms.Count < 4; i++)
+        {
+            string candidate = canonicalNormalNames[i];
+            if (!normalRooms.Exists(r => r.roomName.Equals(candidate, StringComparison.OrdinalIgnoreCase)))
             {
-                roomName = name,
-                prefab = ResolveCanonicalRoomPrefab(name, fallbackPrefab),
-                roomType = RoomType.Normal,
-                description = index == 2 ? "Dusty attic under creaking gothic rafters." : "Overgrown conservatory under shattered glass panes."
-            });
+                normalRooms.Add(new RoomDefinition
+                {
+                    roomName = candidate,
+                    prefab = ResolveCanonicalRoomPrefab(candidate, fallbackPrefab),
+                    roomType = RoomType.Normal,
+                    description = canonicalNormalDescs[i]
+                });
+            }
         }
     }
 
@@ -317,7 +334,7 @@ public class RoomPlacementManager : MonoBehaviour
 
     private void Update()
     {
-        if (!isPlacing || previewRoom == null)
+        if (!isPlacing || previewRoom == null || ModalInputLock.IsInputBlocked)
             return;
 
         if (Keyboard.current == null)
@@ -328,6 +345,7 @@ public class RoomPlacementManager : MonoBehaviour
         {
             previewRoom.Rotate90Clockwise();
             SnapPreviewToDoor();
+            UpdatePreviewVisualFeedback();
             Debug.Log(IsRotationValid() ? "VALID - Door connects properly" : "INVALID - Rotate again (R)");
         }
 
@@ -384,6 +402,7 @@ public class RoomPlacementManager : MonoBehaviour
 
         // Enable preview transparency & disable colliders
         previewRoom.SetPreview(true);
+        UpdatePreviewVisualFeedback();
 
         isPlacing = true;
 
@@ -395,6 +414,31 @@ public class RoomPlacementManager : MonoBehaviour
         }
 
         Debug.Log($"[RoomPlacementManager] Previewing '{selectedRoom.roomName}' at door facing {entranceDirection}. Snap distance={doorSnapDistance}m.");
+    }
+
+    private void UpdatePreviewVisualFeedback()
+    {
+        if (previewRoom == null)
+            return;
+
+        Physics2D.SyncTransforms();
+        bool valid = IsPlacementValid();
+        previewRoom.SetPreviewValidityTint(valid);
+
+        CameraFollow cam = FindAnyObjectByType<CameraFollow>();
+        if (cam != null)
+        {
+            cam.SetPreviewFocus(previewRoom.GetVisualCenter(), previewCameraOrthoSize, previewCameraRoomWeight);
+        }
+    }
+
+    private void ClearPreviewCameraFocus()
+    {
+        CameraFollow cam = FindAnyObjectByType<CameraFollow>();
+        if (cam != null)
+        {
+            cam.ClearPreviewFocus();
+        }
     }
 
     private void SnapPreviewToDoor()
@@ -528,12 +572,13 @@ public class RoomPlacementManager : MonoBehaviour
             playerTracker.StartNewTurn();
         }
 
-        // Unlock player movement
+        // Unlock player movement & smoothly return camera to player
         PlayerMovement playerMovement = FindAnyObjectByType<PlayerMovement>();
         if (playerMovement != null)
         {
             playerMovement.SetMovementLocked(false);
         }
+        ClearPreviewCameraFocus();
 
         OnRoomPlaced?.Invoke(activeRoomDefinition, previewRoom);
 
@@ -690,6 +735,37 @@ public class RoomPlacementManager : MonoBehaviour
                 Debug.Log($"[RoomPlacementManager] LibraryClue attached to {def.roomName}");
             }
         }
+
+        // 4. BETRAYAL-STYLE 7 ROOM EVENTS: Ensure RoomEventInteractable is attached to themed prop
+        if (RoomEventCatalog.TryGetEvent(def.roomName, out RoomEventDefinition evtDef))
+        {
+            RoomEventInteractable existingEvt = placedPiece.GetComponentInChildren<RoomEventInteractable>(true);
+            if (existingEvt == null)
+            {
+                Transform targetProp = FindRoomEventPropTransform(placedPiece.transform, evtDef.targetPropName);
+                GameObject host = targetProp != null ? targetProp.gameObject : (zone != null ? zone.gameObject : placedPiece.gameObject);
+                RoomEventInteractable evtComp = host.AddComponent<RoomEventInteractable>();
+                evtComp.Configure(evtDef.roomKey, 2.8f);
+                Debug.Log($"[RoomPlacementManager] Attached RoomEventInteractable ({evtDef.roomKey}) to {host.name}");
+            }
+            else
+            {
+                existingEvt.Configure(evtDef.roomKey, 2.8f);
+            }
+        }
+    }
+
+    private static Transform FindRoomEventPropTransform(Transform roomRoot, string propName)
+    {
+        if (roomRoot == null || string.IsNullOrEmpty(propName))
+            return null;
+
+        foreach (Transform t in roomRoot.GetComponentsInChildren<Transform>(true))
+        {
+            if (t != null && t.name.IndexOf(propName, StringComparison.OrdinalIgnoreCase) >= 0)
+                return t;
+        }
+        return null;
     }
 
     private Sprite ResolveWineCellarChandelierSprite()
@@ -922,6 +998,7 @@ public class RoomPlacementManager : MonoBehaviour
         {
             playerMovement.SetMovementLocked(false);
         }
+        ClearPreviewCameraFocus();
 
         Debug.Log("[RoomPlacementManager] Room preview cancelled. Reserved room remains assigned to this door.");
     }

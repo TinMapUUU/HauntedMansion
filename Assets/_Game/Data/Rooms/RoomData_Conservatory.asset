@@ -16,7 +16,9 @@ MonoBehaviour:
   roomType: 1
   scenarioAffinity: 0
   roomPrefab: {fileID: 8329864545218218643, guid: 243c102169b14f878e72f9327a460e6d, type: 3}
-  description: Overgrown conservatory under shattered glass panes.
+  description: "Nh\u1EEFng t\u1EA5m k\xEDnh v\u1EE1 \u0111\u1EC3 m\u01B0a b\xE3o
+    nu\xF4i l\u1EDBn b\u1EE5i gai \u0111en v\xE0 hoa \u0111\u1ECF \u0111\u1ED9c quanh
+    \u0111\xE0i phun n\u01B0\u1EDBc ph\u1EE7 r\xEAu."
   isSafeRoom: 0
   isGunRoom: 0
   isWineCellar: 0

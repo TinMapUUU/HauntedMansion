@@ -221,7 +221,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'MONSTER: 0'
+  m_text: "QU\xC1I: 0"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e8ca5fee5e0cb314483dd44e2297a00c, type: 2}
   m_sharedMaterial: {fileID: 2272104575708432872, guid: e8ca5fee5e0cb314483dd44e2297a00c, type: 2}
@@ -358,7 +358,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'PLAYER: 0'
+  m_text: "B\u1EA0N: 0"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e8ca5fee5e0cb314483dd44e2297a00c, type: 2}
   m_sharedMaterial: {fileID: 2272104575708432872, guid: e8ca5fee5e0cb314483dd44e2297a00c, type: 2}
@@ -870,7 +870,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'Delta: 0 | Damage: 0'
+  m_text: "Ch\xEAnh l\u1EC7ch: 0 | S\xE1t th\u01B0\u01A1ng: 0"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e8ca5fee5e0cb314483dd44e2297a00c, type: 2}
   m_sharedMaterial: {fileID: 2272104575708432872, guid: e8ca5fee5e0cb314483dd44e2297a00c, type: 2}
@@ -2003,7 +2003,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: COMBAT DUEL
+  m_text: "GIAO TRANH X\xDAC X\u1EAEC"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e8ca5fee5e0cb314483dd44e2297a00c, type: 2}
   m_sharedMaterial: {fileID: 2272104575708432872, guid: e8ca5fee5e0cb314483dd44e2297a00c, type: 2}

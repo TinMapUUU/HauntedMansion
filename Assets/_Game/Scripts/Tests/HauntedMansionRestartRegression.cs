@@ -156,7 +156,7 @@ namespace HauntedMansion.Tests
                 Find<MansionGraph>().AllRooms.SequenceEqual(new[] { player.CurrentRoom }), "The starting map was not recreated.");
             RoomPlacementManager placement = Find<RoomPlacementManager>();
             Check(placement.PlacedRoomsCount == 1 && !placement.IsLockdown && !placement.IsPlacing &&
-                startingCards.Length == 9 && Deck(placement).SequenceEqual(startingCards), "The starting deck was not restored.");
+                startingCards.Length == 10 && Deck(placement).SequenceEqual(startingCards), "The starting deck was not restored.");
             Find<UIManager>();
             Find<DiceCombatSystem>();
         }

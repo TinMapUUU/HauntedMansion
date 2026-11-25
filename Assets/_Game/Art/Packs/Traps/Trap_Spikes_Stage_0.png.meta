@@ -1,0 +1,2418 @@
+fileFormatVersion: 2
+guid: 0da2ec867bfa9c74aa0ef512586f829f
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 506623285855451919
+    second: Trap_Spikes_Stage_0_0
+  - first:
+      213: 7449068185096573838
+    second: Trap_Spikes_Stage_0_1
+  - first:
+      213: 5783450730837604241
+    second: Trap_Spikes_Stage_0_2
+  - first:
+      213: -6375282388207510208
+    second: Trap_Spikes_Stage_0_3
+  - first:
+      213: 2133837579663933298
+    second: Trap_Spikes_Stage_0_4
+  - first:
+      213: -6721231748325315025
+    second: Trap_Spikes_Stage_0_5
+  - first:
+      213: -7954969246566016813
+    second: Trap_Spikes_Stage_0_6
+  - first:
+      213: 8666742336318779448
+    second: Trap_Spikes_Stage_0_7
+  - first:
+      213: 994433061662689409
+    second: Trap_Spikes_Stage_0_8
+  - first:
+      213: -7579581965194946850
+    second: Trap_Spikes_Stage_0_9
+  - first:
+      213: -8144102746594710052
+    second: Trap_Spikes_Stage_0_10
+  - first:
+      213: -1582427918171562620
+    second: Trap_Spikes_Stage_0_11
+  - first:
+      213: -1376083386194593423
+    second: Trap_Spikes_Stage_0_12
+  - first:
+      213: -2586910570521179587
+    second: Trap_Spikes_Stage_0_13
+  - first:
+      213: -7065941435332319093
+    second: Trap_Spikes_Stage_0_14
+  - first:
+      213: 5585185239584032169
+    second: Trap_Spikes_Stage_0_15
+  - first:
+      213: -7453455234895126184
+    second: Trap_Spikes_Stage_0_16
+  - first:
+      213: -5989312695342468477
+    second: Trap_Spikes_Stage_0_17
+  - first:
+      213: 2505182672640412914
+    second: Trap_Spikes_Stage_0_18
+  - first:
+      213: 4778750130762474024
+    second: Trap_Spikes_Stage_0_19
+  - first:
+      213: 4597630674946944149
+    second: Trap_Spikes_Stage_0_20
+  - first:
+      213: -5094956781554254989
+    second: Trap_Spikes_Stage_0_21
+  - first:
+      213: 4252309834763195774
+    second: Trap_Spikes_Stage_0_22
+  - first:
+      213: 179355910052376829
+    second: Trap_Spikes_Stage_0_23
+  - first:
+      213: 8914165587543682594
+    second: Trap_Spikes_Stage_0_24
+  - first:
+      213: 776566210447568657
+    second: Trap_Spikes_Stage_0_25
+  - first:
+      213: 5761530635766022745
+    second: Trap_Spikes_Stage_0_26
+  - first:
+      213: -5654082757846911809
+    second: Trap_Spikes_Stage_0_27
+  - first:
+      213: 1817917481482106214
+    second: Trap_Spikes_Stage_0_28
+  - first:
+      213: -3958880084604623797
+    second: Trap_Spikes_Stage_0_29
+  - first:
+      213: 1844137457221068261
+    second: Trap_Spikes_Stage_0_30
+  - first:
+      213: 2342887910806655307
+    second: Trap_Spikes_Stage_0_31
+  - first:
+      213: -4001117033655509612
+    second: Trap_Spikes_Stage_0_32
+  - first:
+      213: -3626287231794037599
+    second: Trap_Spikes_Stage_0_33
+  - first:
+      213: 1264562176431804903
+    second: Trap_Spikes_Stage_0_34
+  - first:
+      213: -6787919762913754210
+    second: Trap_Spikes_Stage_0_35
+  - first:
+      213: 1968890109901553391
+    second: Trap_Spikes_Stage_0_36
+  - first:
+      213: 8165749322657059645
+    second: Trap_Spikes_Stage_0_37
+  - first:
+      213: 3900233536964487613
+    second: Trap_Spikes_Stage_0_38
+  - first:
+      213: -7810228918481786776
+    second: Trap_Spikes_Stage_0_39
+  - first:
+      213: -3106886902267776708
+    second: Trap_Spikes_Stage_0_40
+  - first:
+      213: -3915913498522462560
+    second: Trap_Spikes_Stage_0_41
+  - first:
+      213: 5589201693406215719
+    second: Trap_Spikes_Stage_0_42
+  - first:
+      213: -6583697467566391019
+    second: Trap_Spikes_Stage_0_43
+  - first:
+      213: -5166694425281774543
+    second: Trap_Spikes_Stage_0_44
+  - first:
+      213: 7459211848380148925
+    second: Trap_Spikes_Stage_0_45
+  - first:
+      213: 2889977969932006774
+    second: Trap_Spikes_Stage_0_46
+  - first:
+      213: -7315604003977036656
+    second: Trap_Spikes_Stage_0_47
+  - first:
+      213: -4522351205219731446
+    second: Trap_Spikes_Stage_0_48
+  - first:
+      213: -6148913253673040377
+    second: Trap_Spikes_Stage_0_49
+  - first:
+      213: -3873501189483924514
+    second: Trap_Spikes_Stage_0_50
+  - first:
+      213: -4579372670202054210
+    second: Trap_Spikes_Stage_0_51
+  - first:
+      213: 2456830301489166988
+    second: Trap_Spikes_Stage_0_52
+  - first:
+      213: 6197629496652560116
+    second: Trap_Spikes_Stage_0_53
+  - first:
+      213: 3591219597524069378
+    second: Trap_Spikes_Stage_0_54
+  - first:
+      213: -6077850444904341651
+    second: Trap_Spikes_Stage_0_55
+  - first:
+      213: 6813676787713356220
+    second: Trap_Spikes_Stage_0_56
+  - first:
+      213: -2877438006837803266
+    second: Trap_Spikes_Stage_0_57
+  - first:
+      213: 704001755508624799
+    second: Trap_Spikes_Stage_0_58
+  - first:
+      213: 6711686933843074579
+    second: Trap_Spikes_Stage_0_59
+  - first:
+      213: 553718390827756161
+    second: Trap_Spikes_Stage_0_60
+  - first:
+      213: 6544848724094712808
+    second: Trap_Spikes_Stage_0_61
+  - first:
+      213: -9019812565313587049
+    second: Trap_Spikes_Stage_0_62
+  - first:
+      213: -8949720596266005324
+    second: Trap_Spikes_Stage_0_63
+  - first:
+      213: -5914041664644281346
+    second: Trap_Spikes_Stage_0_64
+  - first:
+      213: 4542846217253932333
+    second: Trap_Spikes_Stage_0_65
+  - first:
+      213: -5970062248579070211
+    second: Trap_Spikes_Stage_0_66
+  - first:
+      213: -8934280644489324655
+    second: Trap_Spikes_Stage_0_67
+  - first:
+      213: 1937751555966310088
+    second: Trap_Spikes_Stage_0_68
+  - first:
+      213: -5789724521496173508
+    second: Trap_Spikes_Stage_0_69
+  - first:
+      213: -5137954573864120186
+    second: Trap_Spikes_Stage_0_70
+  - first:
+      213: 6956151419795311037
+    second: Trap_Spikes_Stage_0_71
+  - first:
+      213: -2370829540037139746
+    second: Trap_Spikes_Stage_0_72
+  - first:
+      213: 4586660438285972509
+    second: Trap_Spikes_Stage_0_73
+  - first:
+      213: 4206007263094511079
+    second: Trap_Spikes_Stage_0_74
+  - first:
+      213: -7016244160321781621
+    second: Trap_Spikes_Stage_0_75
+  - first:
+      213: 514764858529117377
+    second: Trap_Spikes_Stage_0_76
+  - first:
+      213: -1344353807634936175
+    second: Trap_Spikes_Stage_0_77
+  - first:
+      213: 1411993271612575117
+    second: Trap_Spikes_Stage_0_78
+  - first:
+      213: 3994389002320301729
+    second: Trap_Spikes_Stage_0_79
+  - first:
+      213: 7998786273510521007
+    second: Trap_Spikes_Stage_0_80
+  - first:
+      213: -5863223254150237454
+    second: Trap_Spikes_Stage_0_81
+  - first:
+      213: -3997787339260600371
+    second: Trap_Spikes_Stage_0_82
+  - first:
+      213: -4042384800324247771
+    second: Trap_Spikes_Stage_0_83
+  - first:
+      213: -1275180482297688269
+    second: Trap_Spikes_Stage_0_84
+  - first:
+      213: -3923288920798672344
+    second: Trap_Spikes_Stage_0_85
+  - first:
+      213: 7102012599171790545
+    second: Trap_Spikes_Stage_0_86
+  - first:
+      213: -671049477418673764
+    second: Trap_Spikes_Stage_0_87
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 32
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 59
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f0bfa5cb133e70700800000000000000
+      internalID: 506623285855451919
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_1
+      rect:
+        serializedVersion: 2
+        x: 5
+        y: 55
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e8358582c08606760800000000000000
+      internalID: 7449068185096573838
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_2
+      rect:
+        serializedVersion: 2
+        x: 9
+        y: 59
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1977c833cc1f24050800000000000000
+      internalID: 5783450730837604241
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_3
+      rect:
+        serializedVersion: 2
+        x: 13
+        y: 55
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 04d561412727687a0800000000000000
+      internalID: -6375282388207510208
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_4
+      rect:
+        serializedVersion: 2
+        x: 17
+        y: 59
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 27f7f3029f9ec9d10800000000000000
+      internalID: 2133837579663933298
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_5
+      rect:
+        serializedVersion: 2
+        x: 21
+        y: 55
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f2eedf3e55369b2a0800000000000000
+      internalID: -6721231748325315025
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_6
+      rect:
+        serializedVersion: 2
+        x: 25
+        y: 59
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3d896431e954a9190800000000000000
+      internalID: -7954969246566016813
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_7
+      rect:
+        serializedVersion: 2
+        x: 29
+        y: 55
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 830be1c8c34764870800000000000000
+      internalID: 8666742336318779448
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_8
+      rect:
+        serializedVersion: 2
+        x: 33
+        y: 59
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1880f41d99feccd00800000000000000
+      internalID: 994433061662689409
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_9
+      rect:
+        serializedVersion: 2
+        x: 37
+        y: 55
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ed6199a6c5aefc690800000000000000
+      internalID: -7579581965194946850
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_10
+      rect:
+        serializedVersion: 2
+        x: 41
+        y: 59
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cdd60f683b55afe80800000000000000
+      internalID: -8144102746594710052
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_11
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 51
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 48d19b641361a0ae0800000000000000
+      internalID: -1582427918171562620
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_12
+      rect:
+        serializedVersion: 2
+        x: 5
+        y: 47
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 179fd88737b27ece0800000000000000
+      internalID: -1376083386194593423
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_13
+      rect:
+        serializedVersion: 2
+        x: 9
+        y: 51
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d3ac16aca82791cd0800000000000000
+      internalID: -2586910570521179587
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_14
+      rect:
+        serializedVersion: 2
+        x: 13
+        y: 47
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b88ad4793bbb0fd90800000000000000
+      internalID: -7065941435332319093
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_15
+      rect:
+        serializedVersion: 2
+        x: 17
+        y: 51
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9a549224260928d40800000000000000
+      internalID: 5585185239584032169
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_16
+      rect:
+        serializedVersion: 2
+        x: 21
+        y: 47
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 851ecc634f1009890800000000000000
+      internalID: -7453455234895126184
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_17
+      rect:
+        serializedVersion: 2
+        x: 25
+        y: 51
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 382ff5916dfa1eca0800000000000000
+      internalID: -5989312695342468477
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_18
+      rect:
+        serializedVersion: 2
+        x: 29
+        y: 47
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2fc02342e5234c220800000000000000
+      internalID: 2505182672640412914
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_19
+      rect:
+        serializedVersion: 2
+        x: 33
+        y: 51
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 822e27ecce7815240800000000000000
+      internalID: 4778750130762474024
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_20
+      rect:
+        serializedVersion: 2
+        x: 37
+        y: 47
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 59ce6a45db01ecf30800000000000000
+      internalID: 4597630674946944149
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_21
+      rect:
+        serializedVersion: 2
+        x: 41
+        y: 51
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 37bbd792dc31b49b0800000000000000
+      internalID: -5094956781554254989
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_22
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 43
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e75d5f7d34d330b30800000000000000
+      internalID: 4252309834763195774
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_23
+      rect:
+        serializedVersion: 2
+        x: 5
+        y: 39
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: df0f90bff333d7200800000000000000
+      internalID: 179355910052376829
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_24
+      rect:
+        serializedVersion: 2
+        x: 9
+        y: 43
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 22e6d826f5a75bb70800000000000000
+      internalID: 8914165587543682594
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_25
+      rect:
+        serializedVersion: 2
+        x: 13
+        y: 39
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 11f6c4e9adae6ca00800000000000000
+      internalID: 776566210447568657
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_26
+      rect:
+        serializedVersion: 2
+        x: 17
+        y: 43
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9524d5b569115ff40800000000000000
+      internalID: 5761530635766022745
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_27
+      rect:
+        serializedVersion: 2
+        x: 21
+        y: 39
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fb4bfd730b9a881b0800000000000000
+      internalID: -5654082757846911809
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_28
+      rect:
+        serializedVersion: 2
+        x: 25
+        y: 43
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 665b6b2515a8a3910800000000000000
+      internalID: 1817917481482106214
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_29
+      rect:
+        serializedVersion: 2
+        x: 29
+        y: 39
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b44e5c0c98b3f09c0800000000000000
+      internalID: -3958880084604623797
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_30
+      rect:
+        serializedVersion: 2
+        x: 33
+        y: 43
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5e567a62f31b79910800000000000000
+      internalID: 1844137457221068261
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_31
+      rect:
+        serializedVersion: 2
+        x: 37
+        y: 39
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b411038442c938020800000000000000
+      internalID: 2342887910806655307
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_32
+      rect:
+        serializedVersion: 2
+        x: 41
+        y: 43
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 49dd238b14d2978c0800000000000000
+      internalID: -4001117033655509612
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_33
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 35
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1acb16fb9f6dcadc0800000000000000
+      internalID: -3626287231794037599
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_34
+      rect:
+        serializedVersion: 2
+        x: 5
+        y: 31
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7e1dc9a7990ac8110800000000000000
+      internalID: 1264562176431804903
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_35
+      rect:
+        serializedVersion: 2
+        x: 9
+        y: 35
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e930ca780f67cc1a0800000000000000
+      internalID: -6787919762913754210
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_36
+      rect:
+        serializedVersion: 2
+        x: 13
+        y: 31
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fee36729f17e25b10800000000000000
+      internalID: 1968890109901553391
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_37
+      rect:
+        serializedVersion: 2
+        x: 17
+        y: 35
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d335cd5beb1925170800000000000000
+      internalID: 8165749322657059645
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_38
+      rect:
+        serializedVersion: 2
+        x: 21
+        y: 31
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: db965dfccb9602630800000000000000
+      internalID: 3900233536964487613
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_39
+      rect:
+        serializedVersion: 2
+        x: 25
+        y: 35
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 868e863dd2e7c9390800000000000000
+      internalID: -7810228918481786776
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_40
+      rect:
+        serializedVersion: 2
+        x: 29
+        y: 31
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c31f309c2de12e4d0800000000000000
+      internalID: -3106886902267776708
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_41
+      rect:
+        serializedVersion: 2
+        x: 33
+        y: 35
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0a65965ab61e7a9c0800000000000000
+      internalID: -3915913498522462560
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_42
+      rect:
+        serializedVersion: 2
+        x: 37
+        y: 31
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 72e3d79c355d09d40800000000000000
+      internalID: 5589201693406215719
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_43
+      rect:
+        serializedVersion: 2
+        x: 41
+        y: 35
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5110111090202a4a0800000000000000
+      internalID: -6583697467566391019
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_44
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 27
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 13cb6166bc63c48b0800000000000000
+      internalID: -5166694425281774543
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_45
+      rect:
+        serializedVersion: 2
+        x: 5
+        y: 23
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dbc651fc7a1748760800000000000000
+      internalID: 7459211848380148925
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_46
+      rect:
+        serializedVersion: 2
+        x: 9
+        y: 27
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6757082e6a34b1820800000000000000
+      internalID: 2889977969932006774
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_47
+      rect:
+        serializedVersion: 2
+        x: 13
+        y: 23
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 09cf5890be0c97a90800000000000000
+      internalID: -7315604003977036656
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_48
+      rect:
+        serializedVersion: 2
+        x: 17
+        y: 27
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a08715f0a816d31c0800000000000000
+      internalID: -4522351205219731446
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_49
+      rect:
+        serializedVersion: 2
+        x: 21
+        y: 23
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 706802069fbaaaaa0800000000000000
+      internalID: -6148913253673040377
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_50
+      rect:
+        serializedVersion: 2
+        x: 25
+        y: 27
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ed3f1cbd03f8e3ac0800000000000000
+      internalID: -3873501189483924514
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_51
+      rect:
+        serializedVersion: 2
+        x: 29
+        y: 23
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eb9797aa1dcc270c0800000000000000
+      internalID: -4579372670202054210
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_52
+      rect:
+        serializedVersion: 2
+        x: 33
+        y: 27
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c8a7da1742a681220800000000000000
+      internalID: 2456830301489166988
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_53
+      rect:
+        serializedVersion: 2
+        x: 37
+        y: 23
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4f67575d037620650800000000000000
+      internalID: 6197629496652560116
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_54
+      rect:
+        serializedVersion: 2
+        x: 41
+        y: 27
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 20ce7d4623396d130800000000000000
+      internalID: 3591219597524069378
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_55
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 19
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d6fd681e83327aba0800000000000000
+      internalID: -6077850444904341651
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_56
+      rect:
+        serializedVersion: 2
+        x: 5
+        y: 15
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cb1baf120fa0f8e50800000000000000
+      internalID: 6813676787713356220
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_57
+      rect:
+        serializedVersion: 2
+        x: 9
+        y: 19
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ef6893bc0694118d0800000000000000
+      internalID: -2877438006837803266
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_58
+      rect:
+        serializedVersion: 2
+        x: 13
+        y: 15
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f9dc75edddd15c900800000000000000
+      internalID: 704001755508624799
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_59
+      rect:
+        serializedVersion: 2
+        x: 17
+        y: 19
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 31ed85fc4b3b42d50800000000000000
+      internalID: 6711686933843074579
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_60
+      rect:
+        serializedVersion: 2
+        x: 21
+        y: 15
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 18aa3e651f33fa700800000000000000
+      internalID: 553718390827756161
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_61
+      rect:
+        serializedVersion: 2
+        x: 25
+        y: 19
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8eb755c0d39f3da50800000000000000
+      internalID: 6544848724094712808
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_62
+      rect:
+        serializedVersion: 2
+        x: 29
+        y: 15
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 798f0e7c24033d280800000000000000
+      internalID: -9019812565313587049
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_63
+      rect:
+        serializedVersion: 2
+        x: 33
+        y: 19
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4bc419c09843cc380800000000000000
+      internalID: -8949720596266005324
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_64
+      rect:
+        serializedVersion: 2
+        x: 37
+        y: 15
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: efb8400a07a1deda0800000000000000
+      internalID: -5914041664644281346
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_65
+      rect:
+        serializedVersion: 2
+        x: 41
+        y: 19
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d2dc5a8c09e6b0f30800000000000000
+      internalID: 4542846217253932333
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_66
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 11
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: df689720404162da0800000000000000
+      internalID: -5970062248579070211
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_67
+      rect:
+        serializedVersion: 2
+        x: 5
+        y: 7
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 197d095f61f030480800000000000000
+      internalID: -8934280644489324655
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_68
+      rect:
+        serializedVersion: 2
+        x: 9
+        y: 11
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8c6155406c644ea10800000000000000
+      internalID: 1937751555966310088
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_69
+      rect:
+        serializedVersion: 2
+        x: 13
+        y: 7
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c342ad41934c6afa0800000000000000
+      internalID: -5789724521496173508
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_70
+      rect:
+        serializedVersion: 2
+        x: 17
+        y: 11
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6805cb0898152b8b0800000000000000
+      internalID: -5137954573864120186
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_71
+      rect:
+        serializedVersion: 2
+        x: 21
+        y: 7
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: db98abc6cd6398060800000000000000
+      internalID: 6956151419795311037
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_72
+      rect:
+        serializedVersion: 2
+        x: 25
+        y: 11
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ed26513381f191fd0800000000000000
+      internalID: -2370829540037139746
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_73
+      rect:
+        serializedVersion: 2
+        x: 29
+        y: 7
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d147f511e5717af30800000000000000
+      internalID: 4586660438285972509
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_74
+      rect:
+        serializedVersion: 2
+        x: 33
+        y: 11
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7e51677425dbe5a30800000000000000
+      internalID: 4206007263094511079
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_75
+      rect:
+        serializedVersion: 2
+        x: 37
+        y: 7
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b808c9e1c1b41ae90800000000000000
+      internalID: -7016244160321781621
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_76
+      rect:
+        serializedVersion: 2
+        x: 41
+        y: 11
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1c47b7759efc42700800000000000000
+      internalID: 514764858529117377
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_77
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 3
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 19ec97ba555e75de0800000000000000
+      internalID: -1344353807634936175
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_78
+      rect:
+        serializedVersion: 2
+        x: 5
+        y: 0
+        width: 7
+        height: 5
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d8d85b34668689310800000000000000
+      internalID: 1411993271612575117
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_79
+      rect:
+        serializedVersion: 2
+        x: 9
+        y: 3
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1ae470a62abee6730800000000000000
+      internalID: 3994389002320301729
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_80
+      rect:
+        serializedVersion: 2
+        x: 13
+        y: 0
+        width: 7
+        height: 5
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fa87dd28cb5610f60800000000000000
+      internalID: 7998786273510521007
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_81
+      rect:
+        serializedVersion: 2
+        x: 17
+        y: 3
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2f2b099d385a1aea0800000000000000
+      internalID: -5863223254150237454
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_82
+      rect:
+        serializedVersion: 2
+        x: 21
+        y: 0
+        width: 7
+        height: 5
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dcf51db98910588c0800000000000000
+      internalID: -3997787339260600371
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_83
+      rect:
+        serializedVersion: 2
+        x: 25
+        y: 3
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 52f1c3b017096e7c0800000000000000
+      internalID: -4042384800324247771
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_84
+      rect:
+        serializedVersion: 2
+        x: 29
+        y: 0
+        width: 7
+        height: 5
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 33f82288b16ad4ee0800000000000000
+      internalID: -1275180482297688269
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_85
+      rect:
+        serializedVersion: 2
+        x: 33
+        y: 3
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 82ac194538dad89c0800000000000000
+      internalID: -3923288920798672344
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_86
+      rect:
+        serializedVersion: 2
+        x: 37
+        y: 0
+        width: 7
+        height: 5
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1d6bbf3b4da6f8260800000000000000
+      internalID: 7102012599171790545
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Trap_Spikes_Stage_0_87
+      rect:
+        serializedVersion: 2
+        x: 41
+        y: 3
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c999fbf3e04ffa6f0800000000000000
+      internalID: -671049477418673764
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Trap_Spikes_Stage_0_0: 506623285855451919
+      Trap_Spikes_Stage_0_1: 7449068185096573838
+      Trap_Spikes_Stage_0_10: -8144102746594710052
+      Trap_Spikes_Stage_0_11: -1582427918171562620
+      Trap_Spikes_Stage_0_12: -1376083386194593423
+      Trap_Spikes_Stage_0_13: -2586910570521179587
+      Trap_Spikes_Stage_0_14: -7065941435332319093
+      Trap_Spikes_Stage_0_15: 5585185239584032169
+      Trap_Spikes_Stage_0_16: -7453455234895126184
+      Trap_Spikes_Stage_0_17: -5989312695342468477
+      Trap_Spikes_Stage_0_18: 2505182672640412914
+      Trap_Spikes_Stage_0_19: 4778750130762474024
+      Trap_Spikes_Stage_0_2: 5783450730837604241
+      Trap_Spikes_Stage_0_20: 4597630674946944149
+      Trap_Spikes_Stage_0_21: -5094956781554254989
+      Trap_Spikes_Stage_0_22: 4252309834763195774
+      Trap_Spikes_Stage_0_23: 179355910052376829
+      Trap_Spikes_Stage_0_24: 8914165587543682594
+      Trap_Spikes_Stage_0_25: 776566210447568657
+      Trap_Spikes_Stage_0_26: 5761530635766022745
+      Trap_Spikes_Stage_0_27: -5654082757846911809
+      Trap_Spikes_Stage_0_28: 1817917481482106214
+      Trap_Spikes_Stage_0_29: -3958880084604623797
+      Trap_Spikes_Stage_0_3: -6375282388207510208
+      Trap_Spikes_Stage_0_30: 1844137457221068261
+      Trap_Spikes_Stage_0_31: 2342887910806655307
+      Trap_Spikes_Stage_0_32: -4001117033655509612
+      Trap_Spikes_Stage_0_33: -3626287231794037599
+      Trap_Spikes_Stage_0_34: 1264562176431804903
+      Trap_Spikes_Stage_0_35: -6787919762913754210
+      Trap_Spikes_Stage_0_36: 1968890109901553391
+      Trap_Spikes_Stage_0_37: 8165749322657059645
+      Trap_Spikes_Stage_0_38: 3900233536964487613
+      Trap_Spikes_Stage_0_39: -7810228918481786776
+      Trap_Spikes_Stage_0_4: 2133837579663933298
+      Trap_Spikes_Stage_0_40: -3106886902267776708
+      Trap_Spikes_Stage_0_41: -3915913498522462560
+      Trap_Spikes_Stage_0_42: 5589201693406215719
+      Trap_Spikes_Stage_0_43: -6583697467566391019
+      Trap_Spikes_Stage_0_44: -5166694425281774543
+      Trap_Spikes_Stage_0_45: 7459211848380148925
+      Trap_Spikes_Stage_0_46: 2889977969932006774
+      Trap_Spikes_Stage_0_47: -7315604003977036656
+      Trap_Spikes_Stage_0_48: -4522351205219731446
+      Trap_Spikes_Stage_0_49: -6148913253673040377
+      Trap_Spikes_Stage_0_5: -6721231748325315025
+      Trap_Spikes_Stage_0_50: -3873501189483924514
+      Trap_Spikes_Stage_0_51: -4579372670202054210
+      Trap_Spikes_Stage_0_52: 2456830301489166988
+      Trap_Spikes_Stage_0_53: 6197629496652560116
+      Trap_Spikes_Stage_0_54: 3591219597524069378
+      Trap_Spikes_Stage_0_55: -6077850444904341651
+      Trap_Spikes_Stage_0_56: 6813676787713356220
+      Trap_Spikes_Stage_0_57: -2877438006837803266
+      Trap_Spikes_Stage_0_58: 704001755508624799
+      Trap_Spikes_Stage_0_59: 6711686933843074579
+      Trap_Spikes_Stage_0_6: -7954969246566016813
+      Trap_Spikes_Stage_0_60: 553718390827756161
+      Trap_Spikes_Stage_0_61: 6544848724094712808
+      Trap_Spikes_Stage_0_62: -9019812565313587049
+      Trap_Spikes_Stage_0_63: -8949720596266005324
+      Trap_Spikes_Stage_0_64: -5914041664644281346
+      Trap_Spikes_Stage_0_65: 4542846217253932333
+      Trap_Spikes_Stage_0_66: -5970062248579070211
+      Trap_Spikes_Stage_0_67: -8934280644489324655
+      Trap_Spikes_Stage_0_68: 1937751555966310088
+      Trap_Spikes_Stage_0_69: -5789724521496173508
+      Trap_Spikes_Stage_0_7: 8666742336318779448
+      Trap_Spikes_Stage_0_70: -5137954573864120186
+      Trap_Spikes_Stage_0_71: 6956151419795311037
+      Trap_Spikes_Stage_0_72: -2370829540037139746
+      Trap_Spikes_Stage_0_73: 4586660438285972509
+      Trap_Spikes_Stage_0_74: 4206007263094511079
+      Trap_Spikes_Stage_0_75: -7016244160321781621
+      Trap_Spikes_Stage_0_76: 514764858529117377
+      Trap_Spikes_Stage_0_77: -1344353807634936175
+      Trap_Spikes_Stage_0_78: 1411993271612575117
+      Trap_Spikes_Stage_0_79: 3994389002320301729
+      Trap_Spikes_Stage_0_8: 994433061662689409
+      Trap_Spikes_Stage_0_80: 7998786273510521007
+      Trap_Spikes_Stage_0_81: -5863223254150237454
+      Trap_Spikes_Stage_0_82: -3997787339260600371
+      Trap_Spikes_Stage_0_83: -4042384800324247771
+      Trap_Spikes_Stage_0_84: -1275180482297688269
+      Trap_Spikes_Stage_0_85: -3923288920798672344
+      Trap_Spikes_Stage_0_86: 7102012599171790545
+      Trap_Spikes_Stage_0_87: -671049477418673764
+      Trap_Spikes_Stage_0_9: -7579581965194946850
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

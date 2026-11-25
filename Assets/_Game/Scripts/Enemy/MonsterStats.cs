@@ -41,6 +41,7 @@ namespace HauntedMansion.Enemy
         public event Action<int> OnHealthChanged;
         public event Action<int> OnSoulPowerChanged;
         public event Action<bool> OnStunStateChanged;
+        public event Action<RoomZone, RoomZone> OnRoomChanged;
         public event Action OnMonsterDied;
 
         private void Awake()
@@ -89,10 +90,15 @@ namespace HauntedMansion.Enemy
 
         public void SetCurrentRoom(RoomZone room)
         {
+            RoomZone previous = currentRoom;
             currentRoom = room;
             if (room != null)
             {
                 transform.position = room.GetCenterPosition();
+            }
+            if (previous != currentRoom)
+            {
+                OnRoomChanged?.Invoke(previous, currentRoom);
             }
         }
 
@@ -163,7 +169,7 @@ namespace HauntedMansion.Enemy
                 if (HauntedMansion.Core.GameManager.Instance != null && HauntedMansion.Core.GameManager.Instance.CurrentPhase != HauntedMansion.Core.GamePhase.GameOver)
                 {
                     Debug.LogWarning("[MonsterStats] Ghost reached 5 Soul Power! Evil triumphs!");
-                    HauntedMansion.Core.GameManager.Instance.TriggerGameOver(Player.StatType.Sanity, "Ghost đã hấp thụ đủ linh hồn để thống trị dinh thự!");
+                    HauntedMansion.Core.GameManager.Instance.TriggerGameOver(Player.StatType.Sanity, "Ác Linh đã hấp thụ đủ 5 Sức Mạnh Linh Hồn để thống trị dinh thự!");
                 }
             }
         }
@@ -187,7 +193,7 @@ namespace HauntedMansion.Enemy
                 if (HauntedMansion.Core.GameManager.Instance != null && HauntedMansion.Core.GameManager.Instance.CurrentPhase != HauntedMansion.Core.GamePhase.GameOver)
                 {
                     Debug.LogWarning("[MonsterStats] Ghost reached 5 Soul Power! Evil triumphs!");
-                    HauntedMansion.Core.GameManager.Instance.TriggerGameOver(Player.StatType.Sanity, "Ghost đã hấp thụ đủ linh hồn để thống trị dinh thự!");
+                    HauntedMansion.Core.GameManager.Instance.TriggerGameOver(Player.StatType.Sanity, "Ác Linh đã hấp thụ đủ 5 Sức Mạnh Linh Hồn để thống trị dinh thự!");
                 }
             }
         }

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using HauntedMansion.Core;
 using HauntedMansion.Dice;
 using HauntedMansion.Player;
 
@@ -21,15 +22,31 @@ namespace HauntedMansion.Scenario
         [SerializeField] private BoxCollider2D interactionZone;
         [SerializeField] private SpriteRenderer clueVisual;
 
-        private const string ClueText = "CLUE REVEALED: The dusty tome reveals that the Spectre feeds on lost minions and flees investigators carrying items. The Wine Cellar chandelier can crush the Maniac.";
+        public const string ClueText = "MANH MỐI MẬT MÃ: Cuốn cổ thư ghi rõ Ác Linh hấp thụ Tay Sai để đạt 5 Sức Mạnh Linh Hồn và né tránh kẻ mang từ 2 vật phẩm. Chiếc đèn chùm ở Hầm Rượu là cách duy nhất nghiền nát Kẻ Sát Nhân.";
         private readonly List<Collider2D> zoneHits = new List<Collider2D>();
 
         public ClueState State { get; private set; }
         public bool IsCollected => State == ClueState.Collected;
+        public int LastCollectedFrame { get; private set; } = -1;
 
         public void Configure(RoomZone room)
         {
             libraryRoom = room;
+        }
+
+        /// <summary>
+        /// Marks the Library clue as collected when resolved through the Library Betrayal Room Event.
+        /// </summary>
+        public void MarkCollectedFromRoomEvent()
+        {
+            if (IsCollected)
+                return;
+
+            State = ClueState.Collected;
+            LastCollectedFrame = Time.frameCount;
+            if (clueVisual != null)
+                clueVisual.enabled = false;
+            ScenarioManager.Instance?.RevealClue(ClueText);
         }
 
         private void Awake()
@@ -45,6 +62,14 @@ namespace HauntedMansion.Scenario
 
         private void Update()
         {
+            if (ModalInputLock.IsInputBlocked)
+                return;
+
+            // Yield to Betrayal-style Library Room Event when that event hasn't been completed yet
+            if (HauntedMansion.Events.RoomEventManager.Instance != null &&
+                !HauntedMansion.Events.RoomEventManager.Instance.IsEventCompleted("Library"))
+                return;
+
             TryInteract(Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame);
         }
 
@@ -88,6 +113,7 @@ namespace HauntedMansion.Scenario
                     return false;
 
                 State = ClueState.Collected;
+                LastCollectedFrame = Time.frameCount;
                 if (clueVisual != null)
                     clueVisual.enabled = false;
                 stats.Heal(StatType.Sanity, 1);

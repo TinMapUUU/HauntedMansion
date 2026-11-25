@@ -100,7 +100,7 @@ public class PlayerMovement : MonoBehaviour
 
     private void Update()
     {
-        if (isMovementLocked)
+        if (isMovementLocked || HauntedMansion.Core.ModalInputLock.IsAnyModalOpen)
         {
             moveInput = Vector2.zero;
             return;
@@ -133,7 +133,7 @@ public class PlayerMovement : MonoBehaviour
         if (rb == null)
             return;
 
-        if (isMovementLocked)
+        if (isMovementLocked || HauntedMansion.Core.ModalInputLock.IsAnyModalOpen)
         {
             rb.linearVelocity = Vector2.zero;
             return;

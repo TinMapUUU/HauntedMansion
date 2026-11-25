@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Tilemaps;
+using UnityEngine.Rendering.Universal;
 
 public class RoomPiece : MonoBehaviour
 {
@@ -8,16 +9,22 @@ public class RoomPiece : MonoBehaviour
     private Renderer[] renderers;
     private DoorMarker[] doors;
     private WorldOrientedWallReskin wallReskin;
+    private Light2D previewHighlightLight;
+    private readonly System.Collections.Generic.Dictionary<SpriteRenderer, Color> cachedSpriteColors
+        = new System.Collections.Generic.Dictionary<SpriteRenderer, Color>();
 
     // 0 = 0°
     // 1 = 90° clockwise
     // 2 = 180°
     // 3 = 270°
     private int rotationSteps = 0;
+    private bool isPreview = false;
     [SerializeField] private BoxCollider2D placementBounds;
 
     public int RotationSteps => rotationSteps;
+    public bool IsPreview => isPreview;
     public BoxCollider2D PlacementBounds => placementBounds;
+    public Light2D PreviewHighlightLight => previewHighlightLight;
 
     private void Awake()
     {
@@ -47,6 +54,7 @@ public class RoomPiece : MonoBehaviour
 
     public void SetPreview(bool preview)
     {
+        isPreview = preview;
         if (colliders == null || colliders.Length == 0)
             colliders = GetComponentsInChildren<Collider2D>(true);
 
@@ -76,8 +84,7 @@ public class RoomPiece : MonoBehaviour
             if (tilemap == null)
                 continue;
 
-            Color color = tilemap.color;
-            color.a = preview ? 0.45f : 1f;
+            Color color = preview ? new Color(1f, 1f, 1f, 0.45f) : Color.white;
             tilemap.color = color;
         }
 
@@ -87,9 +94,123 @@ public class RoomPiece : MonoBehaviour
             if (sr == null)
                 continue;
 
-            Color c = sr.color;
-            c.a = preview ? 0.45f : 1f;
-            sr.color = c;
+            if (preview)
+            {
+                if (!cachedSpriteColors.ContainsKey(sr))
+                {
+                    cachedSpriteColors[sr] = sr.color;
+                }
+                Color c = cachedSpriteColors[sr];
+                c.a = 0.45f;
+                sr.color = c;
+            }
+            else
+            {
+                if (cachedSpriteColors.TryGetValue(sr, out Color origColor))
+                {
+                    sr.color = origColor;
+                }
+                else
+                {
+                    Color c = sr.color;
+                    c.a = 1f;
+                    sr.color = c;
+                }
+            }
+        }
+
+        if (!preview)
+        {
+            cachedSpriteColors.Clear();
+            ClearPreviewHighlightLight();
+        }
+        else
+        {
+            EnsurePreviewHighlightLight();
+            SetPreviewValidityTint(true);
+        }
+    }
+
+    /// <summary>
+    /// Illuminates the preview room's walls and doorways clearly before placement confirmation,
+    /// tinting walls luminous silver-mint when valid vs crimson when invalid/overlapping,
+    /// while preserving alpha=0.45 and leaving interior fire/light prop Light2Ds naturally lit.
+    /// </summary>
+    public void SetPreviewValidityTint(bool isValid)
+    {
+        if (tilemaps == null || tilemaps.Length == 0)
+            tilemaps = GetComponentsInChildren<Tilemap>(true);
+
+        Color wallTint = isValid
+            ? new Color(0.84f, 1.0f, 0.90f, 0.45f)
+            : new Color(1.0f, 0.42f, 0.42f, 0.45f);
+        Color floorTint = isValid
+            ? new Color(0.95f, 0.98f, 1.0f, 0.45f)
+            : new Color(1.0f, 0.68f, 0.68f, 0.45f);
+
+        foreach (Tilemap tilemap in tilemaps)
+        {
+            if (tilemap == null)
+                continue;
+
+            bool isWallMap = tilemap.name.IndexOf("Wall", System.StringComparison.OrdinalIgnoreCase) >= 0;
+            tilemap.color = isWallMap ? wallTint : floorTint;
+        }
+
+        EnsurePreviewHighlightLight();
+        if (previewHighlightLight != null)
+        {
+            previewHighlightLight.color = isValid
+                ? new Color(0.82f, 0.95f, 0.92f, 1.0f)
+                : new Color(1.0f, 0.42f, 0.42f, 1.0f);
+            previewHighlightLight.intensity = isValid ? 1.15f : 0.95f;
+            previewHighlightLight.pointLightInnerRadius = 5.5f;
+            previewHighlightLight.pointLightOuterRadius = 11.5f;
+            previewHighlightLight.falloffIntensity = 0.45f;
+            previewHighlightLight.enabled = true;
+        }
+    }
+
+    private void EnsurePreviewHighlightLight()
+    {
+        if (previewHighlightLight != null)
+            return;
+
+        Transform existing = transform.Find("__PreviewRoomLight2D");
+        GameObject lightObj = existing != null ? existing.gameObject : new GameObject("__PreviewRoomLight2D");
+        lightObj.transform.SetParent(transform, false);
+        lightObj.transform.position = GetVisualCenter();
+
+        previewHighlightLight = lightObj.GetComponent<Light2D>();
+        if (previewHighlightLight == null)
+            previewHighlightLight = lightObj.AddComponent<Light2D>();
+
+        previewHighlightLight.lightType = Light2D.LightType.Point;
+        previewHighlightLight.pointLightInnerRadius = 5.5f;
+        previewHighlightLight.pointLightOuterRadius = 11.5f;
+        previewHighlightLight.intensity = 1.15f;
+        previewHighlightLight.falloffIntensity = 0.45f;
+
+        SortingLayer[] allLayers = SortingLayer.layers;
+        if (allLayers != null && allLayers.Length > 0)
+        {
+            int[] layerIds = new int[allLayers.Length];
+            for (int i = 0; i < allLayers.Length; i++)
+                layerIds[i] = allLayers[i].id;
+            previewHighlightLight.targetSortingLayers = layerIds;
+        }
+    }
+
+    private void ClearPreviewHighlightLight()
+    {
+        if (previewHighlightLight != null)
+        {
+            GameObject obj = previewHighlightLight.gameObject;
+            previewHighlightLight = null;
+            if (Application.isPlaying)
+                Destroy(obj);
+            else
+                DestroyImmediate(obj);
         }
     }
 
@@ -182,8 +303,10 @@ public class RoomPiece : MonoBehaviour
                 continue;
 
             // Never counter-rotate room core structures (Grid, DoorMarkers, RoomZone, PlacementBounds, Tilemaps, Doors)
+            // or spatially paired trap levers (which must stay co-located with LeverInteractionZone; UprightPropVisual keeps them upright).
             if (child.name == "Grid" || child.name == "DoorMarkers" || child.name == "RoomZone" ||
-                child.name == "PlacementBounds" || child.GetComponent<Tilemap>() != null ||
+                child.name == "PlacementBounds" || child.name == "Lever" ||
+                child.name == "LeverInteractionZone" || child.GetComponent<Tilemap>() != null ||
                 child.GetComponent<DoorMarker>() != null)
             {
                 continue;

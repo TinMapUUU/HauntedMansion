@@ -64,31 +64,31 @@ namespace HauntedMansion.UI
             {
                 if (result.isPlayerWinner)
                 {
-                    headerText.text = "DUEL VICTORY";
+                    headerText.text = "THẮNG GIAO TRANH";
                     headerText.color = new Color(0.35f, 0.95f, 0.45f);
                 }
                 else if (result.isTie)
                 {
-                    headerText.text = "STANDOFF";
+                    headerText.text = "HÒA XÚC XẮC";
                     headerText.color = new Color(1f, 0.85f, 0.3f);
                 }
                 else
                 {
-                    headerText.text = "DUEL DEFEAT";
+                    headerText.text = "THUA GIAO TRANH";
                     headerText.color = new Color(0.95f, 0.3f, 0.3f);
                 }
             }
 
             if (playerTotalText != null)
-                playerTotalText.text = $"PLAYER: {result.playerRoll}";
+                playerTotalText.text = $"BẠN: {result.playerRoll}";
 
             if (monsterTotalText != null)
-                monsterTotalText.text = $"MONSTER: {result.monsterRoll}";
+                monsterTotalText.text = $"QUÁI: {result.monsterRoll}";
 
             if (outcomeText != null)
             {
-                string extra = result.monsterStunned ? " | MONSTER STUNNED!" : "";
-                outcomeText.text = $"Delta: {result.delta} | Damage: {result.damage}{extra}";
+                string extra = result.monsterStunned ? " | QUÁI BỊ CHOÁNG!" : "";
+                outcomeText.text = $"Chênh lệch: {result.delta} | Sát thương: {result.damage}{extra}";
             }
 
             ApplyDiceSlots(playerDiceSlots, result.playerRolls);

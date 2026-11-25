@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using HauntedMansion.Core;
 using HauntedMansion.Items;
 using HauntedMansion.Player;
 
@@ -46,9 +47,18 @@ namespace HauntedMansion.UI
         [SerializeField] private Sprite soulSkullUnlitSprite;
         [SerializeField] private Sprite soulSkullLitSprite;
 
+        [Header("Room Lore Toast (Bottom-Center Subtle Auto-Fade)")]
+        [SerializeField] private GameObject loreToastPanel;
+        [SerializeField] private CanvasGroup loreToastCanvasGroup;
+        [SerializeField] private TMP_Text loreToastTitleText;
+        [SerializeField] private TMP_Text loreToastBodyText;
+
         public GameObject GameOverPanel => gameOverPanel;
         public GameObject VictoryPanel => victoryPanel;
         public GameObject GhostSoulPowerPanel => ghostSoulPowerPanel;
+        public GameObject LoreToastPanel => loreToastPanel;
+        public TMP_Text LoreToastTitleText => loreToastTitleText;
+        public TMP_Text LoreToastBodyText => loreToastBodyText;
         public TMP_Text GhostSoulPowerValueText => ghostSoulPowerValueText;
         public Image[] SoulPowerSkullImages => soulPowerSkullImages;
         public Image[] SoulPowerPips => soulPowerSkullImages;
@@ -100,7 +110,7 @@ namespace HauntedMansion.UI
 
             if (ghostSoulPowerValueText != null)
             {
-                ghostSoulPowerValueText.text = $"SOUL POWER  {displayPower}/{maxPower}";
+                ghostSoulPowerValueText.text = $"LINH HỒN  {displayPower}/{maxPower}";
             }
 
             if (soulPowerSkullImages != null && soulPowerSkullImages.Length > 0)
@@ -159,8 +169,9 @@ namespace HauntedMansion.UI
 
         public void RefreshHeader(string roomName, string phaseAndTurn)
         {
+            string vnRoom = VietnameseLocalization.GetRoomDisplayName(roomName);
             if (roomNameText != null)
-                roomNameText.text = $"ROOM: {roomName}";
+                roomNameText.text = $"PHÒNG: {vnRoom}";
 
             if (phaseTurnText != null)
                 phaseTurnText.text = phaseAndTurn;
@@ -175,19 +186,18 @@ namespace HauntedMansion.UI
             int maxSteps = tracker != null ? tracker.GetEffectiveMaxSpeedPoints(inv) : effectiveSpeed;
 
             if (mightValueText != null)
-                mightValueText.text = $"MIGHT  {might}";
+                mightValueText.text = $"SỨC MẠNH  {might}";
 
             if (sanityValueText != null)
-                sanityValueText.text = $"SANITY  {sanity}";
+                sanityValueText.text = $"TINH THẦN  {sanity}";
 
             if (speedValueText != null)
-                speedValueText.text = $"SPEED  {effectiveSpeed}  ({currentSteps}/{maxSteps})";
+                speedValueText.text = $"TỐC ĐỘ  {effectiveSpeed}  ({currentSteps}/{maxSteps})";
         }
 
         public void RefreshInventory(InventoryManager inv)
         {
             bool hasGun = inv != null && inv.HasGun;
-            int ammo = inv != null ? inv.GunAmmo : 0;
             bool hasArmor = inv != null && inv.HasArmor;
             bool hasShoes = inv != null && inv.HasShoes;
 
@@ -195,13 +205,13 @@ namespace HauntedMansion.UI
             Color emptyColor = new Color(1f, 1f, 1f, 0.28f);
 
             if (gunSlotIcon != null) gunSlotIcon.color = hasGun ? activeColor : emptyColor;
-            if (gunSlotText != null) gunSlotText.text = hasGun ? $"AMMO {ammo}" : "EMPTY";
+            if (gunSlotText != null) gunSlotText.text = hasGun ? "ĐẠN ∞" : "TRỐNG";
 
             if (armorSlotIcon != null) armorSlotIcon.color = hasArmor ? activeColor : emptyColor;
-            if (armorSlotText != null) armorSlotText.text = hasArmor ? $"-{inv.ArmorReduction} DMG" : "EMPTY";
+            if (armorSlotText != null) armorSlotText.text = hasArmor ? $"-{inv.ArmorReduction} ST" : "TRỐNG";
 
             if (shoesSlotIcon != null) shoesSlotIcon.color = hasShoes ? activeColor : emptyColor;
-            if (shoesSlotText != null) shoesSlotText.text = hasShoes ? $"+{inv.SpeedBonus} SPD" : "EMPTY";
+            if (shoesSlotText != null) shoesSlotText.text = hasShoes ? $"+{inv.SpeedBonus} TĐ" : "TRỐNG";
         }
 
         public void SetBanner(string message)
@@ -209,6 +219,32 @@ namespace HauntedMansion.UI
             bool hasMsg = !string.IsNullOrEmpty(message);
             if (bannerPanel != null) bannerPanel.SetActive(hasMsg);
             if (bannerText != null && hasMsg) bannerText.text = message;
+        }
+
+        public void SetLoreToast(string title, string body, float alpha = 1f)
+        {
+            bool visible = (!string.IsNullOrEmpty(title) || !string.IsNullOrEmpty(body)) && alpha > 0.001f;
+            if (loreToastPanel != null)
+            {
+                loreToastPanel.SetActive(visible);
+            }
+            if (loreToastTitleText != null && visible)
+            {
+                loreToastTitleText.text = title ?? "";
+            }
+            if (loreToastBodyText != null && visible)
+            {
+                loreToastBodyText.text = body ?? "";
+            }
+            if (loreToastCanvasGroup != null)
+            {
+                loreToastCanvasGroup.alpha = visible ? Mathf.Clamp01(alpha) : 0f;
+            }
+        }
+
+        public void HideLoreToast()
+        {
+            SetLoreToast("", "", 0f);
         }
 
         public void ShowGameOver(bool visible, string reason = "", bool hasSetpoint = false)

@@ -16,7 +16,9 @@ MonoBehaviour:
   roomType: 2
   scenarioAffinity: 0
   roomPrefab: {fileID: 8329864545218218643, guid: aa8ce4ab09cc4632b93bdc1a28e16639, type: 3}
-  description: Alchemy lab containing swift Leather Shoes (+1 Speed).
+  description: "B\xECnh ch\u01B0ng c\u1EA5t s\u1EE7i b\u1ECDt xanh b\xEAn c\u1EA1nh
+    tinh th\u1EC3 t\xEDm \u2014 nh\xE0 gi\u1EA3 kim \u0111\xE3 b\u1ECF l\u1EA1i \u0111\xF4i
+    gi\xE0y da nh\u1EB9."
   isSafeRoom: 0
   isGunRoom: 0
   isWineCellar: 0

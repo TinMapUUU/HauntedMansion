@@ -90,7 +90,9 @@ namespace HauntedMansion.Core
 
         public void ResetForNewRun()
         {
+            ModalInputLock.ReleaseAll();
             setpointSnapshot = null;
+            FindAnyObjectByType<HauntedMansion.Combat.PlayerGunCombat>()?.ResetRangedPromptSuppression();
             SetGamePhase(GamePhase.Exploration);
             BindPlayerEvents();
         }
@@ -115,7 +117,8 @@ namespace HauntedMansion.Core
 
         private void HandlePlayerDied(StatType cause)
         {
-            TriggerGameOver(cause, $"Your {cause} dropped to 0! You perished in the mansion.");
+            string statVn = VietnameseLocalization.GetStatDisplayName(cause);
+            TriggerGameOver(cause, $"Chỉ số {statVn} đã giảm xuống 0! Bạn đã gục ngã trong dinh thự ma ám.");
         }
 
         public void SetGamePhase(GamePhase phase)
@@ -152,6 +155,8 @@ namespace HauntedMansion.Core
             }
 
             Debug.LogWarning("[GameManager] Restoring Setpoint Snapshot (Respawn at Setpoint)...");
+            ModalInputLock.ReleaseAll();
+            FindAnyObjectByType<HauntedMansion.Combat.PlayerGunCombat>()?.ResetRangedPromptSuppression();
 
             // 1. Restore Player Stats & Position
             PlayerStats stats = FindAnyObjectByType<PlayerStats>();
@@ -175,6 +180,7 @@ namespace HauntedMansion.Core
             MonsterStats[] monsters = FindObjectsByType<MonsterStats>();
             foreach (var m in monsters)
             {
+                m.gameObject.SetActive(false);
                 Destroy(m.gameObject);
             }
 
@@ -210,6 +216,7 @@ namespace HauntedMansion.Core
             if (currentPhase == GamePhase.GameOver || currentPhase == GamePhase.Victory)
                 return;
 
+            ModalInputLock.ReleaseAll();
             SetGamePhase(GamePhase.GameOver);
 
             PlayerMovement movement = FindAnyObjectByType<PlayerMovement>();
@@ -218,7 +225,8 @@ namespace HauntedMansion.Core
                 movement.SetMovementLocked(true);
             }
 
-            string fullMessage = string.IsNullOrEmpty(message) ? $"Game Over! You were defeated (Cause: {cause})." : message;
+            string statVn = VietnameseLocalization.GetStatDisplayName(cause);
+            string fullMessage = string.IsNullOrEmpty(message) ? $"Thất bại! Bạn đã gục ngã (Nguyên nhân: {statVn})." : message;
             Debug.LogWarning($"[GameManager] GAME OVER: {fullMessage}");
             OnGameOverTriggered?.Invoke(fullMessage);
         }
@@ -228,6 +236,7 @@ namespace HauntedMansion.Core
             if (currentPhase == GamePhase.GameOver || currentPhase == GamePhase.Victory)
                 return;
 
+            ModalInputLock.ReleaseAll();
             VictoryUiDelaySeconds = Mathf.Max(0f, uiDelaySeconds);
             SetGamePhase(GamePhase.Victory);
 
@@ -237,7 +246,7 @@ namespace HauntedMansion.Core
                 movement.SetMovementLocked(true);
             }
 
-            string fullMessage = string.IsNullOrEmpty(message) ? "VICTORY! You have survived the Haunted Mansion!" : message;
+            string fullMessage = string.IsNullOrEmpty(message) ? "CHIẾN THẮNG! Bạn đã sống sót thoát khỏi Dinh Thự Ma Ám!" : message;
             Debug.LogWarning($"[GameManager] VICTORY: {fullMessage}");
             OnVictoryTriggered?.Invoke(fullMessage);
         }

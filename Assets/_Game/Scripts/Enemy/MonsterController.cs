@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
+using HauntedMansion.Combat;
+using HauntedMansion.Dice;
 using HauntedMansion.Player;
 
 namespace HauntedMansion.Enemy
@@ -19,6 +21,10 @@ namespace HauntedMansion.Enemy
             }
         }
 
+        public int[] LastMovementRolls { get; protected set; } = System.Array.Empty<int>();
+        public int LastMovementSteps { get; protected set; } = 0;
+        public DuelResult? LastAmbushResult { get; protected set; }
+
         protected virtual void Awake()
         {
             if (stats == null)
@@ -26,11 +32,51 @@ namespace HauntedMansion.Enemy
         }
 
         /// <summary>
-        /// Executes monster turn movement and behavior.
+        /// Movement dice count on Monster Turn:
+        /// - Maniac rolls 2 dice (min 1 step) — keeps boss pressure intact.
+        /// - Ghost rolls 2 dice (min 1 step).
+        /// - Other monsters default to Speed.
+        /// </summary>
+        public virtual int GetMovementDiceCount()
+        {
+            if (Stats == null)
+                return 2;
+
+            switch (Stats.Type)
+            {
+                case MonsterType.Maniac:
+                    return 2;
+                case MonsterType.Ghost:
+                    return 2;
+                default:
+                    return Mathf.Max(1, Stats.Speed);
+            }
+        }
+
+        public virtual int RollMovementSteps(out int[] rolls)
+        {
+            int diceCount = GetMovementDiceCount();
+            string context = Stats != null ? $"{Stats.Type} Movement Roll" : "Monster Movement Roll";
+            int raw = DiceSystem.RollTotal(diceCount, context, out rolls);
+            int steps = Mathf.Max(1, raw);
+            LastMovementRolls = rolls;
+            LastMovementSteps = steps;
+            return steps;
+        }
+
+        /// <summary>
+        /// Executes monster turn movement and ambush combat.
         /// Called by TurnManager during Monster Turn.
         /// </summary>
-        public virtual void ExecuteTurn(PlayerRoomTracker playerTracker, PlayerStats playerStats)
+        public virtual void ExecuteTurn(
+            PlayerRoomTracker playerTracker,
+            PlayerStats playerStats,
+            int? forcedMoveSteps = null,
+            int? forcedAmbushPlayerRoll = null,
+            int? forcedAmbushMonsterRoll = null)
         {
+            LastAmbushResult = null;
+
             if (Stats == null || Stats.Health <= 0)
                 return;
 
@@ -46,10 +92,21 @@ namespace HauntedMansion.Enemy
 
             RoomZone playerRoom = playerTracker.CurrentRoom;
 
-            // Ghost / Maniac movement: move up to 'Speed' rooms towards player if not already in room
+            // Roll movement dice (Maniac: 2 dice min 1; Ghost: 2 dice min 1)
+            int moves;
+            if (forcedMoveSteps.HasValue)
+            {
+                moves = Mathf.Max(0, forcedMoveSteps.Value);
+                LastMovementSteps = moves;
+                LastMovementRolls = new[] { moves };
+            }
+            else
+            {
+                moves = RollMovementSteps(out _);
+            }
+
             if (Stats.CurrentRoom != playerRoom && MansionGraph.Instance != null)
             {
-                int moves = Stats.Speed;
                 for (int i = 0; i < moves; i++)
                 {
                     if (Stats.CurrentRoom == playerRoom)
@@ -58,9 +115,8 @@ namespace HauntedMansion.Enemy
                     List<RoomZone> path = MansionGraph.Instance.FindShortestPath(Stats.CurrentRoom, playerRoom);
                     if (path != null && path.Count > 1)
                     {
-                        // path[0] is current room, path[1] is next room along the path
                         Stats.SetCurrentRoom(path[1]);
-                        Debug.Log($"[MonsterController] {Stats.Type} moved to '{path[1].roomName}'");
+                        Debug.Log($"[MonsterController] {Stats.Type} moved to '{path[1].roomName}' ({i + 1}/{moves})");
                     }
                     else
                     {
@@ -69,28 +125,49 @@ namespace HauntedMansion.Enemy
                 }
             }
 
-            // If monster entered or already in player's room, trigger melee ambush / combat
+            // If Boss entered or is in player's room -> trigger 2-sided Boss Ambush Dice Duel!
             if (Stats.CurrentRoom == playerRoom)
             {
-                OnReachedPlayerRoom(playerStats);
+                OnReachedPlayerRoom(playerTracker, playerStats, forcedAmbushPlayerRoll, forcedAmbushMonsterRoll);
             }
         }
 
-        protected virtual void OnReachedPlayerRoom(PlayerStats playerStats)
+        protected virtual void OnReachedPlayerRoom(
+            PlayerRoomTracker playerTracker,
+            PlayerStats playerStats,
+            int? forcedPlayerRoll = null,
+            int? forcedMonsterRoll = null)
         {
             if (playerStats == null || Stats == null)
                 return;
 
-            Debug.Log($"[MonsterController] {Stats.Type} is in the same room as the Player! Monster attacks!");
-            if (Stats.Type == MonsterType.Maniac)
+            Debug.Log($"[MonsterController] {Stats.Type} reached Player's room! Launching Boss Ambush Dice Duel.");
+            DiceCombatSystem combat = DiceCombatSystem.Instance != null
+                ? DiceCombatSystem.Instance
+                : FindAnyObjectByType<DiceCombatSystem>();
+
+            PlayerMovement playerMovement = playerTracker != null
+                ? playerTracker.GetComponent<PlayerMovement>()
+                : null;
+
+            if (combat != null)
             {
-                // Maniac attacks directly for Might delta or fixed ambush damage
-                playerStats.TakeDamage(StatType.Might, 1);
+                LastAmbushResult = combat.ExecuteBossAmbushDuel(
+                    playerStats, Stats, playerTracker, playerMovement,
+                    null, MansionGraph.Instance,
+                    forcedPlayerRoll, forcedMonsterRoll);
             }
-            else if (Stats.Type == MonsterType.Ghost)
+            else
             {
-                // Ghost attacks player Sanity directly
-                playerStats.TakeDamage(StatType.Sanity, 1);
+                // Headless fallback if no DiceCombatSystem exists in isolated unit tests
+                GameObject tempHost = new GameObject("_TempAmbushCombat");
+                DiceCombatSystem tempCombat = tempHost.AddComponent<DiceCombatSystem>();
+                LastAmbushResult = tempCombat.ExecuteBossAmbushDuel(
+                    playerStats, Stats, playerTracker, playerMovement,
+                    null, MansionGraph.Instance,
+                    forcedPlayerRoll, forcedMonsterRoll);
+                if (Application.isPlaying) Destroy(tempHost);
+                else DestroyImmediate(tempHost);
             }
         }
     }

@@ -5,10 +5,10 @@ using HauntedMansion.Player;
 namespace HauntedMansion.Effects
 {
     /// <summary>
-    /// Manages 2D URP lighting across the Haunted Mansion:
-    /// - Global Light 2D: Eerie night blue-violet at 0.15 intensity.
-    /// - Player Lantern Point Light 2D: Warm yellow hurricane lamp with 5m vision radius.
-    /// - Library Moonlight: Pale silver-blue light through tall windows.
+    /// Manages 2D URP lighting across the Haunted Mansion ("Gothic Cân Bằng & Rõ Ràng"):
+    /// - Global Light 2D: Eerie night blue-violet at 0.30 intensity for clear silhouettes without losing Gothic dread.
+    /// - Player Lantern Point Light 2D: Warm amber hurricane lamp with 8.0m vision radius.
+    /// - Library Moonlight: Pale silver-blue light through tall Gothic arched windows.
     /// - Crypt Torches: Flickering sconce torches with TorchFlicker2D.
     /// </summary>
     public class MansionLightingManager : MonoBehaviour
@@ -16,14 +16,14 @@ namespace HauntedMansion.Effects
         public static MansionLightingManager Instance { get; private set; }
 
         [Header("Global Ambient Light")]
-        [SerializeField] private Color globalNightColor = new Color(0.12f, 0.12f, 0.28f, 1.0f); // Dark blue-violet
-        [SerializeField] private float globalNightIntensity = 0.15f;
+        [SerializeField] private Color globalNightColor = new Color(0.18f, 0.20f, 0.38f, 1.0f); // Gothic night blue-violet
+        [SerializeField] private float globalNightIntensity = 0.30f;
 
         [Header("Player Lantern (Point Light 2D)")]
-        [SerializeField] private Color playerLanternColor = new Color(1.0f, 0.85f, 0.52f, 1.0f); // Warm yellow
-        [SerializeField] private float playerLanternIntensity = 1.2f;
-        [SerializeField] private float playerLanternOuterRadius = 5.0f; // 5m vision radius
-        [SerializeField] private float playerLanternInnerRadius = 1.2f;
+        [SerializeField] private Color playerLanternColor = new Color(1.0f, 0.86f, 0.56f, 1.0f); // Warm lantern amber
+        [SerializeField] private float playerLanternIntensity = 1.35f;
+        [SerializeField] private float playerLanternOuterRadius = 8.0f; // 8m vision radius
+        [SerializeField] private float playerLanternInnerRadius = 2.0f;
 
         [Header("Library Moonlight")]
         [SerializeField] private Color libraryMoonlightColor = new Color(0.65f, 0.82f, 1.0f, 1.0f); // Pale silver-cyan
@@ -111,6 +111,7 @@ namespace HauntedMansion.Effects
 
             sceneGlobalLight.color = globalNightColor;
             sceneGlobalLight.intensity = globalNightIntensity;
+            ApplyAllSortingLayers(sceneGlobalLight);
         }
 
         public void SetupPlayerLantern()
@@ -141,6 +142,7 @@ namespace HauntedMansion.Effects
             playerLanternLight.pointLightOuterRadius = playerLanternOuterRadius;
             playerLanternLight.falloffIntensity = 0.55f;
             playerLanternLight.enabled = true;
+            ApplyAllSortingLayers(playerLanternLight);
         }
 
         public void SetupExistingRoomsLighting()
@@ -219,6 +221,18 @@ namespace HauntedMansion.Effects
 
             TorchFlicker2D flicker = torchObj.AddComponent<TorchFlicker2D>();
             flicker.Configure(cryptTorchIntensity, 0.25f, 9.0f, cryptTorchColor);
+            ApplyAllSortingLayers(light);
+        }
+
+        private static void ApplyAllSortingLayers(Light2D light)
+        {
+            if (light == null) return;
+            SortingLayer[] layers = SortingLayer.layers;
+            if (layers == null || layers.Length == 0) return;
+            int[] ids = new int[layers.Length];
+            for (int i = 0; i < layers.Length; i++)
+                ids[i] = layers[i].id;
+            light.targetSortingLayers = ids;
         }
     }
 }

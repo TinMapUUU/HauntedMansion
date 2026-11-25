@@ -16,7 +16,9 @@ MonoBehaviour:
   roomType: 2
   scenarioAffinity: 0
   roomPrefab: {fileID: 8329864545218218643, guid: cb23c8ab0bb94952a8f86351eb597214, type: 3}
-  description: An ancient rack of firearms. An Old Revolver rests here.
+  description: "\xC1nh l\u1EEDa l\xF2 than ph\u1EA3n chi\u1EBFu tr\xEAn thanh ki\u1EBFm
+    g\u1EC9 v\xE0 t\u1EE7 s\xFAng c\u1ED5 c\u1EA5t gi\u1EEF kh\u1EA9u s\xFAng l\u1EE5c
+    b\u1EA1c."
   isSafeRoom: 0
   isGunRoom: 1
   isWineCellar: 0
