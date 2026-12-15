@@ -33,21 +33,21 @@ namespace HauntedMansion.Enemy
 
         /// <summary>
         /// Movement dice count on Monster Turn:
-        /// - Maniac rolls 2 dice (min 1 step) — keeps boss pressure intact.
-        /// - Ghost rolls 2 dice (min 1 step).
+        /// - Maniac rolls 3 dice (min 1 step) — balanced for [0,0,0,1,1,2] faces (~2.1 rooms/turn).
+        /// - Ghost rolls 3 dice (min 1 step).
         /// - Other monsters default to Speed.
         /// </summary>
         public virtual int GetMovementDiceCount()
         {
             if (Stats == null)
-                return 2;
+                return 3;
 
             switch (Stats.Type)
             {
                 case MonsterType.Maniac:
-                    return 2;
+                    return 3;
                 case MonsterType.Ghost:
-                    return 2;
+                    return 3;
                 default:
                     return Mathf.Max(1, Stats.Speed);
             }

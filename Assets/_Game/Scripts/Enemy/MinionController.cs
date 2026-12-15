@@ -95,19 +95,19 @@ namespace HauntedMansion.Enemy
 
         /// <summary>
         /// Real-time evaluation of Minion AI state:
-        /// - Player has <= 1 item: ChasingPlayer
-        /// - Player has > 1 item: ReturningToGhost (switches immediately upon 2nd item pickup)
+        /// - Player has < 2 non-starting chest items (ignoring starting_revolver): ChasingPlayer
+        /// - Player has >= 2 non-starting chest items: ReturningToGhost (switches immediately upon 2nd chest pickup)
         /// </summary>
         public void EvaluateAIState()
         {
             SubscribeToInventory();
-            int itemCount = InventoryManager.Instance != null ? InventoryManager.Instance.ItemCount : 0;
-            MinionAIState targetState = itemCount > 1 ? MinionAIState.ReturningToGhost : MinionAIState.ChasingPlayer;
+            int chestItemCount = InventoryManager.Instance != null ? InventoryManager.Instance.NonStartingItemCount : 0;
+            MinionAIState targetState = chestItemCount >= 2 ? MinionAIState.ReturningToGhost : MinionAIState.ChasingPlayer;
 
             if (targetState != CurrentAIState)
             {
                 CurrentAIState = targetState;
-                Debug.LogWarning($"[MinionController] Minion AI state dynamically shifted to: {CurrentAIState} (Player Item Count = {itemCount})");
+                Debug.LogWarning($"[MinionController] Minion AI state dynamically shifted to: {CurrentAIState} (Non-Starting Chest Items = {chestItemCount})");
                 OnAIStateChanged?.Invoke(CurrentAIState);
             }
         }

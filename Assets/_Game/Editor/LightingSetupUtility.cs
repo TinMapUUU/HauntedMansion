@@ -178,17 +178,104 @@ namespace HauntedMansion.Editor
             Sprite litSprite = AssetDatabase.LoadAssetAtPath<Sprite>(SkullLitSpritePath);
             TMP_FontAsset gothicFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(PixelGothicFontPath);
 
-            // --- 1. Ghost Soul Power Panel ---
+            // --- 0. Upgrade HUD_Canvas Typography & Layout (keeping CanvasScaler 1920x1080 & 4:3 non-overlap!) ---
+            CanvasScaler scaler = root.GetComponent<CanvasScaler>();
+            if (scaler != null)
+            {
+                scaler.referenceResolution = new Vector2(1920f, 1080f);
+            }
+
+            if (hudPanel is RectTransform hudPanelRt)
+            {
+                hudPanelRt.anchoredPosition = new Vector2(20f, -20f);
+                hudPanelRt.sizeDelta = new Vector2(484f, 346f);
+            }
+
+            Transform roomNameTr = hudPanel.Find("RoomNameText");
+            if (roomNameTr != null)
+            {
+                if (roomNameTr is RectTransform rRt)
+                {
+                    rRt.anchoredPosition = new Vector2(0f, -12f);
+                    rRt.sizeDelta = new Vector2(-32f, 38f);
+                }
+                TMP_Text rTxt = roomNameTr.GetComponent<TMP_Text>();
+                if (rTxt != null)
+                {
+                    rTxt.fontSize = 32;
+                    rTxt.enableAutoSizing = true;
+                    rTxt.fontSizeMin = 22;
+                    rTxt.fontSizeMax = 32;
+                }
+            }
+
+            Transform phaseTurnTr = hudPanel.Find("PhaseTurnText");
+            if (phaseTurnTr != null)
+            {
+                if (phaseTurnTr is RectTransform pRt)
+                {
+                    pRt.anchoredPosition = new Vector2(0f, -52f);
+                    pRt.sizeDelta = new Vector2(-32f, 42f);
+                }
+                TMP_Text pTxt = phaseTurnTr.GetComponent<TMP_Text>();
+                if (pTxt != null)
+                {
+                    pTxt.fontSize = 20;
+                    pTxt.enableAutoSizing = true;
+                    pTxt.fontSizeMin = 14;
+                    pTxt.fontSizeMax = 20;
+                }
+            }
+
+            ConfigureHudStatRow(hudPanel.Find("MightRow"), -100f, 40f, 26f);
+            ConfigureHudStatRow(hudPanel.Find("SanityRow"), -144f, 40f, 26f);
+            ConfigureHudStatRow(hudPanel.Find("SpeedRow"), -188f, 40f, 26f);
+
+            Transform invHeaderTr = hudPanel.Find("InventoryHeader");
+            if (invHeaderTr != null)
+            {
+                if (invHeaderTr is RectTransform ihRt)
+                {
+                    ihRt.anchoredPosition = new Vector2(0f, -236f);
+                    ihRt.sizeDelta = new Vector2(-32f, 26f);
+                }
+                TMP_Text ihTxt = invHeaderTr.GetComponent<TMP_Text>();
+                if (ihTxt != null) ihTxt.fontSize = 20;
+            }
+
+            ConfigureHudInventorySlot(hudPanel.Find("GunSlot"), 16f, -266f, 148f, 68f, 20f);
+            ConfigureHudInventorySlot(hudPanel.Find("ArmorSlot"), 170f, -266f, 148f, 68f, 20f);
+            ConfigureHudInventorySlot(hudPanel.Find("ShoesSlot"), 324f, -266f, 148f, 68f, 20f);
+
+            Transform bannerPanelTr = root.transform.Find("BannerPanel");
+            if (bannerPanelTr != null)
+            {
+                if (bannerPanelTr is RectTransform bRt)
+                {
+                    bRt.anchoredPosition = new Vector2(0f, -24f);
+                    bRt.sizeDelta = new Vector2(620f, 98f);
+                }
+                TMP_Text bTxt = bannerPanelTr.GetComponentInChildren<TMP_Text>(true);
+                if (bTxt != null)
+                {
+                    bTxt.fontSize = 28;
+                    bTxt.enableAutoSizing = true;
+                    bTxt.fontSizeMin = 20;
+                    bTxt.fontSizeMax = 28;
+                }
+            }
+
+            // --- 1. Ghost Soul Power Panel (cleanly below HUDPanel stats/inventory, larger 22pt label) ---
             Transform existingPanel = hudPanel.Find("GhostSoulPowerPanel");
             GameObject soulPanelObj = existingPanel != null ? existingPanel.gameObject : new GameObject("GhostSoulPowerPanel");
             soulPanelObj.transform.SetParent(hudPanel, false);
 
             RectTransform panelRect = GetOrAdd<RectTransform>(soulPanelObj);
-            panelRect.anchorMin = new Vector2(1f, 1f);
-            panelRect.anchorMax = new Vector2(1f, 1f);
-            panelRect.pivot = new Vector2(1f, 1f);
-            panelRect.anchoredPosition = new Vector2(-20f, -20f);
-            panelRect.sizeDelta = new Vector2(220f, 65f);
+            panelRect.anchorMin = new Vector2(0f, 1f);
+            panelRect.anchorMax = new Vector2(0f, 1f);
+            panelRect.pivot = new Vector2(0f, 1f);
+            panelRect.anchoredPosition = new Vector2(0f, -356f);
+            panelRect.sizeDelta = new Vector2(300f, 76f);
 
             Transform titleTr = soulPanelObj.transform.Find("SoulPowerLabel");
             GameObject titleObj = titleTr != null ? titleTr.gameObject : new GameObject("SoulPowerLabel");
@@ -197,19 +284,19 @@ namespace HauntedMansion.Editor
             titleRect.anchorMin = new Vector2(0f, 1f);
             titleRect.anchorMax = new Vector2(1f, 1f);
             titleRect.pivot = new Vector2(0.5f, 1f);
-            titleRect.anchoredPosition = new Vector2(0f, 0f);
-            titleRect.sizeDelta = new Vector2(220f, 22f);
+            titleRect.anchoredPosition = new Vector2(0f, -2f);
+            titleRect.sizeDelta = new Vector2(0f, 28f);
 
             TextMeshProUGUI titleText = GetOrAdd<TextMeshProUGUI>(titleObj);
             titleText.text = "LINH HỒN ÁC LINH";
-            titleText.fontSize = 14;
+            titleText.fontSize = 22;
             titleText.alignment = TextAlignmentOptions.Center;
             titleText.color = new Color(0.4f, 0.95f, 1.0f, 1.0f);
             if (gothicFont != null) titleText.font = gothicFont;
 
             Image[] skulls = new Image[5];
-            float startX = -70f;
-            float stepX = 35f;
+            float startX = -88f;
+            float stepX = 44f;
             for (int i = 0; i < 5; i++)
             {
                 string skullName = $"SkullPip_{i + 1}";
@@ -222,7 +309,7 @@ namespace HauntedMansion.Editor
                 sRect.anchorMax = new Vector2(0.5f, 0f);
                 sRect.pivot = new Vector2(0.5f, 0f);
                 sRect.anchoredPosition = new Vector2(startX + i * stepX, 6f);
-                sRect.sizeDelta = new Vector2(28f, 28f);
+                sRect.sizeDelta = new Vector2(34f, 34f);
 
                 Image img = GetOrAdd<Image>(skullObj);
                 img.sprite = unlitSprite;
@@ -230,20 +317,20 @@ namespace HauntedMansion.Editor
                 skulls[i] = img;
             }
 
-            // --- 2. Subtle Bottom-Center Room Lore Toast Panel ---
-            Transform existingToast = hudPanel.Find("LoreToastPanel");
+            // --- 2. Subtle Bottom-Center Room Lore Toast Panel (parented to HUD_Canvas root so it sits cleanly at screen bottom-center!) ---
+            Transform existingToast = root.transform.Find("LoreToastPanel") ?? hudPanel.Find("LoreToastPanel");
             GameObject toastObj = existingToast != null ? existingToast.gameObject : new GameObject("LoreToastPanel");
-            toastObj.transform.SetParent(hudPanel, false);
+            toastObj.transform.SetParent(root.transform, false);
 
             RectTransform toastRect = GetOrAdd<RectTransform>(toastObj);
             toastRect.anchorMin = new Vector2(0.5f, 0f);
             toastRect.anchorMax = new Vector2(0.5f, 0f);
             toastRect.pivot = new Vector2(0.5f, 0f);
             toastRect.anchoredPosition = new Vector2(0f, 28f);
-            toastRect.sizeDelta = new Vector2(640f, 84f);
+            toastRect.sizeDelta = new Vector2(760f, 108f);
 
             Image toastBg = GetOrAdd<Image>(toastObj);
-            toastBg.color = new Color(0.05f, 0.04f, 0.10f, 0.84f);
+            toastBg.color = new Color(0.05f, 0.04f, 0.10f, 0.88f);
             toastBg.raycastTarget = false;
 
             CanvasGroup toastGroup = GetOrAdd<CanvasGroup>(toastObj);
@@ -259,11 +346,11 @@ namespace HauntedMansion.Editor
             ttRect.anchorMax = new Vector2(1f, 1f);
             ttRect.pivot = new Vector2(0.5f, 1f);
             ttRect.anchoredPosition = new Vector2(0f, -8f);
-            ttRect.sizeDelta = new Vector2(-28f, 24f);
+            ttRect.sizeDelta = new Vector2(-28f, 32f);
 
             TextMeshProUGUI toastTitleText = GetOrAdd<TextMeshProUGUI>(toastTitleObj);
             toastTitleText.text = "";
-            toastTitleText.fontSize = 15;
+            toastTitleText.fontSize = 24;
             toastTitleText.alignment = TextAlignmentOptions.Center;
             toastTitleText.color = new Color(0.95f, 0.80f, 0.45f, 1.0f);
             toastTitleText.raycastTarget = false;
@@ -276,12 +363,12 @@ namespace HauntedMansion.Editor
             tbRect.anchorMin = new Vector2(0f, 0f);
             tbRect.anchorMax = new Vector2(1f, 1f);
             tbRect.pivot = new Vector2(0.5f, 0.5f);
-            tbRect.offsetMin = new Vector2(16f, 8f);
-            tbRect.offsetMax = new Vector2(-16f, -30f);
+            tbRect.offsetMin = new Vector2(18f, 10f);
+            tbRect.offsetMax = new Vector2(-18f, -40f);
 
             TextMeshProUGUI toastBodyText = GetOrAdd<TextMeshProUGUI>(toastBodyObj);
             toastBodyText.text = "";
-            toastBodyText.fontSize = 13;
+            toastBodyText.fontSize = 20;
             toastBodyText.alignment = TextAlignmentOptions.Center;
             toastBodyText.textWrappingMode = TextWrappingModes.Normal;
             toastBodyText.color = new Color(0.88f, 0.90f, 0.96f, 0.95f);
@@ -330,6 +417,48 @@ namespace HauntedMansion.Editor
             PrefabUtility.SaveAsPrefabAsset(root, HudCanvasPrefabPath);
             PrefabUtility.UnloadPrefabContents(root);
             Debug.Log("[LightingSetupUtility] Saved HUD_Canvas with Soul Power skulls, Lore Toast panel, Vietnamese labels, and VT323 PixelGothic_SDF.");
+        }
+
+        private static void ConfigureHudStatRow(Transform row, float yPos, float height, float fontSize)
+        {
+            if (row == null) return;
+            if (row is RectTransform rt)
+            {
+                rt.anchoredPosition = new Vector2(0f, yPos);
+                rt.sizeDelta = new Vector2(-32f, height);
+            }
+            Transform iconTr = row.Find("Icon");
+            if (iconTr is RectTransform iconRt)
+            {
+                iconRt.sizeDelta = new Vector2(34f, 34f);
+            }
+            TMP_Text valTxt = row.GetComponentInChildren<TMP_Text>(true);
+            if (valTxt != null)
+            {
+                valTxt.fontSize = fontSize;
+                valTxt.enableAutoSizing = true;
+                valTxt.fontSizeMin = 18;
+                valTxt.fontSizeMax = fontSize;
+            }
+        }
+
+        private static void ConfigureHudInventorySlot(Transform slot, float xPos, float yPos, float width, float height, float fontSize)
+        {
+            if (slot == null) return;
+            if (slot is RectTransform rt)
+            {
+                rt.anchoredPosition = new Vector2(xPos, yPos);
+                rt.sizeDelta = new Vector2(width, height);
+            }
+            TMP_Text lbl = slot.GetComponentInChildren<TMP_Text>(true);
+            if (lbl != null)
+            {
+                lbl.fontSize = fontSize;
+                lbl.enableAutoSizing = true;
+                lbl.fontSizeMin = 14;
+                lbl.fontSizeMax = fontSize;
+                lbl.textWrappingMode = TextWrappingModes.Normal;
+            }
         }
 
         private static void LocalizeStaticHudText(TMP_Text txt)

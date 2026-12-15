@@ -93,6 +93,15 @@ namespace HauntedMansion.Core
             ModalInputLock.ReleaseAll();
             setpointSnapshot = null;
             FindAnyObjectByType<HauntedMansion.Combat.PlayerGunCombat>()?.ResetRangedPromptSuppression();
+            HauntedMansion.Events.RandomMansionEventManager.Instance?.ResetForNewRun();
+            ItemPickup.ClearAllDroppedItems();
+            ItemPickup.ResetStaticInteractState();
+            TrapLockingPinPickup.ResetStaticInteractState();
+            WineCellarTrap.ResetStaticInteractState();
+            MirrorRoomRitual.ResetStaticInteractState();
+            HauntedMansion.Events.RoomEventInteractable.ResetStaticInteractState();
+            HauntedMansion.Effects.MansionLightingManager.Instance?.ResetLanternDim();
+            ScenarioManager.Instance?.ResetManiacTrapPin();
             SetGamePhase(GamePhase.Exploration);
             BindPlayerEvents();
         }
@@ -157,6 +166,14 @@ namespace HauntedMansion.Core
             Debug.LogWarning("[GameManager] Restoring Setpoint Snapshot (Respawn at Setpoint)...");
             ModalInputLock.ReleaseAll();
             FindAnyObjectByType<HauntedMansion.Combat.PlayerGunCombat>()?.ResetRangedPromptSuppression();
+            ItemPickup.ClearAllDroppedItems();
+            ItemPickup.ResetStaticInteractState();
+            TrapLockingPinPickup.ResetStaticInteractState();
+            WineCellarTrap.ResetStaticInteractState();
+            MirrorRoomRitual.ResetStaticInteractState();
+            HauntedMansion.Events.RoomEventInteractable.ResetStaticInteractState();
+            HauntedMansion.Effects.MansionLightingManager.Instance?.ResetLanternDim();
+            ScenarioManager.Instance?.ResetManiacTrapPin();
 
             // 1. Restore Player Stats & Position
             PlayerStats stats = FindAnyObjectByType<PlayerStats>();
@@ -195,6 +212,10 @@ namespace HauntedMansion.Core
             if (HauntSpawnManager.Instance != null && tracker != null)
             {
                 HauntSpawnManager.Instance.SpawnHaunt(setpointSnapshot.scenario, tracker.CurrentRoom);
+            }
+            if (setpointSnapshot.scenario == ScenarioType.Maniac && ScenarioManager.Instance != null)
+            {
+                ScenarioManager.Instance.SpawnManiacTrapPin(tracker != null ? tracker.CurrentRoom : null);
             }
 
             SetGamePhase(GamePhase.Haunt);

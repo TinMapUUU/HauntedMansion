@@ -6,18 +6,17 @@ using UnityEngine.UI;
 using HauntedMansion.Core;
 using HauntedMansion.Enemy;
 using HauntedMansion.Events;
+using HauntedMansion.Items;
 using HauntedMansion.Scenario;
 
 namespace HauntedMansion.UI
 {
     /// <summary>
     /// Interactive 11-Color Block Minimap:
-    /// - Compact view docked at top-right (zero overlap with 4:3 HUDPanel & BannerPanel).
-    /// - Shows every discovered room immediately on placement at exact 14x14m grid coordinates
-    ///   using 11 completely distinct colors + door corridor connectors.
-    /// - Live entity dots: Player = lime green (#8CFF2E), Boss = red (#FF2438), Minions = smaller orange (#FF9F2E).
-    /// - Clicking the compact minimap OR pressing [M] opens the Expanded Interactive Minimap overlay:
-    ///   clicking any colored room block displays its Vietnamese room name + room/event status!
+    /// - Compact view docked at top-right (260x270, zero overlap with 4:3 HUDPanel & BannerPanel).
+    /// - Expanded view (960x680) with enlarged Vietnamese labels.
+    /// - Live entity dots: Player = lime green (#8CFF2E), Boss = red (#FF2438), Minions = orange (#FF9F2E),
+    ///   Dropped Items / Trap Locking Pin = pulsing golden marker with crisp white outline (#FFD43B).
     /// </summary>
     public class MinimapUIView : MonoBehaviour
     {
@@ -26,6 +25,7 @@ namespace HauntedMansion.UI
         private static readonly Color PlayerDotColor = ParseHex("#8CFF2E");
         private static readonly Color BossDotColor = ParseHex("#FF2438");
         private static readonly Color MinionDotColor = ParseHex("#FF9F2E");
+        private static readonly Color DroppedItemDotColor = ParseHex("#FFD43B");
 
         private TMP_FontAsset activeFont;
 
@@ -43,6 +43,7 @@ namespace HauntedMansion.UI
 
         private readonly List<GameObject> compactSpawnedNodes = new List<GameObject>();
         private readonly List<GameObject> expandedSpawnedNodes = new List<GameObject>();
+        private readonly List<RectTransform> pulsingDroppedMarkers = new List<RectTransform>();
 
         private RoomZone selectedExpandedRoom;
         private bool isExpanded = false;
@@ -55,6 +56,7 @@ namespace HauntedMansion.UI
         public bool IsExpanded => isExpanded && expandedOverlay != null && expandedOverlay.activeSelf;
         public string SelectedRoomInfoText => selectedRoomInfoText != null ? selectedRoomInfoText.text : "";
         public int RenderedCompactRoomCount { get; private set; }
+        public int RenderedDroppedItemMarkerCount { get; private set; }
         public RectTransform CompactRectTransform => compactRoot != null ? compactRoot.GetComponent<RectTransform>() : null;
 
         public void Initialize(Transform canvasParent, TMP_FontAsset font)
@@ -64,7 +66,7 @@ namespace HauntedMansion.UI
 
             activeFont = font != null ? font : TMP_Settings.defaultFontAsset;
 
-            // --- 1. Compact Top-Right Minimap ---
+            // --- 1. Compact Top-Right Minimap (260x270 — strictly clear of 4:3 BannerPanel!) ---
             compactRoot = new GameObject("Minimap_CompactPanel");
             compactRoot.transform.SetParent(canvasParent, false);
             RectTransform cRt = compactRoot.AddComponent<RectTransform>();
@@ -72,17 +74,17 @@ namespace HauntedMansion.UI
             cRt.anchorMax = new Vector2(1f, 1f);
             cRt.pivot = new Vector2(1f, 1f);
             cRt.anchoredPosition = new Vector2(-16f, -16f);
-            cRt.sizeDelta = new Vector2(204f, 214f);
+            cRt.sizeDelta = new Vector2(260f, 270f);
 
             Image cFrame = compactRoot.AddComponent<Image>();
-            cFrame.color = new Color(0.05f, 0.05f, 0.10f, 0.88f);
+            cFrame.color = new Color(0.05f, 0.05f, 0.10f, 0.90f);
 
             compactExpandButton = compactRoot.AddComponent<Button>();
             compactExpandButton.transition = Selectable.Transition.None;
             compactExpandButton.onClick.AddListener(OpenExpanded);
 
-            compactHeaderText = CreateText(compactRoot.transform, "Header", activeFont, 16, TextAlignmentOptions.Center,
-                new Color(0.92f, 0.84f, 0.56f), new Vector2(0f, 92f), new Vector2(196f, 22f));
+            compactHeaderText = CreateText(compactRoot.transform, "Header", activeFont, 21, TextAlignmentOptions.Center,
+                new Color(0.95f, 0.86f, 0.56f), new Vector2(0f, 118f), new Vector2(248f, 28f));
             compactHeaderText.text = "BẢN ĐỒ [M] (1/11)";
 
             GameObject cArea = new GameObject("MapArea");
@@ -90,13 +92,13 @@ namespace HauntedMansion.UI
             compactMapContainer = cArea.AddComponent<RectTransform>();
             compactMapContainer.anchorMin = new Vector2(0.5f, 0.5f);
             compactMapContainer.anchorMax = new Vector2(0.5f, 0.5f);
-            compactMapContainer.anchoredPosition = new Vector2(0f, -10f);
-            compactMapContainer.sizeDelta = new Vector2(186f, 174f);
+            compactMapContainer.anchoredPosition = new Vector2(0f, -14f);
+            compactMapContainer.sizeDelta = new Vector2(240f, 222f);
             Image cAreaBg = cArea.AddComponent<Image>();
-            cAreaBg.color = new Color(0.02f, 0.02f, 0.05f, 0.92f);
+            cAreaBg.color = new Color(0.02f, 0.02f, 0.05f, 0.94f);
             cAreaBg.raycastTarget = false;
 
-            // --- 2. Expanded Interactive Minimap Overlay ---
+            // --- 2. Expanded Interactive Minimap Overlay (960x680) ---
             expandedOverlay = new GameObject("Minimap_ExpandedOverlay");
             expandedOverlay.transform.SetParent(canvasParent, false);
             RectTransform ovRt = expandedOverlay.AddComponent<RectTransform>();
@@ -104,24 +106,24 @@ namespace HauntedMansion.UI
             ovRt.anchorMax = Vector2.one;
             ovRt.offsetMin = Vector2.zero;
             ovRt.offsetMax = Vector2.zero;
-            expandedOverlay.AddComponent<Image>().color = new Color(0.02f, 0.02f, 0.05f, 0.82f);
+            expandedOverlay.AddComponent<Image>().color = new Color(0.02f, 0.02f, 0.05f, 0.84f);
 
             GameObject card = new GameObject("ExpandedCard");
             card.transform.SetParent(expandedOverlay.transform, false);
             RectTransform cardRt = card.AddComponent<RectTransform>();
             cardRt.anchorMin = new Vector2(0.5f, 0.5f);
             cardRt.anchorMax = new Vector2(0.5f, 0.5f);
-            cardRt.sizeDelta = new Vector2(760f, 540f);
+            cardRt.sizeDelta = new Vector2(960f, 680f);
             card.AddComponent<Image>().color = new Color(0.07f, 0.07f, 0.13f, 0.97f);
 
-            CreateText(card.transform, "ExpandedTitle", activeFont, 28, TextAlignmentOptions.Left,
-                new Color(0.96f, 0.84f, 0.45f), new Vector2(-130f, 238f), new Vector2(440f, 38f))
+            CreateText(card.transform, "ExpandedTitle", activeFont, 32, TextAlignmentOptions.Left,
+                new Color(0.96f, 0.84f, 0.45f), new Vector2(-120f, 304f), new Vector2(660f, 42f))
                 .text = "BẢN ĐỒ DINH THỰ (CLICK Ô PHÒNG ĐỂ XEM TÊN)";
 
             // Entity Legend
-            CreateText(card.transform, "EntityLegend", activeFont, 18, TextAlignmentOptions.Left,
-                new Color(0.84f, 0.88f, 0.96f), new Vector2(-120f, 204f), new Vector2(460f, 26f))
-                .text = "<color=#8CFF2E>•</color> Người Chơi   <color=#FF2438>•</color> Boss   <color=#FF9F2E>•</color> Tay Sai";
+            CreateText(card.transform, "EntityLegend", activeFont, 22, TextAlignmentOptions.Left,
+                new Color(0.86f, 0.90f, 0.96f), new Vector2(-100f, 266f), new Vector2(700f, 30f))
+                .text = "<color=#8CFF2E>•</color> Bạn   <color=#FF2438>•</color> Boss   <color=#FF9F2E>•</color> Tay Sai   <color=#FFD43B>•</color> Đồ Rơi / Chốt Bẫy";
 
             // Close button
             GameObject closeObj = new GameObject("CloseBtn");
@@ -129,13 +131,13 @@ namespace HauntedMansion.UI
             RectTransform clRt = closeObj.AddComponent<RectTransform>();
             clRt.anchorMin = new Vector2(0.5f, 0.5f);
             clRt.anchorMax = new Vector2(0.5f, 0.5f);
-            clRt.anchoredPosition = new Vector2(275f, 232f);
-            clRt.sizeDelta = new Vector2(160f, 38f);
+            clRt.anchoredPosition = new Vector2(360f, 298f);
+            clRt.sizeDelta = new Vector2(190f, 44f);
             closeObj.AddComponent<Image>().color = new Color(0.52f, 0.14f, 0.18f, 1f);
             closeExpandedButton = closeObj.AddComponent<Button>();
             closeExpandedButton.onClick.AddListener(CloseExpanded);
-            CreateText(closeObj.transform, "Label", activeFont, 20, TextAlignmentOptions.Center,
-                Color.white, Vector2.zero, new Vector2(150f, 34f)).text = "[M / Esc] ĐÓNG";
+            CreateText(closeObj.transform, "Label", activeFont, 23, TextAlignmentOptions.Center,
+                Color.white, Vector2.zero, new Vector2(180f, 38f)).text = "[M / Esc] ĐÓNG";
 
             // Expanded Map Container
             GameObject eArea = new GameObject("ExpandedMapArea");
@@ -144,7 +146,7 @@ namespace HauntedMansion.UI
             expandedMapContainer.anchorMin = new Vector2(0.5f, 0.5f);
             expandedMapContainer.anchorMax = new Vector2(0.5f, 0.5f);
             expandedMapContainer.anchoredPosition = new Vector2(0f, -6f);
-            expandedMapContainer.sizeDelta = new Vector2(700f, 370f);
+            expandedMapContainer.sizeDelta = new Vector2(900f, 480f);
             eArea.AddComponent<Image>().color = new Color(0.03f, 0.03f, 0.07f, 0.96f);
 
             // Selected room info bar at bottom
@@ -153,12 +155,15 @@ namespace HauntedMansion.UI
             RectTransform infoRt = infoBg.AddComponent<RectTransform>();
             infoRt.anchorMin = new Vector2(0.5f, 0.5f);
             infoRt.anchorMax = new Vector2(0.5f, 0.5f);
-            infoRt.anchoredPosition = new Vector2(0f, -228f);
-            infoRt.sizeDelta = new Vector2(700f, 54f);
+            infoRt.anchoredPosition = new Vector2(0f, -290f);
+            infoRt.sizeDelta = new Vector2(900f, 64f);
             infoBg.AddComponent<Image>().color = new Color(0.11f, 0.11f, 0.18f, 1f);
 
-            selectedRoomInfoText = CreateText(infoBg.transform, "SelectedInfoText", activeFont, 22, TextAlignmentOptions.Center,
-                new Color(0.98f, 0.94f, 0.82f), Vector2.zero, new Vector2(680f, 48f));
+            selectedRoomInfoText = CreateText(infoBg.transform, "SelectedInfoText", activeFont, 26, TextAlignmentOptions.Center,
+                new Color(0.98f, 0.94f, 0.82f), Vector2.zero, new Vector2(876f, 56f));
+            selectedRoomInfoText.enableAutoSizing = true;
+            selectedRoomInfoText.fontSizeMin = 20;
+            selectedRoomInfoText.fontSizeMax = 26;
             selectedRoomInfoText.text = "Nhấn vào bất kỳ ô màu phòng nào trên bản đồ để xem tên và trạng thái.";
 
             expandedOverlay.SetActive(false);
@@ -190,6 +195,20 @@ namespace HauntedMansion.UI
                          (!Application.isPlaying || openedFrame != Time.frameCount))
                 {
                     CloseExpanded();
+                }
+            }
+
+            if (pulsingDroppedMarkers.Count > 0 && Application.isPlaying)
+            {
+                float pulseScale = 1.0f + 0.28f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6.0f));
+                for (int i = pulsingDroppedMarkers.Count - 1; i >= 0; i--)
+                {
+                    if (pulsingDroppedMarkers[i] == null)
+                    {
+                        pulsingDroppedMarkers.RemoveAt(i);
+                        continue;
+                    }
+                    pulsingDroppedMarkers[i].localScale = new Vector3(pulseScale, pulseScale, 1f);
                 }
             }
 
@@ -277,6 +296,8 @@ namespace HauntedMansion.UI
                 compactHeaderText.text = $"BẢN ĐỒ [M] ({rooms.Count}/{maxRooms})";
 
             RenderedCompactRoomCount = rooms.Count;
+            RenderedDroppedItemMarkerCount = 0;
+            pulsingDroppedMarkers.Clear();
 
             RenderGraphIntoContainer(graph, rooms, compactMapContainer, compactSpawnedNodes, interactive: false);
             if (isExpanded && expandedMapContainer != null)
@@ -316,6 +337,19 @@ namespace HauntedMansion.UI
                     hash = hash * 31 + (int)m.Type;
                     hash = hash * 31 + (m.CurrentRoom != null ? m.CurrentRoom.GetHashCode() : 0);
                 }
+
+                var dropped = ItemPickup.ActiveDroppedItems;
+                hash = hash * 31 + dropped.Count;
+                for (int i = 0; i < dropped.Count; i++)
+                {
+                    if (dropped[i] != null && dropped[i].DroppedInRoom != null)
+                        hash = hash * 31 + dropped[i].DroppedInRoom.GetHashCode();
+                }
+
+                bool hasPin = ScenarioManager.Instance != null && ScenarioManager.Instance.HasManiacTrapPin;
+                hash = hash * 31 + (hasPin ? 1 : 0);
+                if (ScenarioManager.Instance != null && ScenarioManager.Instance.ManiacTrapPinRoom != null)
+                    hash = hash * 31 + ScenarioManager.Instance.ManiacTrapPinRoom.GetHashCode();
 
                 return hash;
             }
@@ -495,6 +529,69 @@ namespace HauntedMansion.UI
                     minionIndex++;
                 }
             }
+
+            // 5. Pulsing golden markers with white outline for Dropped Items & active Maniac Trap Locking Pin!
+            float goldMarkerSize = interactive ? 15f : 10f;
+            var droppedList = ItemPickup.ActiveDroppedItems;
+            for (int i = 0; i < droppedList.Count; i++)
+            {
+                ItemPickup dp = droppedList[i];
+                if (dp == null || dp.IsCollected || dp.DroppedInRoom == null) continue;
+                if (!gridCoords.TryGetValue(dp.DroppedInRoom, out Vector2Int dg)) continue;
+
+                Vector2 dPos = GridToLocal(dg) + new Vector2(0f, goldMarkerSize * 0.65f);
+                RectTransform markerRt = SpawnGoldBorderedMarker(container, spawnedList, $"DroppedItemDot_{i}", dPos, goldMarkerSize, DroppedItemDotColor);
+                pulsingDroppedMarkers.Add(markerRt);
+                if (!interactive) RenderedDroppedItemMarkerCount++;
+            }
+
+            if (ScenarioManager.Instance != null &&
+                ScenarioManager.Instance.HauntTriggered &&
+                ScenarioManager.Instance.ActiveScenario == ScenarioType.Maniac &&
+                !ScenarioManager.Instance.HasManiacTrapPin &&
+                ScenarioManager.Instance.ManiacTrapPinRoom != null &&
+                gridCoords.TryGetValue(ScenarioManager.Instance.ManiacTrapPinRoom, out Vector2Int pinG))
+            {
+                Vector2 pPos = GridToLocal(pinG) + new Vector2(0f, -goldMarkerSize * 0.65f);
+                RectTransform pinRt = SpawnGoldBorderedMarker(container, spawnedList, "TrapPinDot", pPos, goldMarkerSize, DroppedItemDotColor);
+                pulsingDroppedMarkers.Add(pinRt);
+            }
+        }
+
+        private static RectTransform SpawnGoldBorderedMarker(
+            RectTransform container,
+            List<GameObject> spawnedList,
+            string name,
+            Vector2 pos,
+            float size,
+            Color innerColor)
+        {
+            GameObject outer = new GameObject(name);
+            outer.transform.SetParent(container, false);
+            RectTransform rt = outer.AddComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.5f, 0.5f);
+            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = new Vector2(size + 3f, size + 3f);
+
+            Image borderImg = outer.AddComponent<Image>();
+            borderImg.sprite = PixelArtUIGenerator.GetCircleDotSprite();
+            borderImg.color = Color.white;
+            borderImg.raycastTarget = false;
+
+            GameObject inner = new GameObject("GoldCore");
+            inner.transform.SetParent(outer.transform, false);
+            RectTransform inRt = inner.AddComponent<RectTransform>();
+            inRt.anchorMin = new Vector2(0.5f, 0.5f);
+            inRt.anchorMax = new Vector2(0.5f, 0.5f);
+            inRt.sizeDelta = new Vector2(size - 1f, size - 1f);
+            Image inImg = inner.AddComponent<Image>();
+            inImg.sprite = PixelArtUIGenerator.GetCircleDotSprite();
+            inImg.color = innerColor;
+            inImg.raycastTarget = false;
+
+            spawnedList.Add(outer);
+            return rt;
         }
 
         private static void SpawnEntityDot(

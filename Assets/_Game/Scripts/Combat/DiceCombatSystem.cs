@@ -21,6 +21,10 @@ namespace HauntedMansion.Combat
         public int damage;
         public bool monsterStunned;
         public RoomZone pushedBackToRoom;
+        public RoomZone surgedToRoom;
+        public bool ghostDrainedSoulPower;
+        public string droppedItemName;
+        public RoomZone droppedToRoom;
         public MonsterType monsterType;
         public bool isRanged;
         public bool isAmbush;
@@ -232,20 +236,44 @@ namespace HauntedMansion.Combat
 
                 if (monster != null && monster.Health > 0 && activeGraph != null && playerRoom != null)
                 {
-                    RoomZone retreatRoom = activeGraph.PushMonsterBack(monster.CurrentRoom, playerRoom, 2, out bool isDeadEnd);
-                    result.pushedBackToRoom = retreatRoom;
-                    monster.SetCurrentRoom(retreatRoom);
+                    // Maniac Wine Cellar Trap protection: if Player wins an Ambush defense inside Wine Cellar
+                    // while a Chandelier Trap is armed in that room, stun Maniac in place instead of pushing him
+                    // 2 rooms out of the trap zone!
+                    bool stunManiacInWineCellar = isAmbush &&
+                                                  mType == MonsterType.Maniac &&
+                                                  VietnameseLocalization.NormalizeRoomKey(playerRoom.roomName) == "winecellar" &&
+                                                  HasArmedWineCellarTrapInRoom(playerRoom);
 
-                    if (isDeadEnd)
+                    if (stunManiacInWineCellar)
                     {
                         monster.Stun(1);
                         result.monsterStunned = true;
+                        result.pushedBackToRoom = monster.CurrentRoom;
+                    }
+                    else
+                    {
+                        RoomZone retreatRoom = activeGraph.PushMonsterBack(monster.CurrentRoom, playerRoom, 2, out bool isDeadEnd);
+                        result.pushedBackToRoom = retreatRoom;
+                        monster.SetCurrentRoom(retreatRoom);
+
+                        if (isDeadEnd)
+                        {
+                            monster.Stun(1);
+                            result.monsterStunned = true;
+                        }
                     }
                 }
 
-                string pushNote = result.monsterStunned
-                    ? $" {monsterVn} bị đẩy lùi 2 phòng vào ngõ cụt và CHOÁNG 1 lượt!"
-                    : (result.pushedBackToRoom != null ? $" {monsterVn} bị đẩy lùi 2 phòng!" : "");
+                bool stunnedInPlaceWineCellar = isAmbush &&
+                                                mType == MonsterType.Maniac &&
+                                                result.monsterStunned &&
+                                                result.pushedBackToRoom == playerRoom;
+
+                string pushNote = stunnedInPlaceWineCellar
+                    ? " Hắn bị CHOÁNG TẠI CHỖ ngay dưới Đèn Chùm Hầm Rượu!"
+                    : (result.monsterStunned
+                        ? $" {monsterVn} bị đẩy lùi 2 phòng vào ngõ cụt và CHOÁNG 1 lượt!"
+                        : (result.pushedBackToRoom != null ? $" {monsterVn} bị đẩy lùi 2 phòng!" : ""));
 
                 if (isAmbush)
                 {
@@ -273,8 +301,14 @@ namespace HauntedMansion.Combat
                 result.isPlayerWinner = false;
                 result.isTie = false;
 
+                bool isBoss = mType == MonsterType.Maniac || mType == MonsterType.Ghost;
                 int armorReduction = activeInv != null ? activeInv.ArmorReduction : 0;
-                result.damage = Mathf.Max(0, result.delta - armorReduction);
+
+                // Boss damage formula: max(1, 1 + delta - Armor) so Boss wins ALWAYS deal at least 1 damage!
+                // Minion keeps max(0, delta - Armor).
+                result.damage = isBoss
+                    ? Mathf.Max(1, 1 + result.delta - armorReduction)
+                    : Mathf.Max(0, result.delta - armorReduction);
 
                 StatType damageStat = isGhost ? StatType.Sanity : StatType.Might;
                 string statVn = VietnameseLocalization.GetStatDisplayName(damageStat);
@@ -283,9 +317,45 @@ namespace HauntedMansion.Combat
                     player.TakeDamage(damageStat, result.damage);
                 }
 
+                // Ranged Miss Penalty: if Player loses a ranged Dice Duel, Boss surges 1 room closer!
+                string surgeNote = "";
+                if (isRanged && isBoss && monster != null && monster.Health > 0 && activeGraph != null && playerRoom != null && monster.CurrentRoom != null)
+                {
+                    var path = activeGraph.FindShortestPath(monster.CurrentRoom, playerRoom);
+                    if (path != null && path.Count > 1)
+                    {
+                        monster.SetCurrentRoom(path[1]);
+                        result.surgedToRoom = path[1];
+                        surgeNote = $" {monsterVn} thừa cơ lao vọt tới gần bạn 1 phòng!";
+                    }
+                }
+
+                // Ghost Ambush Soul Drain: Ghost drains +1 Soul Power directly whenever winning an Ambush duel!
+                string soulDrainNote = "";
+                if (isAmbush && isGhost && monster != null && monster.Health > 0)
+                {
+                    monster.AddSoulPower(1);
+                    result.ghostDrainedSoulPower = true;
+                    soulDrainNote = $" Ác Linh hút trực tiếp +1 Linh Hồn ({monster.SoulPower}/5)!";
+                }
+
+                // Heavy Boss Hit (delta >= 2): strip 1 non-starting item and drop it in another placed room (0% soft-lock)
+                string dropNote = "";
+                if (isBoss && result.delta >= 2 && activeInv != null && (player == null || !player.IsDead))
+                {
+                    if (activeInv.TryDropRandomNonStartingItem(playerRoom, out ItemData dropped, out RoomZone dropRoom, activeGraph))
+                    {
+                        string vnItem = VietnameseLocalization.GetItemDisplayName(dropped);
+                        string vnRoom = dropRoom != null ? VietnameseLocalization.GetRoomDisplayName(dropRoom.roomName) : "Dinh Thự";
+                        result.droppedItemName = vnItem;
+                        result.droppedToRoom = dropRoom;
+                        dropNote = $" Đòn chí mạng hất văng {vnItem} sang phòng {vnRoom}!";
+                    }
+                }
+
                 string armorNote = armorReduction > 0 ? $" (Áo Giáp giảm {armorReduction} sát thương)." : ".";
                 string actionLabel = isAmbush ? $"{monsterVn} tập kích THẮNG!" : $"{monsterVn} THẮNG giao tranh!";
-                result.message = $"{actionLabel} ({monsterRoll} vs {playerRoll}). Bạn mất {result.damage} {statVn}{armorNote}";
+                result.message = $"{actionLabel} ({monsterRoll} vs {playerRoll}). Bạn mất {result.damage} {statVn}{armorNote}{surgeNote}{soulDrainNote}{dropNote}";
             }
             else
             {
@@ -306,6 +376,23 @@ namespace HauntedMansion.Combat
             }
 
             return result;
+        }
+
+        private static bool HasArmedWineCellarTrapInRoom(RoomZone room)
+        {
+            if (room == null)
+                return false;
+
+            HauntedMansion.Scenario.WineCellarTrap[] traps = FindObjectsByType<HauntedMansion.Scenario.WineCellarTrap>(FindObjectsInactive.Exclude);
+            foreach (var t in traps)
+            {
+                if (t == null || t.IsTriggered)
+                    continue;
+                RoomZone trapRoom = t.GetComponentInParent<RoomZone>() ?? t.GetComponentInParent<RoomPiece>()?.GetRoomZone();
+                if (trapRoom == room || trapRoom == null)
+                    return true;
+            }
+            return false;
         }
 
         private static int[] DecomposeTotalToFaces(int total)

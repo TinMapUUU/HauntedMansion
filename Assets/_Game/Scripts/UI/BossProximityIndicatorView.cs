@@ -48,18 +48,18 @@ namespace HauntedMansion.UI
             canvasRect = canvasParent as RectTransform;
             TMP_FontAsset activeFont = font != null ? font : TMP_Settings.defaultFontAsset;
 
-            // 1. Live Distance Notification Badge (docked cleanly below BannerPanel at y = -124 so they NEVER overlap!)
+            // 1. Live Distance Notification Badge (docked cleanly below BannerPanel at y = -132 so they NEVER overlap!)
             distanceBadgeObj = new GameObject("BossDistanceBadge");
             distanceBadgeObj.transform.SetParent(canvasParent, false);
             RectTransform badgeRt = distanceBadgeObj.AddComponent<RectTransform>();
             badgeRt.anchorMin = new Vector2(0.5f, 1f);
             badgeRt.anchorMax = new Vector2(0.5f, 1f);
             badgeRt.pivot = new Vector2(0.5f, 1f);
-            badgeRt.anchoredPosition = new Vector2(0f, -124f);
-            badgeRt.sizeDelta = new Vector2(420f, 36f);
+            badgeRt.anchoredPosition = new Vector2(0f, -132f);
+            badgeRt.sizeDelta = new Vector2(520f, 48f);
 
             Image badgeBg = distanceBadgeObj.AddComponent<Image>();
-            badgeBg.color = new Color(0.28f, 0.03f, 0.06f, 0.88f);
+            badgeBg.color = new Color(0.28f, 0.03f, 0.06f, 0.90f);
             badgeBg.raycastTarget = false;
 
             GameObject textObj = new GameObject("DistanceText");
@@ -67,14 +67,17 @@ namespace HauntedMansion.UI
             RectTransform txtRt = textObj.AddComponent<RectTransform>();
             txtRt.anchorMin = Vector2.zero;
             txtRt.anchorMax = Vector2.one;
-            txtRt.offsetMin = new Vector2(10f, 2f);
-            txtRt.offsetMax = new Vector2(-10f, -2f);
+            txtRt.offsetMin = new Vector2(12f, 2f);
+            txtRt.offsetMax = new Vector2(-12f, -2f);
 
             distanceBadgeText = textObj.AddComponent<TextMeshProUGUI>();
             if (activeFont != null) distanceBadgeText.font = activeFont;
-            distanceBadgeText.fontSize = 20;
+            distanceBadgeText.fontSize = 28;
+            distanceBadgeText.enableAutoSizing = true;
+            distanceBadgeText.fontSizeMin = 20;
+            distanceBadgeText.fontSizeMax = 28;
             distanceBadgeText.alignment = TextAlignmentOptions.Center;
-            distanceBadgeText.color = new Color(1.0f, 0.86f, 0.86f, 1f);
+            distanceBadgeText.color = new Color(1.0f, 0.88f, 0.88f, 1f);
             distanceBadgeText.raycastTarget = false;
 
             distanceBadgeObj.SetActive(false);
@@ -86,14 +89,14 @@ namespace HauntedMansion.UI
             arrowContainerRect.anchorMin = new Vector2(0.5f, 0.5f);
             arrowContainerRect.anchorMax = new Vector2(0.5f, 0.5f);
             arrowContainerRect.pivot = new Vector2(0.5f, 0.5f);
-            arrowContainerRect.sizeDelta = new Vector2(56f, 56f);
+            arrowContainerRect.sizeDelta = new Vector2(68f, 68f);
 
             GameObject iconObj = new GameObject("ArrowIcon");
             iconObj.transform.SetParent(arrowContainerObj.transform, false);
             arrowIconRect = iconObj.AddComponent<RectTransform>();
             arrowIconRect.anchorMin = new Vector2(0.5f, 0.5f);
             arrowIconRect.anchorMax = new Vector2(0.5f, 0.5f);
-            arrowIconRect.sizeDelta = new Vector2(44f, 44f);
+            arrowIconRect.sizeDelta = new Vector2(52f, 52f);
             arrowIconImage = iconObj.AddComponent<Image>();
             arrowIconImage.sprite = PixelArtUIGenerator.GetBloodRedArrowSprite();
             // Sprite is already painted in crisp blood-red (#C9182B) with bright highlights — use Color.white to avoid double-tint muddying!
@@ -105,11 +108,11 @@ namespace HauntedMansion.UI
             RectTransform miniRt = miniObj.AddComponent<RectTransform>();
             miniRt.anchorMin = new Vector2(0.5f, 0.5f);
             miniRt.anchorMax = new Vector2(0.5f, 0.5f);
-            miniRt.anchoredPosition = new Vector2(0f, -32f);
-            miniRt.sizeDelta = new Vector2(88f, 22f);
+            miniRt.anchoredPosition = new Vector2(0f, -38f);
+            miniRt.sizeDelta = new Vector2(110f, 28f);
             arrowMiniDistText = miniObj.AddComponent<TextMeshProUGUI>();
             if (activeFont != null) arrowMiniDistText.font = activeFont;
-            arrowMiniDistText.fontSize = 18;
+            arrowMiniDistText.fontSize = 24;
             arrowMiniDistText.alignment = TextAlignmentOptions.Center;
             arrowMiniDistText.color = new Color(1f, 0.30f, 0.36f, 1f);
             arrowMiniDistText.raycastTarget = false;

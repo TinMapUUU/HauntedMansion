@@ -76,6 +76,11 @@ namespace HauntedMansion.Scenario
             OnJournalUpdated?.Invoke();
         }
 
+        public void NotifyJournalStateChanged()
+        {
+            OnJournalUpdated?.Invoke();
+        }
+
         public void RecordRoomEventStory(RoomEventOutcomeResult result)
         {
             if (string.IsNullOrWhiteSpace(result.roomKey))
@@ -147,26 +152,33 @@ namespace HauntedMansion.Scenario
             string checkShoes = hasShoes ? "[X]" : "[ ]";
             string checkClue = hasLibraryClue ? "[X]" : "[ ]";
 
+            bool hasTrapPin = ScenarioManager.Instance != null && ScenarioManager.Instance.HasManiacTrapPin;
+            string pinRoomVn = ScenarioManager.Instance != null ? ScenarioManager.Instance.ManiacTrapPinRoomNameVn : "Kho Vũ Khí / Nhà Bếp";
+            string checkTrapPin = hasTrapPin ? "[X]" : "[ ]";
+            bool hasRitualClue = MirrorRoomRitual.HasCollectedLibraryClue();
+            string checkRitualClue = hasRitualClue ? "[X]" : "[ ]";
+
             if (phase == GamePhase.Haunt && scenario == ScenarioType.Maniac)
             {
                 return new MainQuestContent
                 {
                     headerTitleVn = "NHIỆM VỤ ÁM ẢNH — KẺ SÁT NHÂN",
                     whatToDoVn =
-                        "• Sống sót trước Kẻ Sát Nhân đang săn lùng bạn.\n" +
-                        "• Dụ hắn vào Hầm Rượu và kích hoạt bẫy Đèn Chùm Sắt để tiêu diệt hắn ngay lập tức!",
+                        "• Sống sót trước Kẻ Sát Nhân đang săn lùng bạn trong bóng tối.\n" +
+                        "• Bước 1: Tìm Chốt Khóa Mồi Bẫy để mở khóa cơ quan cần gạt.\n" +
+                        "• Bước 2: Dụ hắn vào Hầm Rượu và giật bẫy Đèn Chùm Sắt!",
                     whereToGoVn =
-                        "• Hầm Rượu (ô đỏ rượu vang trên Minimap [M]).\n" +
-                        "• Đứng sát cần gạt trên tường khi Kẻ Sát Nhân bước vào vùng rơi đèn chùm ở giữa phòng.",
+                        $"• Chốt Khóa Mồi Bẫy đang nhấp nháy tại phòng: {pinRoomVn}.\n" +
+                        "• Hầm Rượu (ô đỏ rượu vang trên Minimap [M]): đứng sát cần gạt khi Kẻ Sát Nhân ở giữa vùng rơi.",
                     whatToFindVn =
-                        $"{checkGun} Súng Lục (Đạn ∞ — đẩy lùi Kẻ Sát Nhân)\n" +
-                        $"{checkArmor} Áo Giáp (-1 sát thương khi thua đấu)\n" +
-                        $"{checkShoes} Giày Da (+1 xúc xắc Tốc Độ)\n" +
+                        $"{checkTrapPin} Chốt Khóa Mồi Bẫy ({pinRoomVn})\n" +
+                        $"{checkGun} Súng Lục (Đạn VÔ HẠN — hồi chiêu bắn xa 1 lượt)\n" +
+                        $"{checkArmor} Áo Giáp (-1 sát thương)  {checkShoes} Giày Da (+1 Tốc Độ)\n" +
                         $"• Phòng đã mở: {placedRooms}/{maxRooms} | Sự kiện: {eventsDone}/7",
                     howToDoItVn =
                         "• Đầu lượt tung xúc xắc Tốc Độ (tối thiểu 1 bước), nhấn [Space] để kết thúc lượt.\n" +
-                        "• Bắn Kẻ Sát Nhân (cận phòng [E] hoặc bắn xa 1–2 phòng đường thẳng) gây 0 sát thương nhưng đẩy lùi hắn 2 phòng.\n" +
-                        "• Cần Sức Mạnh >= 2 hoặc có Súng để giật cần gạt [E] tại Hầm Rượu."
+                        "• Bắn Kẻ Sát Nhân gây 0 sát thương nhưng đẩy lùi 2 phòng (nếu bắn trượt, hắn lao tới gần 1 phòng!).\n" +
+                        "• Hồ sơ bí mật về năng lực thật của Boss chỉ được giải mã sau khi bạn chiến thắng!"
                 };
             }
 
@@ -176,22 +188,22 @@ namespace HauntedMansion.Scenario
                 {
                     headerTitleVn = "NHIỆM VỤ ÁM ẢNH — ÁC LINH",
                     whatToDoVn =
-                        "• Ngăn Ác Linh đạt 5/5 Sức Mạnh Linh Hồn (chặn Tay Sai hiến tế!).\n" +
+                        "• Sống sót trước Ác Linh và lũ Tay Sai rình rập trong dinh thự.\n" +
                         "• Chiến thắng bằng 1 trong 2 cách:\n" +
                         "  1) Tiêu diệt Ác Linh bằng Súng đạn muối (Tinh Thần + Súng).\n" +
-                        "  2) Mang đủ 3 vật phẩm về Phòng Gương làm Nghi Lễ Trừ Tà!",
+                        "  2) Thu thập Manh Mối Thư Viện + đủ 3 vật phẩm rồi làm Nghi Lễ tại Phòng Gương!",
                     whereToGoVn =
-                        "• Phòng Gương (ô tím hư không trên Minimap [M]) để làm Nghi Lễ Trừ Tà.\n" +
+                        "• Thư Viện (giải mã cổ thư lấy Manh Mối Hồn Ma) & Phòng Gương (ô tím hư không trên Minimap [M]).\n" +
                         "• Theo dõi Mũi Tên Đỏ Máu & khoảng cách phòng để giữ đường ngắm bắn xa 1–2 phòng.",
                     whatToFindVn =
-                        $"• Số vật phẩm đang mang: {itemCount}/3\n" +
-                        $"{checkGun} Súng Lục (Kho Vũ Khí — đạn muối ∞)\n" +
-                        $"{checkArmor} Áo Giáp (Gác Mái)\n" +
-                        $"{checkShoes} Giày Da (Phòng Thí Nghiệm)",
+                        $"{checkRitualClue} Manh Mối Hồn Ma (Thư Viện)\n" +
+                        $"• Số vật phẩm đang mang: {itemCount}/3 (nếu bị rơi, xem chấm vàng trên Minimap)\n" +
+                        $"{checkGun} Súng Lục (Đạn muối VÔ HẠN)  {checkArmor} Áo Giáp  {checkShoes} Giày Da",
                     howToDoItVn =
-                        "• Khi mang > 1 vật phẩm, Tay Sai sẽ quay về hiến tế cho Ác Linh (+1 Linh Hồn) — hãy chặn chúng!\n" +
-                        "• Bấm [E] cùng phòng hoặc bắn thẳng từ xa (1–2 phòng thông cửa) để đấu Tinh Thần với Ác Linh.\n" +
-                        "• Đứng tại Phòng Gương với >= 3 vật phẩm và bấm [E] để mở Cổng Hư Không phong ấn Ác Linh."
+                        "• Cảnh giác: Màn sương đen và lũ Tay Sai hành động rất khó lường — đừng để chúng áp sát!\n" +
+                        "• Bấm [E] cùng phòng hoặc bắn thẳng từ xa (hồi chiêu 1 lượt) để đấu Tinh Thần với Ác Linh.\n" +
+                        "• Đứng tại Phòng Gương khi đã đủ Manh Mối + 3 vật phẩm và bấm [E] để phong ấn Ác Linh.\n" +
+                        "• Hồ sơ bí mật về năng lực thật của Boss chỉ được giải mã sau khi bạn chiến thắng!"
                 };
             }
 
@@ -201,7 +213,7 @@ namespace HauntedMansion.Scenario
                 headerTitleVn = "NHIỆM VỤ KHÁM PHÁ DINH THỰ",
                 whatToDoVn =
                     "• Mở rộng bản đồ dinh thự, thu thập trang bị sinh tồn và giải mã bí ẩn các phòng.\n" +
-                    "• Cẩn trọng: Khi khám phá đủ 2 Phòng Sự Kiện Ám Ảnh cùng kịch bản, giai đoạn Ám Ảnh (Haunt) sẽ bùng phát!",
+                    "• Cẩn trọng: Khi khám phá đủ 2 Phòng Sự Kiện Ám Ảnh (hoặc đến phòng cuối 11/11), giai đoạn Ám Ảnh (Haunt) sẽ bùng phát!",
                 whereToGoVn =
                     "• Đi qua các cánh cửa chưa mở từ Sảnh Chính, xoay phòng [R] và đặt bằng [Enter].\n" +
                     "• 3 Phòng Vật Phẩm: Kho Vũ Khí (Súng), Gác Mái (Giáp), Phòng Thí Nghiệm (Giày).\n" +
@@ -209,7 +221,7 @@ namespace HauntedMansion.Scenario
                 whatToFindVn =
                     $"• Bản đồ dinh thự: {placedRooms}/{maxRooms} phòng\n" +
                     $"• Sự kiện cốt truyện đã giải: {eventsDone}/7\n" +
-                    $"{checkGun} Súng Lục (Đạn ∞)  {checkArmor} Áo Giáp  {checkShoes} Giày Da\n" +
+                    $"{checkGun} Súng Lục (Đạn VÔ HẠN)  {checkArmor} Áo Giáp  {checkShoes} Giày Da\n" +
                     $"{checkClue} Manh Mối Mật Mã (Thư Viện)",
                 howToDoItVn =
                     "• WASD: Di chuyển | [E]: Tương tác rương / sự kiện phòng / chiến đấu.\n" +

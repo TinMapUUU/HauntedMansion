@@ -674,12 +674,15 @@ namespace HauntedMansion.UI
             int total,
             string outcomeSummary,
             float autoDismissSeconds = 0f,
-            Action onFinished = null)
+            Action onFinished = null,
+            bool interactivePlayerThrow = true)
         {
             EnsureUIViews();
             if (diceTrayView != null)
             {
-                diceTrayView.ShowSingleRoll(title, subtitle, rolls, total, outcomeSummary, autoDismissSeconds, onFinished);
+                diceTrayView.ShowSingleRoll(
+                    title, subtitle, rolls, total, outcomeSummary,
+                    autoDismissSeconds, onFinished, interactivePlayerThrow);
             }
             else
             {
@@ -1046,11 +1049,11 @@ namespace HauntedMansion.UI
                 ShowBanner(result.message, 4.0f);
             }
 
-            // Show the 2.5D Pixel-Art Dice Tray for duels during live play — NEVER on top of Game Over / Victory!
+            // Show the 3/4 Isometric Pixel-Art Dice Tray for duels during live play — NEVER on top of Game Over / Victory!
             if (!gameEnded && diceTrayView != null && Application.isPlaying)
             {
                 float autoDismiss = result.isAmbush ? 1.8f : 0f;
-                diceTrayView.ShowDuelRoll(result, autoDismissSeconds: autoDismiss);
+                diceTrayView.ShowDuelRoll(result, autoDismissSeconds: autoDismiss, onFinished: null, interactivePlayerThrow: true);
             }
 
             // Keep DiceDuelModalView synchronized as well (and for unit tests that wire DiceDuelModalView directly)
@@ -1153,7 +1156,7 @@ namespace HauntedMansion.UI
             InventoryManager inv = InventoryManager.Instance;
             if (inventoryText != null && inv != null)
             {
-                string ammoLabel = inv.HasGun ? "∞" : "0";
+                string ammoLabel = inv.HasGun ? "VÔ HẠN" : "0";
                 inventoryText.text = $"VẬT PHẨM: {inv.ItemCount} | ĐẠN: {ammoLabel}";
             }
 
@@ -1225,7 +1228,7 @@ namespace HauntedMansion.UI
                 bool hasShoes = inv != null && inv.HasShoes;
 
                 GUI.Label(new Rect(20, 60, 480, 22),
-                    $"Túi đồ: {itemsCount} món | Súng: {(hasGun ? "Đạn ∞" : "Không")} | Giáp: {(hasArmor ? "Có" : "Không")} | Giày: {(hasShoes ? "+1 TĐ" : "Không")}",
+                    $"Túi đồ: {itemsCount} món | Súng: {(hasGun ? "ĐẠN: VÔ HẠN" : "Không")} | Giáp: {(hasArmor ? "Có" : "Không")} | Giày: {(hasShoes ? "+1 TĐ" : "Không")}",
                     smallStyle);
 
                 string phaseText = gm != null ? VietnameseLocalization.GetGamePhaseDisplayName(gm.CurrentPhase) : "Khám Phá";

@@ -200,10 +200,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HauntedMansion.Map.ToxicFlowerHazard
   speedPenalty: 1
-  warningTitle: "PH\u1EA4N HOA \u0110\u1ED8C"
-  warningMessage: "B\xE0o t\u1EED hoa \u0111\u1ECF th\u1EABm l\xE0m b\u1EA1n ngh\u1EB9t
-    th\u1EDF! (-1 T\u1ED1c \u0110\u1ED9 l\u01B0\u1EE3t n\xE0y)"
+  warningTitle: "B\u1EAAY PH\u1EA4N HOA \u0110\u1ED8C"
+  warningMessage: "B\xE0o t\u1EED hoa \u0111\u1ECF th\u1EABm b\xF9ng l\xEAn! (-1
+    b\u01B0\u1EDBc \u0111i l\u01B0\u1EE3t n\xE0y)"
   explorationCooldownSeconds: 6
+  goldenLureObject: {fileID: 0}
 --- !u!1 &8591107561772138977
 GameObject:
   m_ObjectHideFlags: 0
@@ -254,7 +255,7 @@ MonoBehaviour:
   m_Light2DProvider:
     rid: -2
   m_SelectionSources:
-    rid: 4734069943798071360
+    rid: 4734069963895865408
   m_FalloffIntensity: 0.65
   m_Color: {r: 0.95, g: 0.22, b: 0.35, a: 1}
   m_Intensity: 0.45
@@ -297,7 +298,7 @@ MonoBehaviour:
     RefIds:
     - rid: -2
       type: {class: , ns: , asm: }
-    - rid: 4734069943798071360
+    - rid: 4734069963895865408
       type: {class: Light2DProviderSources, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.2D.Runtime}
       data:
         m_SelectedHashCode: 3

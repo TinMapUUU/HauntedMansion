@@ -230,7 +230,7 @@ namespace HauntedMansion.Core
             switch (item.itemType)
             {
                 case ItemType.Gun:
-                    return $"Đạn vô hạn (∞). Cộng +{Mathf.Max(1, item.bonusDice)} viên xúc xắc khi giao tranh và cho phép bắn tầm xa theo đường thẳng (1–2 phòng).";
+                    return $"Đạn VÔ HẠN (hồi chiêu bắn xa 1 lượt). Cộng +{Mathf.Max(1, item.bonusDice)} viên xúc xắc khi giao tranh và cho phép bắn tầm xa theo đường thẳng (1–2 phòng).";
                 case ItemType.Armor:
                     return $"Áo giáp sợi Kevlar gia cố. Giảm -{Mathf.Max(1, item.damageReduction)} sát thương khi bị quái vật tấn công.";
                 case ItemType.Shoes:

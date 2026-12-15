@@ -559,10 +559,17 @@ public class RoomPlacementManager : MonoBehaviour
         // RESOLVE DEAD-END DOORS BIDIRECTIONALLY
         ResolveDeadEndDoorsBidirectional(previewRoom);
 
-        // CHECK MANSION LOCKDOWN (10th room placed)
+        // CHECK MANSION LOCKDOWN (11th room placed)
         if (placedRoomsCount >= maxTotalRooms)
         {
             TriggerMansionLockdown();
+
+            // Guarantee Haunt triggers when final room (11/11) is placed if Haunt has not started yet!
+            // Pass the player's actual room (previousRoomZone) so Boss spawns furthest from the player.
+            if (ScenarioManager.Instance != null && !ScenarioManager.Instance.HauntTriggered)
+            {
+                ScenarioManager.Instance.EnsureHauntTriggeredOnFinalRoom(previousRoomZone != null ? previousRoomZone : newRoomZone);
+            }
         }
 
         // Replenish exploration turn speed points so exploration continues smoothly
@@ -572,21 +579,21 @@ public class RoomPlacementManager : MonoBehaviour
             playerTracker.StartNewTurn();
         }
 
-        // Unlock player movement & smoothly return camera to player
-        PlayerMovement playerMovement = FindAnyObjectByType<PlayerMovement>();
-        if (playerMovement != null)
-        {
-            playerMovement.SetMovementLocked(false);
-        }
         ClearPreviewCameraFocus();
 
-        OnRoomPlaced?.Invoke(activeRoomDefinition, previewRoom);
+        RoomDefinition placedDef = activeRoomDefinition;
+        RoomPiece placedPiece = previewRoom;
 
-        // Cleanup placement state
+        // Cleanup placement state BEFORE syncing movement lock so ModalInputLock sees IsPlacing == false
+        // while still keeping PlayerMovement locked if Haunt auto-opened Quest Book on room 11/11!
         previewRoom = null;
         activeRoomDefinition = null;
         activeDoor = null;
         isPlacing = false;
+
+        ModalInputLock.SyncPlayerMovementLock();
+
+        OnRoomPlaced?.Invoke(placedDef, placedPiece);
     }
 
     public void SetupRoomInteractions(RoomPiece placedPiece, RoomDefinition def)

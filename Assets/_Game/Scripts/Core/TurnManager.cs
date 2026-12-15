@@ -2,7 +2,9 @@ using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using HauntedMansion.Combat;
 using HauntedMansion.Dice;
+using HauntedMansion.Effects;
 using HauntedMansion.Enemy;
 using HauntedMansion.Items;
 using HauntedMansion.Player;
@@ -23,12 +25,21 @@ namespace HauntedMansion.Core
     {
         public static TurnManager Instance { get; private set; }
 
+        public static void SetInstance(TurnManager instance)
+        {
+            Instance = instance;
+        }
+
         private TurnPhase currentPhase = TurnPhase.Exploration;
         private int turnNumber = 0;
+        private int monsterTurnCount = 0;
+        private int pendingNextTurnStepPenalty = 0;
         private bool isProcessingTurn = false;
 
         public TurnPhase CurrentPhase => currentPhase;
         public int TurnNumber => turnNumber;
+        public int MonsterTurnCount => monsterTurnCount;
+        public int PendingNextTurnStepPenalty => pendingNextTurnStepPenalty;
 
         private static bool IsHauntActive =>
             GameManager.Instance != null && GameManager.Instance.CurrentPhase == GamePhase.Haunt;
@@ -91,7 +102,17 @@ namespace HauntedMansion.Core
             StopAllCoroutines();
             isProcessingTurn = false;
             turnNumber = 0;
+            monsterTurnCount = 0;
+            pendingNextTurnStepPenalty = 0;
             currentPhase = TurnPhase.Exploration;
+        }
+
+        public void ApplyNextTurnStepPenalty(int amount)
+        {
+            if (amount > 0)
+            {
+                pendingNextTurnStepPenalty += amount;
+            }
         }
 
         public void StartHauntTurns()
@@ -102,6 +123,8 @@ namespace HauntedMansion.Core
             // Setpoint can be restored before a previous monster turn wakes up.
             StopAllCoroutines();
             turnNumber = 0;
+            monsterTurnCount = 0;
+            pendingNextTurnStepPenalty = 0;
             StartPlayerTurn();
         }
 
@@ -119,6 +142,10 @@ namespace HauntedMansion.Core
             currentPhase = TurnPhase.PlayerTurn;
             isProcessingTurn = false;
 
+            // Advance 1-turn ranged cooldown at start of Player Turn
+            // (Temporary lantern dimming ticks at EndPlayerTurn so Ghost's 1-turn dim lasts the FULL Player Turn!)
+            FindAnyObjectByType<PlayerGunCombat>()?.TickRangedCooldownOnNewTurn();
+
             PlayerRoomTracker playerTracker = FindAnyObjectByType<PlayerRoomTracker>();
             PlayerStats playerStats = FindAnyObjectByType<PlayerStats>();
             PlayerMovement playerMovement = FindAnyObjectByType<PlayerMovement>();
@@ -133,27 +160,37 @@ namespace HauntedMansion.Core
                 : 3 + (InventoryManager.Instance != null ? InventoryManager.Instance.SpeedBonus : 0);
 
             // In Scenario phase, Player rolls Speed dice to determine rooms they can travel.
-            // Minimum floor of 1 step (cannot get 0 steps).
+            // Minimum floor of 1 step (then apply any Maniac Sát Khí Gầm Rú panic penalty).
             int rolledSpeed = DiceSystem.RollSpeedDice(speedStat, out int[] speedRolls);
+            int appliedPenalty = pendingNextTurnStepPenalty;
+            pendingNextTurnStepPenalty = 0;
+            int finalSteps = appliedPenalty > 0 ? Mathf.Max(0, rolledSpeed - appliedPenalty) : rolledSpeed;
 
             if (playerTracker != null)
             {
                 playerTracker.StartNewTurn(rolledSpeed);
+                if (appliedPenalty > 0)
+                {
+                    playerTracker.SetSpeedPoints(finalSteps);
+                }
             }
 
-            Debug.Log($"[TurnManager] === TURN {turnNumber}: PLAYER TURN === (Rolled Speed: {rolledSpeed})");
+            Debug.Log($"[TurnManager] === TURN {turnNumber}: PLAYER TURN === (Rolled Speed: {rolledSpeed}, Penalty: -{appliedPenalty}, Final Steps: {finalSteps})");
             OnTurnStarted?.Invoke(turnNumber);
             OnPhaseChanged?.Invoke(TurnPhase.PlayerTurn);
 
             if (Application.isPlaying && UIManager.Instance != null)
             {
+                string summary = appliedPenalty > 0
+                    ? $"Bạn tung được {rolledSpeed} bước, nhưng bị Hoảng Loạn (-{appliedPenalty}) → còn {finalSteps} bước!"
+                    : $"Bạn nhận được {finalSteps} bước di chuyển lượt này!";
                 UIManager.Instance.ShowOrDeferPlayerTurnMovementRoll(
                     title: $"LƯỢT {turnNumber} — DI CHUYỂN NGƯỜI CHƠI",
                     subtitle: $"Tung {speedStat} xúc xắc Tốc Độ (tối thiểu 1 bước)",
                     rolls: speedRolls,
-                    total: rolledSpeed,
-                    outcomeSummary: $"Bạn nhận được {rolledSpeed} bước di chuyển lượt này!",
-                    autoDismissSeconds: 1.6f);
+                    total: finalSteps,
+                    outcomeSummary: summary,
+                    autoDismissSeconds: 1.5f);
             }
         }
 
@@ -167,12 +204,141 @@ namespace HauntedMansion.Core
                  GameManager.Instance.CurrentPhase == GamePhase.Victory))
                 return;
 
+            // Dismiss any unthrown movement tray safely if EndPlayerTurn was invoked programmatically
+            if (UIManager.Instance != null && UIManager.Instance.DiceTrayView != null && UIManager.Instance.DiceTrayView.IsShowing)
+            {
+                UIManager.Instance.DiceTrayView.Hide(invokePendingCallback: false);
+            }
+
+            // Tick temporary lantern dim at the END of the Player Turn so both Monster-Turn Ghost dims (1 turn)
+            // and Player-Turn SwallowingDarkness dims (2 turns) last their full intended turn count!
+            MansionLightingManager.Instance?.TickLanternDimTurn();
+
             StartCoroutine(ExecuteMonsterTurnRoutine());
+        }
+
+        public const int ManiacRoarPassThreshold = 3;
+
+        /// <summary>
+        /// Boss Active Power (triggered every 2 Monster Turns in Haunt):
+        /// - Maniac — Sát Khí Gầm Rú: If within <= 2 rooms of Player, forces a Sanity roll
+        ///   (<= 2: Player loses -1 movement step on next turn; >= 3: resists).
+        /// - Ghost — Tắt Lửa & Triệu Hồi: Respawns 1 Minion (if < 2) AND if within <= 2 rooms of Player,
+        ///   dims Player lantern radius (8m -> 4.5m) for 1 turn.
+        /// Public & deterministic for unit testing!
+        /// </summary>
+        public bool ExecuteBossActivePower(
+            MonsterStats boss,
+            PlayerRoomTracker playerTracker,
+            PlayerStats playerStats,
+            MansionGraph graphOverride = null,
+            int? forcedSanityRollTotal = null)
+        {
+            if (boss == null || boss.Health <= 0 || boss.IsStunned)
+                return false;
+
+            MansionGraph graph = graphOverride != null ? graphOverride : MansionGraph.Instance;
+            int roomDist = (graph != null && playerTracker != null && playerTracker.CurrentRoom != null && boss.CurrentRoom != null)
+                ? graph.GetRoomDistance(boss.CurrentRoom, playerTracker.CurrentRoom)
+                : (playerTracker != null && playerTracker.CurrentRoom == boss.CurrentRoom && boss.CurrentRoom != null ? 0 : -1);
+
+            if (boss.Type == MonsterType.Maniac)
+            {
+                if (roomDist < 0 || roomDist > 2 || playerStats == null)
+                    return false;
+
+                int sanityDice = Mathf.Max(1, playerStats.Sanity);
+                int[] rolls;
+                int total;
+                if (forcedSanityRollTotal.HasValue)
+                {
+                    total = Mathf.Max(0, forcedSanityRollTotal.Value);
+                    rolls = new[] { total };
+                }
+                else
+                {
+                    total = DiceSystem.RollTotal(sanityDice, "Maniac Roar Sanity Roll", out rolls);
+                }
+
+                bool panicked = total < ManiacRoarPassThreshold;
+                string summary = panicked
+                    ? "Bạn hoảng loạn trước tiếng gầm của Kẻ Sát Nhân! Lượt tới bị mất -1 bước di chuyển!"
+                    : "Bạn giữ vững tinh thần trước tiếng gầm man rợ của Kẻ Sát Nhân!";
+
+                if (panicked)
+                {
+                    ApplyNextTurnStepPenalty(1);
+                }
+
+                Debug.LogWarning($"[TurnManager] Maniac Active Power 'Sát Khí Gầm Rú' (dist={roomDist}, roll={total}, panicked={panicked}).");
+
+                if (Application.isPlaying && UIManager.Instance != null && !forcedSanityRollTotal.HasValue)
+                {
+                    UIManager.Instance.ShowSingleRollDiceTray(
+                        title: "KỸ NĂNG BOSS — SÁT KHÍ GẦM RÚ",
+                        subtitle: $"Kẻ Sát Nhân gầm vang cách {roomDist} phòng! Tung {sanityDice} xúc xắc Tinh Thần (>= {ManiacRoarPassThreshold} chống hoảng loạn)",
+                        rolls: rolls,
+                        total: total,
+                        outcomeSummary: summary,
+                        autoDismissSeconds: 1.4f,
+                        onFinished: null,
+                        interactivePlayerThrow: true);
+                }
+                else if (UIManager.Instance != null)
+                {
+                    UIManager.Instance.ShowBanner($"SÁT KHÍ GẦM RÚ! {summary}", 4.2f);
+                }
+
+                return true;
+            }
+            else if (boss.Type == MonsterType.Ghost)
+            {
+                bool didAction = false;
+
+                // 1. Respawn 1 Minion if active minions < 2 (fixes Ghost 5/5 Soul Power reachability!)
+                if (HauntSpawnManager.Instance != null && HauntSpawnManager.Instance.CanSpawnMinion)
+                {
+                    RoomZone spawnRoom = boss.CurrentRoom;
+                    if (spawnRoom == null && graph != null && graph.AllRooms.Count > 0)
+                        spawnRoom = graph.AllRooms[0];
+                    if (spawnRoom != null)
+                    {
+                        MinionController spawned = HauntSpawnManager.Instance.SpawnMinion(spawnRoom, boss);
+                        if (spawned != null)
+                        {
+                            didAction = true;
+                        }
+                    }
+                }
+
+                // 2. If within <= 2 rooms of Player, dim Player lantern radius (8m -> 4.5m) for 1 turn!
+                bool dimmed = false;
+                if (roomDist >= 0 && roomDist <= 2)
+                {
+                    MansionLightingManager.Instance?.ApplyTemporaryLanternDim(4.5f, 1);
+                    dimmed = true;
+                    didAction = true;
+                }
+
+                if (didAction && UIManager.Instance != null)
+                {
+                    string msg = dimmed
+                        ? "TẮT LỬA & TRIỆU HỒI! Ác Linh tái sinh Tay Sai và thu hẹp đèn pin của bạn còn 4.5m trong 1 lượt!"
+                        : "TRIỆU HỒI ÂM BINH! Ác Linh vừa tái sinh thêm 1 Tay Sai mới trong dinh thự!";
+                    UIManager.Instance.ShowBanner(msg, 4.5f);
+                }
+
+                Debug.LogWarning($"[TurnManager] Ghost Active Power 'Tắt Lửa & Triệu Hồi' (dist={roomDist}, dimmed={dimmed}, didAction={didAction}).");
+                return didAction;
+            }
+
+            return false;
         }
 
         private IEnumerator ExecuteMonsterTurnRoutine()
         {
             isProcessingTurn = true;
+            monsterTurnCount++;
             currentPhase = TurnPhase.MonsterTurn;
             OnPhaseChanged?.Invoke(TurnPhase.MonsterTurn);
 
@@ -182,7 +348,7 @@ namespace HauntedMansion.Core
                 playerMovement.SetMovementLocked(true);
             }
 
-            Debug.Log($"[TurnManager] === TURN {turnNumber}: MONSTER TURN ===");
+            Debug.Log($"[TurnManager] === TURN {turnNumber}: MONSTER TURN #{monsterTurnCount} ===");
 
             PlayerRoomTracker playerTracker = FindAnyObjectByType<PlayerRoomTracker>();
             PlayerStats playerStats = FindAnyObjectByType<PlayerStats>();
@@ -191,7 +357,7 @@ namespace HauntedMansion.Core
             if (StopIfHauntEnded())
                 yield break;
 
-            // 1. Move Boss (Ghost or Maniac) — rolls 2 dice (min 1 step)
+            // 1. Move Boss (Ghost or Maniac) — rolls 3 dice (min 1 step), auto brisk roll
             MonsterStats boss = HauntSpawnManager.Instance?.SpawnedBoss;
             if (boss != null && boss.Health > 0)
             {
@@ -211,11 +377,22 @@ namespace HauntedMansion.Core
                             rolls: bossCtrl.LastMovementRolls,
                             total: bossCtrl.LastMovementSteps,
                             outcomeSummary: $"{bossVn} di chuyển {bossCtrl.LastMovementSteps} bước!",
-                            autoDismissSeconds: 0.9f);
+                            autoDismissSeconds: 0.9f,
+                            onFinished: null,
+                            interactivePlayerThrow: false);
                     }
 
                     // Let the player see the Boss movement dice or Boss Ambush duel tray finish cleanly
                     yield return WaitForDiceTrayOrHauntEnd(6.0f);
+                }
+
+                // 1b. Every 2 Monster Turns, trigger Boss Active Power!
+                if (!StopIfHauntEnded() && monsterTurnCount % 2 == 0 && boss != null && boss.Health > 0 && !boss.IsStunned)
+                {
+                    if (ExecuteBossActivePower(boss, playerTracker, playerStats))
+                    {
+                        yield return WaitForDiceTrayOrHauntEnd(6.0f);
+                    }
                 }
             }
 
@@ -224,7 +401,7 @@ namespace HauntedMansion.Core
             if (StopIfHauntEnded())
                 yield break;
 
-            // 2. Move Minions (Minions roll 1 D6, chase player if items <= 1, flee to ghost if items > 1)
+            // 2. Move Minions (auto brisk 1-die roll)
             MinionController[] minions = FindObjectsByType<MinionController>();
             foreach (var minion in minions)
             {
@@ -240,7 +417,9 @@ namespace HauntedMansion.Core
                             rolls: minion.LastMovementRolls,
                             total: minion.LastMovementSteps,
                             outcomeSummary: $"Tay Sai di chuyển {minion.LastMovementSteps} bước.",
-                            autoDismissSeconds: 0.75f);
+                            autoDismissSeconds: 0.75f,
+                            onFinished: null,
+                            interactivePlayerThrow: false);
 
                         yield return WaitForDiceTrayOrHauntEnd(4.0f);
                     }
@@ -266,11 +445,20 @@ namespace HauntedMansion.Core
         private IEnumerator WaitForDiceTrayOrHauntEnd(float maxWaitSeconds)
         {
             float waited = 0f;
-            while (ModalInputLock.IsModalOpen(ModalInputLock.DiceTray) && waited < maxWaitSeconds)
+            while (ModalInputLock.IsModalOpen(ModalInputLock.DiceTray))
             {
                 if (StopIfHauntEnded())
                     yield break;
-                waited += Time.unscaledDeltaTime;
+
+                bool waitingForManualThrow = UIManager.Instance != null &&
+                                             UIManager.Instance.DiceTrayView != null &&
+                                             UIManager.Instance.DiceTrayView.IsWaitingForPlayerThrow;
+                if (!waitingForManualThrow)
+                {
+                    waited += Time.unscaledDeltaTime;
+                    if (waited >= maxWaitSeconds)
+                        break;
+                }
                 yield return null;
             }
         }

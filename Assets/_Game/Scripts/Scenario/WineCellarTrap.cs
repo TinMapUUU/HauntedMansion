@@ -5,11 +5,23 @@ using UnityEngine.InputSystem;
 using UnityEngine.Rendering.Universal;
 using HauntedMansion.Core;
 using HauntedMansion.Enemy;
+using HauntedMansion.Events;
 using HauntedMansion.Items;
 using HauntedMansion.Player;
+using HauntedMansion.UI;
 
 namespace HauntedMansion.Scenario
 {
+    public enum LeverCueState
+    {
+        Hidden,
+        IdleExploration,
+        LockedNeedsPin,
+        ArmedWaitingForManiac,
+        ReadyToPullNow,
+        Triggered
+    }
+
     public class WineCellarTrap : MonoBehaviour
     {
         [Header("Room & Trap Rules")]
@@ -23,6 +35,8 @@ namespace HauntedMansion.Scenario
         [SerializeField] private SpriteRenderer leverRenderer;
         [SerializeField] private Sprite[] leverFrames; // 5 frames from doors_lever_chest_animation.png (y=176..192)
         [SerializeField] private Transform chandelierLandingPoint;
+        [SerializeField] private float leverInteractRadius = 2.2f;
+        [SerializeField] private float maniacDropFallbackRadius = 2.4f;
 
         [Header("Chandelier Single-Sprite Visuals (Trap_Chandelier_Hanging)")]
         [Tooltip("Assign Trap_Chandelier_Hanging sprite here or directly on the Chandelier SpriteRenderer.")]
@@ -89,7 +103,18 @@ namespace HauntedMansion.Scenario
         private Sprite runtimeCandleGlowSprite;
         private Light2D runtimeFallbackGlobalLight;
 
+        private GameObject leverBeaconObj;
+        private SpriteRenderer leverBeaconRenderer;
+        private GameObject leverGlowHaloObj;
+        private SpriteRenderer leverGlowHaloRenderer;
+        private Light2D leverGlowLight;
+        private Color initialLeverColor = Color.white;
+        private bool initialLeverColorCached = false;
+        private RoomPiece parentRoomPiece;
+
         public static bool IsAnyTrapDropping => activeDroppingCount > 0;
+        public static int LastInteractedFrame { get; private set; } = -1;
+        public static void ResetStaticInteractState() => LastInteractedFrame = -1;
         public bool IsTriggered => trapTriggered;
         public bool IsDropping => isDropping;
         public bool HasVisualChandelier => chandelierTransform != null || chandelierRenderer != null;
@@ -98,6 +123,12 @@ namespace HauntedMansion.Scenario
         public Light2D CandleLight => candleLight;
         public SpriteRenderer CandleGlowRenderer => candleGlowRenderer;
         public ParticleSystem DustParticles => dustParticles;
+        public LeverCueState CurrentLeverCueState { get; private set; } = LeverCueState.Hidden;
+        public string LastInteractionFeedback { get; private set; } = "";
+        public GameObject LeverCueObject => leverBeaconObj;
+        public SpriteRenderer LeverCueRenderer => leverBeaconRenderer;
+        public SpriteRenderer LeverCueGlowRenderer => leverGlowHaloRenderer;
+        public Light2D LeverCueLight => leverGlowLight;
 
 #if UNITY_EDITOR
         private void Reset()
@@ -177,15 +208,11 @@ namespace HauntedMansion.Scenario
 
         private void Awake()
         {
+            parentRoomPiece = GetComponentInParent<RoomPiece>();
             if (leverHandle != null)
             {
                 readyLeverRotation = leverHandle.localRotation;
-                if (leverRenderer == null)
-                {
-                    leverRenderer = leverHandle.GetComponent<SpriteRenderer>();
-                    if (leverRenderer == null)
-                        leverRenderer = leverHandle.GetComponentInChildren<SpriteRenderer>(true);
-                }
+                ResolveLeverRenderer();
             }
             ApplyLeverFrame(0);
             ResolveRoomReference();
@@ -193,18 +220,40 @@ namespace HauntedMansion.Scenario
             AlignHangingVisualToRoomIfNeeded();
             CacheInitialVisualState();
             ApplyNormalVisualState();
+            EnsureLeverCueVisuals();
+            RefreshLeverCueVisual();
+        }
+
+        private void ResolveLeverRenderer()
+        {
+            if (leverRenderer == null && leverHandle != null)
+            {
+                leverRenderer = leverHandle.GetComponent<SpriteRenderer>();
+                if (leverRenderer == null)
+                {
+                    SpriteRenderer[] renderers = leverHandle.GetComponentsInChildren<SpriteRenderer>(true);
+                    foreach (SpriteRenderer sr in renderers)
+                    {
+                        if (sr != null && sr != leverBeaconRenderer && sr != leverGlowHaloRenderer)
+                        {
+                            leverRenderer = sr;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (leverRenderer != null && !initialLeverColorCached)
+            {
+                initialLeverColor = leverRenderer.color;
+                initialLeverColorCached = true;
+            }
         }
 
         private void ApplyLeverFrame(int index)
         {
             if (!HasLeverFrames)
                 return;
-            if (leverRenderer == null && leverHandle != null)
-            {
-                leverRenderer = leverHandle.GetComponent<SpriteRenderer>();
-                if (leverRenderer == null)
-                    leverRenderer = leverHandle.GetComponentInChildren<SpriteRenderer>(true);
-            }
+            ResolveLeverRenderer();
             if (leverRenderer != null)
             {
                 int clamped = Mathf.Clamp(index, 0, leverFrames.Length - 1);
@@ -296,6 +345,11 @@ namespace HauntedMansion.Scenario
 
         private void Update()
         {
+            if (Application.isPlaying)
+            {
+                RefreshLeverCueVisual();
+            }
+
             if (trapTriggered)
                 return;
 
@@ -308,6 +362,62 @@ namespace HauntedMansion.Scenario
                 return;
 
             TryInteract(Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame);
+        }
+
+        private bool IsRoomWineCellar(RoomZone room)
+        {
+            if (room == null)
+                return false;
+            return room == wineCellarRoom ||
+                   (!string.IsNullOrEmpty(room.roomName) &&
+                    room.roomName.ToLowerInvariant().Contains("wine"));
+        }
+
+        private Vector3 GetLeverWorldPosition()
+        {
+            if (leverHandle != null)
+                return leverHandle.position;
+            if (leverInteractionZone != null)
+                return leverInteractionZone.transform.TransformPoint(leverInteractionZone.offset);
+            return transform.position;
+        }
+
+        private Vector3 GetTrapDropWorldPosition()
+        {
+            if (chandelierLandingPoint != null)
+                return chandelierLandingPoint.position;
+            if (maniacTrapZone != null)
+                return maniacTrapZone.transform.TransformPoint(maniacTrapZone.offset);
+            return wineCellarRoom != null ? (Vector3)wineCellarRoom.GetCenterPosition() : transform.position;
+        }
+
+        /// <summary>
+        /// Returns true when the player is alive inside Wine Cellar and standing at/near the armed lever.
+        /// Used by PlayerGunCombat so pressing [E] at the lever NEVER accidentally shoots Maniac instead
+        /// of interacting with the lever (even when missing the Trap Locking Pin or waiting for Maniac).
+        /// </summary>
+        public bool IsPlayerAtOrNearLever(PlayerRoomTracker player = null)
+        {
+            if (trapTriggered || isDropping)
+                return false;
+
+            if (GameManager.Instance != null &&
+                (GameManager.Instance.CurrentPhase == GamePhase.GameOver ||
+                 GameManager.Instance.CurrentPhase == GamePhase.Victory))
+                return false;
+
+            ResolveRoomReference();
+
+            if (!HasSpatialSetup)
+                return CanTriggerTrapNow(player);
+
+            Physics2D.SyncTransforms();
+            PlayerRoomTracker atLever = FindPlayerAtLever(player);
+            if (atLever == null)
+                return false;
+
+            PlayerStats ps = atLever.GetComponent<PlayerStats>();
+            return ps == null || !ps.IsDead;
         }
 
         /// <summary>
@@ -336,13 +446,7 @@ namespace HauntedMansion.Scenario
                 player = FindAnyObjectByType<PlayerRoomTracker>();
             }
 
-            if (player == null || player.CurrentRoom == null)
-                return false;
-
-            bool inWineCellar = player.CurrentRoom == wineCellarRoom ||
-                               (!string.IsNullOrEmpty(player.CurrentRoom.roomName) &&
-                                player.CurrentRoom.roomName.ToLowerInvariant().Contains("wine"));
-            if (!inWineCellar)
+            if (player == null || !IsRoomWineCellar(player.CurrentRoom))
                 return false;
 
             MonsterStats maniac = targetManiac;
@@ -376,13 +480,381 @@ namespace HauntedMansion.Scenario
                 : FindAnyObjectByType<InventoryManager>();
             bool hasGun = inv != null && inv.HasGun;
 
-            return hasMight || hasGun;
+            if (!hasMight && !hasGun)
+                return false;
+
+            return HasRequiredTrapPin();
+        }
+
+        private static bool IsManiacHauntActive()
+        {
+            return ScenarioManager.Instance != null &&
+                   ScenarioManager.Instance.HauntTriggered &&
+                   ScenarioManager.Instance.ActiveScenario == ScenarioType.Maniac;
+        }
+
+        private static bool IsGhostHauntActive()
+        {
+            return ScenarioManager.Instance != null &&
+                   ScenarioManager.Instance.HauntTriggered &&
+                   ScenarioManager.Instance.ActiveScenario == ScenarioType.Ghost;
+        }
+
+        private static bool HasRequiredTrapPin()
+        {
+            if (IsManiacHauntActive())
+            {
+                return ScenarioManager.Instance.HasManiacTrapPin;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// True when pressing [E] should be claimed by the Wine Cellar lever instead of PlayerGunCombat:
+        /// - ALWAYS during Maniac Haunt (or when fighting a Maniac) while the player stands at/near the lever
+        ///   (even when missing the Trap Locking Pin or waiting for Maniac under the chandelier), OR
+        /// - Whenever CanTriggerTrapNow is true.
+        /// Explicitly returns FALSE during Ghost Haunt against Ghost/Minions so players can still fight them in Wine Cellar!
+        /// </summary>
+        public bool ShouldClaimInteractKeyOverCombat(PlayerRoomTracker player = null, MonsterStats targetMonster = null)
+        {
+            if (trapTriggered || isDropping)
+                return false;
+
+            if (targetMonster != null && targetMonster.Type == MonsterType.Maniac && CanTriggerTrapNow(player, targetMonster))
+                return true;
+
+            if (!IsPlayerAtOrNearLever(player))
+                return false;
+
+            if (IsManiacHauntActive())
+                return true;
+
+            if (targetMonster != null && targetMonster.Type == MonsterType.Maniac)
+                return true;
+
+            return false;
         }
 
         private void TryInteract(bool interactPressed)
         {
-            if (HasSpatialSetup && interactPressed)
-                CheckAndTriggerTrap();
+            if (!HasSpatialSetup || !interactPressed)
+                return;
+
+            // Same-frame guard: if an item chest/dropped item or Trap Locking Pin already consumed [E] this frame, do not double-fire
+            if (Application.isPlaying &&
+                (ItemPickup.LastCollectedFrame == Time.frameCount ||
+                 TrapLockingPinPickup.LastCollectedFrame == Time.frameCount))
+            {
+                return;
+            }
+
+            CheckAndTriggerTrap();
+        }
+
+        private void EnsureLeverCueVisuals()
+        {
+            Transform anchor = leverHandle != null ? leverHandle : (leverInteractionZone != null ? leverInteractionZone.transform : null);
+            if (anchor == null)
+                return;
+
+            Material unlitMat = PixelArtUIGenerator.GetUnlitSpriteMaterial();
+
+            if (leverBeaconObj == null)
+            {
+                Transform existing = anchor.Find("LeverInteractBeacon");
+                if (existing != null)
+                {
+                    leverBeaconObj = existing.gameObject;
+                }
+                else
+                {
+                    leverBeaconObj = new GameObject("LeverInteractBeacon");
+                    leverBeaconObj.transform.SetParent(anchor, false);
+                    leverBeaconObj.transform.localPosition = new Vector3(0f, 0.92f, 0f);
+                    leverBeaconObj.transform.localScale = new Vector3(0.68f, 0.68f, 1f);
+                }
+
+                leverBeaconRenderer = leverBeaconObj.GetComponent<SpriteRenderer>();
+                if (leverBeaconRenderer == null)
+                    leverBeaconRenderer = leverBeaconObj.AddComponent<SpriteRenderer>();
+                leverBeaconRenderer.sprite = PixelArtUIGenerator.GetInteractKeyBadgeSprite();
+                if (unlitMat != null)
+                    leverBeaconRenderer.sharedMaterial = unlitMat;
+                leverBeaconRenderer.sortingLayerName = "Foreground";
+                leverBeaconRenderer.sortingOrder = 16;
+
+                UprightPropVisual upright = leverBeaconObj.GetComponent<UprightPropVisual>();
+                if (upright == null)
+                    upright = leverBeaconObj.AddComponent<UprightPropVisual>();
+                upright.LockWorldUpright = true;
+                upright.AlignUpright();
+            }
+
+            if (leverGlowHaloObj == null)
+            {
+                Transform existingHalo = anchor.Find("LeverCueGlowHalo");
+                if (existingHalo != null)
+                {
+                    leverGlowHaloObj = existingHalo.gameObject;
+                }
+                else
+                {
+                    leverGlowHaloObj = new GameObject("LeverCueGlowHalo");
+                    leverGlowHaloObj.transform.SetParent(anchor, false);
+                    leverGlowHaloObj.transform.localPosition = Vector3.zero;
+                    leverGlowHaloObj.transform.localScale = new Vector3(1.5f, 1.5f, 1f);
+                }
+
+                leverGlowHaloRenderer = leverGlowHaloObj.GetComponent<SpriteRenderer>();
+                if (leverGlowHaloRenderer == null)
+                    leverGlowHaloRenderer = leverGlowHaloObj.AddComponent<SpriteRenderer>();
+                leverGlowHaloRenderer.sprite = PixelArtUIGenerator.GetSoftGlowHaloSprite();
+                if (unlitMat != null)
+                    leverGlowHaloRenderer.sharedMaterial = unlitMat;
+                leverGlowHaloRenderer.sortingLayerName = "Props";
+                leverGlowHaloRenderer.sortingOrder = 2;
+            }
+
+            if (leverGlowLight == null)
+            {
+                Transform existingLight = anchor.Find("LeverCueLight2D");
+                if (existingLight != null)
+                {
+                    leverGlowLight = existingLight.GetComponent<Light2D>();
+                }
+                else
+                {
+                    GameObject lightObj = new GameObject("LeverCueLight2D");
+                    lightObj.transform.SetParent(anchor, false);
+                    lightObj.transform.localPosition = Vector3.zero;
+                    leverGlowLight = lightObj.AddComponent<Light2D>();
+                    leverGlowLight.lightType = Light2D.LightType.Point;
+                    leverGlowLight.pointLightInnerRadius = 0.25f;
+                    leverGlowLight.pointLightOuterRadius = 2.6f;
+                    leverGlowLight.falloffIntensity = 0.55f;
+                }
+                PixelArtUIGenerator.ApplyAllSortingLayersToLight2D(leverGlowLight);
+            }
+        }
+
+        /// <summary>
+        /// Updates the lever's pulsing highlight, Light2D glow, and floating [E] keycap badge
+        /// to clearly distinguish: Locked (needs pin), Armed (waiting for Maniac), Ready to pull NOW,
+        /// Idle exploration proximity, and Triggered.
+        /// </summary>
+        public void RefreshLeverCueVisual(PlayerRoomTracker playerOverride = null, MonsterStats maniacOverride = null)
+        {
+            if (leverHandle == null && leverInteractionZone == null)
+                return;
+
+            EnsureLeverCueVisuals();
+            ResolveLeverRenderer();
+            ResolveRoomReference();
+
+            if (parentRoomPiece == null)
+                parentRoomPiece = GetComponentInParent<RoomPiece>();
+
+            if (parentRoomPiece != null && parentRoomPiece.IsPreview)
+            {
+                CurrentLeverCueState = LeverCueState.Hidden;
+                ApplyLeverCueVisual(LeverCueState.Hidden, 0f);
+                return;
+            }
+
+            if (trapTriggered)
+            {
+                CurrentLeverCueState = LeverCueState.Triggered;
+                ApplyLeverCueVisual(LeverCueState.Triggered, 0f);
+                return;
+            }
+
+            bool isManiacHaunt = IsManiacHauntActive();
+            bool hasPin = HasRequiredTrapPin();
+            PlayerRoomTracker player = playerOverride != null ? playerOverride : FindAnyObjectByType<PlayerRoomTracker>();
+            bool playerNear = player != null && IsPlayerAtOrNearLever(player);
+            MonsterStats maniacInTrap = HasSpatialSetup ? FindManiacInTrap(maniacOverride) : maniacOverride;
+
+            if (maniacInTrap == null && !HasSpatialSetup && player != null && IsRoomWineCellar(player.CurrentRoom))
+            {
+                foreach (var m in FindObjectsByType<MonsterStats>(FindObjectsInactive.Exclude))
+                {
+                    if (m != null && m.Type == MonsterType.Maniac && m.Health > 0 && IsRoomWineCellar(m.CurrentRoom))
+                    {
+                        maniacInTrap = m;
+                        break;
+                    }
+                }
+            }
+
+            LeverCueState nextState;
+            if (isManiacHaunt)
+            {
+                if (!hasPin)
+                {
+                    nextState = LeverCueState.LockedNeedsPin;
+                }
+                else if (maniacInTrap != null && maniacInTrap.Type == MonsterType.Maniac && maniacInTrap.Health > 0)
+                {
+                    nextState = LeverCueState.ReadyToPullNow;
+                }
+                else
+                {
+                    nextState = LeverCueState.ArmedWaitingForManiac;
+                }
+            }
+            else if (maniacInTrap != null && maniacInTrap.Type == MonsterType.Maniac && maniacInTrap.Health > 0)
+            {
+                // Non-scenario direct test/debug setup with Maniac already under chandelier
+                nextState = LeverCueState.ReadyToPullNow;
+            }
+            else if (IsGhostHauntActive())
+            {
+                // During Ghost Haunt, the Maniac chandelier lever has no objective role; keep cue hidden so it never misleads combat
+                nextState = LeverCueState.Hidden;
+            }
+            else if (playerNear)
+            {
+                nextState = LeverCueState.IdleExploration;
+            }
+            else
+            {
+                nextState = LeverCueState.Hidden;
+            }
+
+            CurrentLeverCueState = nextState;
+            ApplyLeverCueVisual(nextState, Application.isPlaying ? Time.time : 0f);
+        }
+
+        private void ApplyLeverCueVisual(LeverCueState state, float time)
+        {
+            bool showBeacon = state == LeverCueState.IdleExploration ||
+                              state == LeverCueState.LockedNeedsPin ||
+                              state == LeverCueState.ArmedWaitingForManiac ||
+                              state == LeverCueState.ReadyToPullNow;
+
+            if (!showBeacon)
+            {
+                if (leverBeaconObj != null) leverBeaconObj.SetActive(false);
+                if (leverGlowHaloObj != null) leverGlowHaloObj.SetActive(false);
+                if (leverGlowLight != null) leverGlowLight.enabled = false;
+                if (leverRenderer != null && initialLeverColorCached)
+                {
+                    float a = leverRenderer.color.a;
+                    leverRenderer.color = new Color(initialLeverColor.r, initialLeverColor.g, initialLeverColor.b, a);
+                }
+                return;
+            }
+
+            float pulseSpeed;
+            Color badgeColor;
+            Color highlightColor;
+            Color glowColor;
+            float baseScale;
+            float bobAmp;
+            float minLight;
+            float maxLight;
+            float haloBaseScale;
+            float haloMaxAlpha;
+
+            switch (state)
+            {
+                case LeverCueState.ReadyToPullNow:
+                    pulseSpeed = 7.2f;
+                    badgeColor = new Color(0.32f, 1.00f, 0.52f, 1.0f);   // Bright emerald green: PULL NOW!
+                    highlightColor = new Color(0.45f, 1.00f, 0.58f, 1.0f);
+                    glowColor = new Color(0.28f, 1.00f, 0.48f, 1.0f);
+                    baseScale = 0.82f;
+                    bobAmp = 0.22f;
+                    minLight = 1.25f;
+                    maxLight = 2.25f;
+                    haloBaseScale = 1.85f;
+                    haloMaxAlpha = 0.72f;
+                    break;
+
+                case LeverCueState.ArmedWaitingForManiac:
+                    pulseSpeed = 4.4f;
+                    badgeColor = new Color(1.00f, 0.88f, 0.34f, 1.0f);   // Warm golden yellow: Armed!
+                    highlightColor = new Color(1.00f, 0.86f, 0.42f, 1.0f);
+                    glowColor = new Color(1.00f, 0.80f, 0.26f, 1.0f);
+                    baseScale = 0.70f;
+                    bobAmp = 0.16f;
+                    minLight = 0.85f;
+                    maxLight = 1.45f;
+                    haloBaseScale = 1.50f;
+                    haloMaxAlpha = 0.55f;
+                    break;
+
+                case LeverCueState.LockedNeedsPin:
+                    pulseSpeed = 3.4f;
+                    badgeColor = new Color(1.00f, 0.48f, 0.28f, 0.96f);  // Amber-red warning: Needs Pin!
+                    highlightColor = new Color(1.00f, 0.52f, 0.35f, 1.0f);
+                    glowColor = new Color(1.00f, 0.38f, 0.20f, 1.0f);
+                    baseScale = 0.66f;
+                    bobAmp = 0.12f;
+                    minLight = 0.65f;
+                    maxLight = 1.15f;
+                    haloBaseScale = 1.40f;
+                    haloMaxAlpha = 0.52f;
+                    break;
+
+                default: // IdleExploration (player nearby)
+                    pulseSpeed = 3.0f;
+                    badgeColor = new Color(0.95f, 0.88f, 0.68f, 0.88f);  // Subtle parchment-amber [E]
+                    highlightColor = new Color(1.00f, 0.92f, 0.68f, 1.0f);
+                    glowColor = new Color(1.00f, 0.82f, 0.46f, 1.0f);
+                    baseScale = 0.62f;
+                    bobAmp = 0.10f;
+                    minLight = 0.45f;
+                    maxLight = 0.85f;
+                    haloBaseScale = 1.25f;
+                    haloMaxAlpha = 0.38f;
+                    break;
+            }
+
+            float pulse = 0.5f + 0.5f * Mathf.Sin(time * pulseSpeed);
+
+            if (leverBeaconObj != null)
+            {
+                leverBeaconObj.SetActive(true);
+                leverBeaconObj.transform.localPosition = new Vector3(0f, 0.92f + pulse * bobAmp, 0f);
+                float sc = baseScale * Mathf.Lerp(0.94f, 1.12f, pulse);
+                leverBeaconObj.transform.localScale = new Vector3(sc, sc, 1f);
+                if (leverBeaconRenderer != null)
+                {
+                    Color c = badgeColor;
+                    c.a = Mathf.Lerp(badgeColor.a * 0.78f, 1.0f, pulse);
+                    leverBeaconRenderer.color = c;
+                }
+            }
+
+            if (leverGlowHaloObj != null)
+            {
+                leverGlowHaloObj.SetActive(true);
+                float haloScale = haloBaseScale * Mathf.Lerp(0.88f, 1.18f, pulse);
+                leverGlowHaloObj.transform.localScale = new Vector3(haloScale, haloScale, 1f);
+                if (leverGlowHaloRenderer != null)
+                {
+                    Color hc = glowColor;
+                    hc.a = Mathf.Lerp(haloMaxAlpha * 0.45f, haloMaxAlpha, pulse);
+                    leverGlowHaloRenderer.color = hc;
+                }
+            }
+
+            if (leverGlowLight != null)
+            {
+                leverGlowLight.enabled = true;
+                leverGlowLight.color = glowColor;
+                leverGlowLight.intensity = Mathf.Lerp(minLight, maxLight, pulse);
+            }
+
+            if (leverRenderer != null && initialLeverColorCached)
+            {
+                float tintStrength = state == LeverCueState.ReadyToPullNow ? 0.72f : 0.48f;
+                Color blended = Color.Lerp(initialLeverColor, highlightColor, pulse * tintStrength);
+                blended.a = leverRenderer.color.a;
+                leverRenderer.color = blended;
+            }
         }
 
         private void UpdateIdleHangingEffects()
@@ -448,17 +920,39 @@ namespace HauntedMansion.Scenario
                 player = FindAnyObjectByType<PlayerRoomTracker>();
             }
 
-            if (player == null || player.CurrentRoom == null)
+            if (player == null || !IsRoomWineCellar(player.CurrentRoom))
                 return false;
 
-            // Player must be in Wine Cellar
-            bool inWineCellar = player.CurrentRoom == wineCellarRoom ||
-                               (!string.IsNullOrEmpty(player.CurrentRoom.roomName) &&
-                                player.CurrentRoom.roomName.ToLowerInvariant().Contains("wine"));
-
-            if (!inWineCellar)
+            PlayerStats playerStats = player.GetComponent<PlayerStats>();
+            if (playerStats != null && playerStats.IsDead)
+            {
                 return false;
+            }
 
+            // 0. If an uncollected ItemPickup in Wine Cellar is in pickup range and strictly closer than the lever
+            //    (e.g. a dropped item near center-right), let ItemPickup handle [E] when the trap is not ready to crush Maniac right now.
+            if (HasSpatialSetup && !CanTriggerTrapNow(player, targetManiac) && IsCloserActivePickupBlockingLever(player))
+            {
+                return false;
+            }
+
+            // 1. Check Trap Locking Pin FIRST during Maniac Haunt so pressing [E] at the lever
+            //    ALWAYS gives immediate feedback even before Maniac steps under the chandelier!
+            if (!HasRequiredTrapPin())
+            {
+                if (Application.isPlaying) LastInteractedFrame = Time.frameCount;
+                string pinRoomVn = ScenarioManager.Instance != null ? ScenarioManager.Instance.ManiacTrapPinRoomNameVn : "Kho Vũ Khí / Nhà Bếp";
+                string pinWarn = $"Cần gạt bị kẹt! Hãy tìm Chốt Khóa Mồi Bẫy đang nhấp nháy tại phòng {pinRoomVn} trước!";
+                LastInteractionFeedback = pinWarn;
+                Debug.LogWarning($"[WineCellarTrap] {pinWarn}");
+                if (UIManager.Instance != null)
+                {
+                    UIManager.Instance.ShowLoreToast("THIẾU CHỐT KHÓA MỒI BẪY", pinWarn, 4.2f);
+                }
+                return false;
+            }
+
+            // 2. Check if Maniac is inside the chandelier drop zone
             MonsterStats maniac = targetManiac;
             if (HasSpatialSetup)
             {
@@ -479,15 +973,32 @@ namespace HauntedMansion.Scenario
 
             if (maniac == null || maniac.Type != MonsterType.Maniac || maniac.Health <= 0)
             {
+                if (IsManiacHauntActive())
+                {
+                    if (Application.isPlaying) LastInteractedFrame = Time.frameCount;
+                    string waitMsg = "Cần gạt đã lắp chốt! Hãy nhử Kẻ Sát Nhân vào giữa Hầm Rượu (ngay dưới Đèn Chùm Sắt) rồi nhấn [E] kéo cần gạt!";
+                    LastInteractionFeedback = waitMsg;
+                    Debug.Log($"[WineCellarTrap] {waitMsg}");
+                    if (UIManager.Instance != null)
+                    {
+                        UIManager.Instance.ShowLoreToast("CHƯA CÓ MỤC TIÊU DƯỚI ĐÈN CHÙM", waitMsg, 4.0f);
+                    }
+                }
+                else if (HasSpatialSetup && !IsGhostHauntActive() && !HasEngageableNonManiacInRoom(player.CurrentRoom) &&
+                         !IsCloserActiveRoomEventBlockingExplorationHint(player))
+                {
+                    if (Application.isPlaying) LastInteractedFrame = Time.frameCount;
+                    string exploreMsg = "Cơ quan thả chiếc đèn chùm sắt khổng lồ giữa Hầm Rượu. Dùng để tiêu diệt Kẻ Sát Nhân khi Ác Mộng bắt đầu!";
+                    LastInteractionFeedback = exploreMsg;
+                    if (UIManager.Instance != null)
+                    {
+                        UIManager.Instance.ShowLoreToast("CẦN GẠT ĐÈN CHÙM SẮT", exploreMsg, 3.8f);
+                    }
+                }
                 return false;
             }
 
-            // Check requirements: alive player, Might >= 2 OR has gun (to cut or shoot the cable)
-            PlayerStats playerStats = player.GetComponent<PlayerStats>();
-            if (playerStats != null && playerStats.IsDead)
-            {
-                return false;
-            }
+            // 3. Check requirements: Might >= 2 OR has gun (to cut or shoot the cable)
             bool hasMight = playerStats != null && playerStats.Might >= 2;
             InventoryManager inv = InventoryManager.Instance != null
                 ? InventoryManager.Instance
@@ -496,7 +1007,14 @@ namespace HauntedMansion.Scenario
 
             if (!hasMight && !hasGun)
             {
+                if (Application.isPlaying) LastInteractedFrame = Time.frameCount;
+                string weakMsg = "Bạn cần ít nhất 2 Sức Mạnh hoặc Súng để kéo đứt dây xích đèn chùm sắt!";
+                LastInteractionFeedback = weakMsg;
                 Debug.LogWarning("[WineCellarTrap] You lack the strength (Might < 2) and have no gun to sever the heavy chandelier cable!");
+                if (UIManager.Instance != null)
+                {
+                    UIManager.Instance.ShowLoreToast("KHÔNG ĐỦ LỰC KÉO CẦN GẠT", weakMsg, 4.0f);
+                }
                 return false;
             }
 
@@ -507,7 +1025,11 @@ namespace HauntedMansion.Scenario
             }
 
             // Trigger Chandelier Trap!
+            if (Application.isPlaying) LastInteractedFrame = Time.frameCount;
             trapTriggered = true;
+            LastInteractionFeedback = trapSuccessMessage;
+            RefreshLeverCueVisual(player, maniac);
+
             if (HasLeverFrames)
             {
                 if (!immediateImpact && Application.isPlaying && gameObject.activeInHierarchy)
@@ -545,10 +1067,80 @@ namespace HauntedMansion.Scenario
             return true;
         }
 
+        private bool IsCloserActiveRoomEventBlockingExplorationHint(PlayerRoomTracker player)
+        {
+            if (player == null || RoomEventManager.Instance == null)
+                return false;
+
+            RoomPiece piece = parentRoomPiece != null ? parentRoomPiece : GetComponentInParent<RoomPiece>();
+            if (piece == null)
+                return false;
+
+            RoomEventInteractable evt = piece.GetComponentInChildren<RoomEventInteractable>(true);
+            if (evt == null || !evt.IsBlinkingActive)
+                return false;
+
+            float distToEvt = Vector2.Distance(player.transform.position, evt.transform.position);
+            float distToLever = Vector2.Distance(player.transform.position, GetLeverWorldPosition());
+            return distToEvt <= evt.InteractRadius && distToEvt < distToLever;
+        }
+
+        private bool IsCloserActivePickupBlockingLever(PlayerRoomTracker player)
+        {
+            if (player == null)
+                return false;
+
+            float distToLever = Vector2.Distance(player.transform.position, GetLeverWorldPosition());
+            ItemPickup[] pickups = FindObjectsByType<ItemPickup>(FindObjectsInactive.Exclude);
+            for (int i = 0; i < pickups.Length; i++)
+            {
+                ItemPickup p = pickups[i];
+                if (p != null && p.IsPlayerInPickupRange(player))
+                {
+                    float distToItem = Vector2.Distance(player.transform.position, p.transform.position);
+                    if (distToItem < distToLever)
+                        return true;
+                }
+            }
+
+            TrapLockingPinPickup[] pins = FindObjectsByType<TrapLockingPinPickup>(FindObjectsInactive.Exclude);
+            for (int i = 0; i < pins.Length; i++)
+            {
+                TrapLockingPinPickup pin = pins[i];
+                if (pin != null && pin.IsPlayerInPickupRange(player))
+                {
+                    float distToPin = Vector2.Distance(player.transform.position, pin.transform.position);
+                    if (distToPin < distToLever)
+                        return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool HasEngageableNonManiacInRoom(RoomZone room)
+        {
+            if (room == null)
+                return false;
+
+            bool hasGun = InventoryManager.Instance != null && InventoryManager.Instance.HasGun;
+            MonsterStats[] monsters = FindObjectsByType<MonsterStats>(FindObjectsInactive.Exclude);
+            for (int i = 0; i < monsters.Length; i++)
+            {
+                MonsterStats m = monsters[i];
+                if (m != null && m.Health > 0 && m.CurrentRoom == room && m.Type != MonsterType.Maniac &&
+                    (m.Type == MonsterType.Ghost || hasGun))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private void ReadZone(BoxCollider2D zone)
         {
             zoneHits.Clear();
-            if (!zone.isActiveAndEnabled)
+            if (zone == null || !zone.isActiveAndEnabled)
                 return;
 
             Transform zoneTransform = zone.transform;
@@ -566,9 +1158,21 @@ namespace HauntedMansion.Scenario
             {
                 PlayerRoomTracker candidate = hit.GetComponentInParent<PlayerRoomTracker>();
                 if (candidate != null && (requiredPlayer == null || requiredPlayer == candidate) &&
-                    candidate.CurrentRoom == wineCellarRoom)
+                    IsRoomWineCellar(candidate.CurrentRoom))
                 {
                     return candidate;
+                }
+            }
+
+            // Proximity fallback around the lever visual/zone so standing right beside the wall lever
+            // reliably registers even if the player's collider is slightly outside the 2x2 BoxCollider2D.
+            PlayerRoomTracker fallback = requiredPlayer != null ? requiredPlayer : FindAnyObjectByType<PlayerRoomTracker>();
+            if (fallback != null && fallback.isActiveAndEnabled && IsRoomWineCellar(fallback.CurrentRoom))
+            {
+                float dist = Vector2.Distance(fallback.transform.position, GetLeverWorldPosition());
+                if (dist <= leverInteractRadius)
+                {
+                    return fallback;
                 }
             }
 
@@ -585,6 +1189,31 @@ namespace HauntedMansion.Scenario
                     (requiredTarget == null || requiredTarget == monster))
                 {
                     return monster;
+                }
+            }
+
+            // Proximity fallback around the chandelier drop zone so Maniac standing at room center
+            // under the chandelier always registers even if Physics2D overlap misses or collider is inactive.
+            Vector3 dropCenter = GetTrapDropWorldPosition();
+            if (requiredTarget != null)
+            {
+                if (requiredTarget.Type == MonsterType.Maniac && requiredTarget.Health > 0 &&
+                    IsRoomWineCellar(requiredTarget.CurrentRoom) &&
+                    Vector2.Distance(requiredTarget.transform.position, dropCenter) <= maniacDropFallbackRadius)
+                {
+                    return requiredTarget;
+                }
+                return null;
+            }
+
+            MonsterStats[] monsters = FindObjectsByType<MonsterStats>(FindObjectsInactive.Exclude);
+            foreach (MonsterStats m in monsters)
+            {
+                if (m != null && m.Type == MonsterType.Maniac && m.Health > 0 &&
+                    IsRoomWineCellar(m.CurrentRoom) &&
+                    Vector2.Distance(m.transform.position, dropCenter) <= maniacDropFallbackRadius)
+                {
+                    return m;
                 }
             }
 
@@ -606,6 +1235,7 @@ namespace HauntedMansion.Scenario
             }
             SetDroppingState(false);
             trapTriggered = false;
+            LastInteractionFeedback = "";
             if (HasLeverFrames)
             {
                 ApplyLeverFrame(0);
@@ -623,6 +1253,7 @@ namespace HauntedMansion.Scenario
             }
 
             ApplyNormalVisualState();
+            RefreshLeverCueVisual();
         }
 
         private IEnumerator PlayDropAndCrushRoutine(MonsterStats maniac, PlayerRoomTracker player)
@@ -824,7 +1455,9 @@ namespace HauntedMansion.Scenario
         {
             if (wineCellarRoom == null)
             {
-                wineCellarRoom = GetComponentInParent<RoomZone>() ?? GetComponent<RoomZone>();
+                wineCellarRoom = GetComponentInParent<RoomZone>()
+                    ?? GetComponentInParent<RoomPiece>()?.GetRoomZone()
+                    ?? GetComponent<RoomZone>();
             }
         }
 

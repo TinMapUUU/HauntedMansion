@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using HauntedMansion.Core;
+using HauntedMansion.UI;
 
 namespace HauntedMansion.Items
 {
@@ -28,7 +30,27 @@ namespace HauntedMansion.Items
 
         public IReadOnlyList<ItemData> Items => items;
         public int ItemCount => items.Count;
+        public int NonStartingItemCount
+        {
+            get
+            {
+                int count = 0;
+                for (int i = 0; i < items.Count; i++)
+                {
+                    if (items[i] != null && !IsStartingItem(items[i]))
+                        count++;
+                }
+                return count;
+            }
+        }
         public int GunAmmo => gunAmmo;
+
+        public static bool IsStartingItem(ItemData item)
+        {
+            return item != null &&
+                   !string.IsNullOrEmpty(item.itemId) &&
+                   item.itemId.Equals("starting_revolver", StringComparison.OrdinalIgnoreCase);
+        }
 
         public bool HasGun => items.Exists(i => i.itemType == ItemType.Gun);
         public bool HasInfiniteAmmo => HasGun;
@@ -85,6 +107,7 @@ namespace HauntedMansion.Items
 
         public event Action OnInventoryChanged;
         public event Action<int> OnAmmoChanged;
+        public event Action<ItemData, RoomZone> OnItemDroppedToRoom;
 
         public static void SetInstance(InventoryManager instance)
         {
@@ -152,6 +175,87 @@ namespace HauntedMansion.Items
             }
         }
 
+        /// <summary>
+        /// Strips 1 non-starting item (Armor, LeatherShoes, or non-starting Pistol) from inventory
+        /// and spawns a reclaimable dropped ItemPickup in another placed room (0% soft-lock).
+        /// </summary>
+        public bool TryDropRandomNonStartingItem(
+            RoomZone avoidRoom,
+            out ItemData droppedItem,
+            out RoomZone destinationRoom,
+            MansionGraph graphOverride = null,
+            RoomZone forcedDestinationRoom = null)
+        {
+            droppedItem = null;
+            destinationRoom = null;
+
+            List<ItemData> droppable = new List<ItemData>();
+            for (int i = 0; i < items.Count; i++)
+            {
+                ItemData candidate = items[i];
+                if (candidate != null && !IsStartingItem(candidate))
+                {
+                    droppable.Add(candidate);
+                }
+            }
+
+            if (droppable.Count == 0)
+                return false;
+
+            ItemData chosen = droppable[UnityEngine.Random.Range(0, droppable.Count)];
+            items.Remove(chosen);
+            droppedItem = chosen;
+
+            MansionGraph graph = graphOverride != null ? graphOverride : MansionGraph.Instance;
+            destinationRoom = forcedDestinationRoom;
+            if (destinationRoom == null && graph != null && graph.AllRooms.Count > 0)
+            {
+                List<RoomZone> preferred = new List<RoomZone>();
+                List<RoomZone> fallback = new List<RoomZone>();
+                foreach (RoomZone r in graph.AllRooms)
+                {
+                    if (r == null) continue;
+                    if (r != avoidRoom && !r.IsSafeFoyerZone)
+                        preferred.Add(r);
+                    else if (r != avoidRoom)
+                        fallback.Add(r);
+                }
+
+                if (preferred.Count > 0)
+                    destinationRoom = preferred[UnityEngine.Random.Range(0, preferred.Count)];
+                else if (fallback.Count > 0)
+                    destinationRoom = fallback[UnityEngine.Random.Range(0, fallback.Count)];
+                else
+                    destinationRoom = avoidRoom != null ? avoidRoom : graph.AllRooms[0];
+            }
+
+            if (destinationRoom == null)
+                destinationRoom = avoidRoom;
+
+            if (destinationRoom != null)
+            {
+                ItemPickup.SpawnDroppedItemInRoom(chosen.Clone(), destinationRoom);
+            }
+
+            NotifyChanged();
+            OnItemDroppedToRoom?.Invoke(chosen, destinationRoom);
+
+            string vnItem = VietnameseLocalization.GetItemDisplayName(chosen);
+            string vnRoom = destinationRoom != null
+                ? VietnameseLocalization.GetRoomDisplayName(destinationRoom.roomName)
+                : "Dinh Thự";
+            string warnMsg = $"Bạn đã đánh rơi {vnItem} tại phòng {vnRoom}! Hãy xem chấm vàng trên Minimap để nhặt lại.";
+            Debug.LogWarning($"[InventoryManager] {warnMsg}");
+
+            if (UIManager.Instance != null)
+            {
+                UIManager.Instance.ShowBanner($"MẤT TRANG BỊ! {warnMsg}", 5.5f);
+                UIManager.Instance.MinimapView?.RefreshMinimap(forceRebuild: true);
+            }
+
+            return true;
+        }
+
         public bool ConsumeGunAmmo(int amount = 1)
         {
             // Infinite ammo rule: any owned gun can fire endlessly without depleting ammo to 0.
@@ -159,7 +263,7 @@ namespace HauntedMansion.Items
             {
                 OnAmmoChanged?.Invoke(gunAmmo);
                 NotifyChanged();
-                Debug.Log($"[InventoryManager] Fired gun (Infinite Ammo ∞).");
+                Debug.Log("[InventoryManager] Fired gun (Infinite Ammo).");
                 return true;
             }
 

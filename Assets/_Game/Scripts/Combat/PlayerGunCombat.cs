@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using HauntedMansion.Core;
 using HauntedMansion.Enemy;
+using HauntedMansion.Events;
 using HauntedMansion.Items;
 using HauntedMansion.Player;
 using HauntedMansion.Scenario;
@@ -29,6 +30,13 @@ namespace HauntedMansion.Combat
         private RoomZone suppressedPlayerRoom;
         private RoomZone suppressedBossRoom;
         private int suppressedTurnNumber = -1;
+
+        // 1-turn reload cooldown after each ranged shot (ammo remains infinite: ĐẠN: VÔ HẠN)
+        private bool rangedShotFiredThisTurn = false;
+        private int rangedReloadTurnsRemaining = 0;
+
+        public bool IsRangedOnCooldown => rangedShotFiredThisTurn || rangedReloadTurnsRemaining > 0;
+        public int RangedCooldownTurnsRemaining => rangedReloadTurnsRemaining;
 
         public bool IsRangedPromptSuppressedFor(RoomZone pRoom, RoomZone bRoom, int turn)
         {
@@ -68,11 +76,32 @@ namespace HauntedMansion.Combat
             suppressedPlayerRoom = null;
             suppressedBossRoom = null;
             suppressedTurnNumber = -1;
+            rangedShotFiredThisTurn = false;
+            rangedReloadTurnsRemaining = 0;
+            UIManager.Instance?.UpdateInventoryUI();
+        }
+
+        /// <summary>
+        /// Called at the start of each Haunt Player Turn to advance the 1-turn ranged reload cooldown.
+        /// Shot on Turn T -> Turn T+1 is the 1 reload turn (still cooling down) -> Turn T+2 is ready!
+        /// </summary>
+        public void TickRangedCooldownOnNewTurn()
+        {
+            if (rangedShotFiredThisTurn)
+            {
+                rangedShotFiredThisTurn = false;
+            }
+            else if (rangedReloadTurnsRemaining > 0)
+            {
+                rangedReloadTurnsRemaining--;
+            }
+
+            UIManager.Instance?.UpdateInventoryUI();
         }
 
         /// <summary>
         /// Checks whether Player can shoot Boss from 1–2 rooms away along a straight horizontal/vertical line
-        /// of placed rooms connected by open doors during Haunt Player Turn.
+        /// of placed rooms connected by open doors during Haunt Player Turn (respecting 1-turn reload cooldown).
         /// </summary>
         public bool CanRangedShootBoss(
             out MonsterStats boss,
@@ -82,6 +111,9 @@ namespace HauntedMansion.Combat
         {
             boss = null;
             roomDistance = 0;
+
+            if (IsRangedOnCooldown)
+                return false;
 
             if (GameManager.Instance != null && GameManager.Instance.CurrentPhase != GamePhase.Haunt)
                 return false;
@@ -195,7 +227,12 @@ namespace HauntedMansion.Combat
 
             if (combatSystem != null)
             {
-                Debug.Log($"[PlayerGunCombat] Ranged shot at {boss.Type} ({roomDistance} rooms away on straight line)!");
+                // Apply 1-turn reload cooldown after ranged shot (ammo remains ĐẠN: VÔ HẠN)
+                rangedShotFiredThisTurn = true;
+                rangedReloadTurnsRemaining = 1;
+                UIManager.Instance?.UpdateInventoryUI();
+
+                Debug.Log($"[PlayerGunCombat] Ranged shot at {boss.Type} ({roomDistance} rooms away on straight line)! Reload cooldown = 1 turn.");
                 combatSystem.ExecuteDuel(playerStats, boss, roomTracker, playerMovement, inv, usingGun: true, isRanged: true);
                 return true;
             }
@@ -249,8 +286,9 @@ namespace HauntedMansion.Combat
                 return false;
             }
 
-            // Yield [E] to WineCellarTrap ONLY if the trap can actually trigger right now!
-            if (targetMonster.Type == MonsterType.Maniac && IsWineCellarTrapTriggerableNow(roomTracker, targetMonster))
+            // Yield [E] to higher-priority scenario objectives & pickups so pressing [E] at a lever,
+            // ritual altar/portal, trap pin, library clue, or chest NEVER accidentally shoots a monster!
+            if (HasHigherPriorityInteractableClaimingE(roomTracker, targetMonster))
             {
                 return false;
             }
@@ -289,13 +327,96 @@ namespace HauntedMansion.Combat
             return null;
         }
 
-        private static bool IsWineCellarTrapTriggerableNow(PlayerRoomTracker player, MonsterStats maniac)
+        private static bool HasHigherPriorityInteractableClaimingE(PlayerRoomTracker player, MonsterStats targetMonster)
         {
-            WineCellarTrap[] traps = FindObjectsByType<WineCellarTrap>();
-            foreach (var trap in traps)
+            if (player == null)
+                return false;
+
+            // 0. Same-frame [E] consumption guard (PlayMode): if an objective/pickup/lever/ritual/event already handled [E]
+            //    earlier in this exact frame, never fire combat!
+            if (Application.isPlaying)
             {
-                if (trap != null && trap.CanTriggerTrapNow(player, maniac))
+                int frame = Time.frameCount;
+                if (TrapLockingPinPickup.LastCollectedFrame == frame ||
+                    ItemPickup.LastCollectedFrame == frame ||
+                    WineCellarTrap.LastInteractedFrame == frame ||
+                    MirrorRoomRitual.LastInteractedFrame == frame ||
+                    RoomEventInteractable.LastTriggeredFrame == frame)
+                {
                     return true;
+                }
+            }
+
+            // 1. WineCellarTrap: ALWAYS yield during Maniac Haunt (or against Maniac) when the player stands at/near
+            //    the lever (whether ready to pull, missing Trap Locking Pin, or waiting for Maniac in drop zone),
+            //    while still allowing normal Ghost/Minion combat in Wine Cellar during Ghost Haunt!
+            WineCellarTrap[] traps = FindObjectsByType<WineCellarTrap>(FindObjectsInactive.Exclude);
+            for (int i = 0; i < traps.Length; i++)
+            {
+                WineCellarTrap trap = traps[i];
+                if (trap != null && trap.ShouldClaimInteractKeyOverCombat(player, targetMonster))
+                {
+                    return true;
+                }
+            }
+
+            // 2. MirrorRoomRitual: yield during Ghost Haunt when ritual is ready to complete
+            //    OR when player is standing directly at the Mirror Room ritual portal!
+            MirrorRoomRitual[] rituals = FindObjectsByType<MirrorRoomRitual>(FindObjectsInactive.Exclude);
+            for (int i = 0; i < rituals.Length; i++)
+            {
+                MirrorRoomRitual ritual = rituals[i];
+                if (ritual != null && ritual.ShouldClaimInteractKey(player))
+                {
+                    return true;
+                }
+            }
+
+            // 3. TrapLockingPinPickup: yield when player is in pickup range of the blinking Trap Locking Pin
+            TrapLockingPinPickup[] pins = FindObjectsByType<TrapLockingPinPickup>(FindObjectsInactive.Exclude);
+            for (int i = 0; i < pins.Length; i++)
+            {
+                TrapLockingPinPickup pin = pins[i];
+                if (pin != null && pin.IsPlayerInPickupRange(player))
+                {
+                    return true;
+                }
+            }
+
+            // 4. LibraryClue: yield when direct LibraryClue interaction is active (or collected this frame)
+            LibraryClue[] clues = FindObjectsByType<LibraryClue>(FindObjectsInactive.Exclude);
+            for (int i = 0; i < clues.Length; i++)
+            {
+                LibraryClue clue = clues[i];
+                if (clue != null &&
+                    (clue.IsActiveForDirectInteract(player) ||
+                     (Application.isPlaying && clue.LastCollectedFrame == Time.frameCount)))
+                {
+                    return true;
+                }
+            }
+
+            // 4b. Library Room Event (Ghost Haunt Clue objective): yield when standing right at ClueVisual
+            //     so Ghost/Minions camping Library cannot block the player from collecting the Library Clue!
+            RoomEventInteractable[] roomEvents = FindObjectsByType<RoomEventInteractable>(FindObjectsInactive.Exclude);
+            for (int i = 0; i < roomEvents.Length; i++)
+            {
+                RoomEventInteractable evt = roomEvents[i];
+                if (evt != null && evt.IsActiveGhostHauntClueObjective(player))
+                {
+                    return true;
+                }
+            }
+
+            // 5. ItemPickup: yield when player is standing right on an uncollected chest/dropped item in the same room
+            ItemPickup[] pickups = FindObjectsByType<ItemPickup>(FindObjectsInactive.Exclude);
+            for (int i = 0; i < pickups.Length; i++)
+            {
+                ItemPickup pickup = pickups[i];
+                if (pickup != null && pickup.IsPlayerInPickupRange(player))
+                {
+                    return true;
+                }
             }
 
             return false;

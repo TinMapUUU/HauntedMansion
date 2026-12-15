@@ -14,7 +14,7 @@ namespace HauntedMansion.Events
     /// <summary>
     /// Manages the 7 Betrayal-style Room Events:
     /// - Each of the 7 rooms triggers at most 1 time per run.
-    /// - Resolves dice rolls (High >= 3: +1 stat, Mid = 2: neutral, Low <= 1: -1 stat).
+    /// - Resolves dice rolls (High >= 4: +1 stat, Mid = 3: neutral, Low <= 2: -1 stat).
     /// - Hardcore roguelite rule: if a stat drops to 0 (even during Exploration), triggers immediate Game Over.
     /// - Triggers 5-frame FloorSpikeTrapVisual in Crypt on failure, grants LibraryClue in Library,
     ///   and logs every completed event into QuestJournalManager.
@@ -145,7 +145,8 @@ namespace HauntedMansion.Events
             int total = DiceSystem.RollTotal(diceCount, $"Room Event Roll: {def.roomKey}", out int[] rolls);
             RoomEventOutcomeResult outcome = RoomEventCatalog.EvaluateOutcome(def, rolls, total);
 
-            string subtitle = $"Tung {diceCount} xúc xắc {VietnameseLocalization.GetStatDisplayName(def.rollStat)}";
+            string subtitle = $"Tung {diceCount} xúc xắc {VietnameseLocalization.GetStatDisplayName(def.rollStat)} " +
+                              $"(Cao >= {RoomEventCatalog.HighTierMinRoll} | TB = {RoomEventCatalog.MidTierRoll} | Thấp <= {RoomEventCatalog.LowTierMaxRoll})";
 
             if (Application.isPlaying && UIManager.Instance != null)
             {

@@ -5,6 +5,7 @@ using HauntedMansion.Enemy;
 using HauntedMansion.Items;
 using HauntedMansion.Player;
 using HauntedMansion.Scenario;
+using HauntedMansion.UI;
 
 namespace HauntedMansion.Events
 {
@@ -39,6 +40,8 @@ namespace HauntedMansion.Events
         public bool IsCompleted => RoomEventManager.Instance != null && RoomEventManager.Instance.IsEventCompleted(RoomKey);
         public bool IsBlinkingActive => !IsCompleted && RoomEventCatalog.IsEventRoom(RoomKey);
         public float InteractRadius => interactRadius;
+        public static int LastTriggeredFrame => lastTriggeredFrame;
+        public static void ResetStaticInteractState() => lastTriggeredFrame = -1;
 
         public void Configure(string key, float radius = 2.8f)
         {
@@ -116,6 +119,9 @@ namespace HauntedMansion.Events
 
             beaconRenderer = beaconObj.AddComponent<SpriteRenderer>();
             beaconRenderer.sprite = GetOrCreateBeaconSprite();
+            Material unlitMat = PixelArtUIGenerator.GetUnlitSpriteMaterial();
+            if (unlitMat != null)
+                beaconRenderer.sharedMaterial = unlitMat;
             beaconRenderer.sortingLayerName = "Foreground";
             beaconRenderer.sortingOrder = 15;
             beaconRenderer.color = new Color(1.0f, 0.85f, 0.30f, 0.92f);
@@ -240,12 +246,53 @@ namespace HauntedMansion.Events
             }
         }
 
+        /// <summary>
+        /// True during Ghost Haunt when this interactable IS the uncollected Library Clue objective
+        /// and the player is standing right beside ClueVisual (<= 1.8m) so Ghost/Minions camping Library
+        /// cannot block the player from collecting the Library Clue!
+        /// </summary>
+        public bool IsActiveGhostHauntClueObjective(PlayerRoomTracker player = null)
+        {
+            if (!IsBlinkingActive || RoomEventManager.Instance == null)
+                return false;
+
+            if (VietnameseLocalization.NormalizeRoomKey(RoomKey) != "library")
+                return false;
+
+            if (ScenarioManager.Instance == null || !ScenarioManager.Instance.HauntTriggered ||
+                ScenarioManager.Instance.ActiveScenario != ScenarioType.Ghost)
+                return false;
+
+            if (MirrorRoomRitual.HasCollectedLibraryClue())
+                return false;
+
+            ResolveReferences();
+
+            if (player == null)
+                player = FindAnyObjectByType<PlayerRoomTracker>();
+            if (player == null || !player.isActiveAndEnabled)
+                return false;
+
+            if (parentRoomZone != null && player.CurrentRoom != parentRoomZone)
+                return false;
+
+            if (player.TryGetComponent(out PlayerStats ps) && ps.IsDead)
+                return false;
+
+            return Vector2.Distance(player.transform.position, transform.position) <= 1.8f;
+        }
+
         public bool TryTriggerInteraction(PlayerRoomTracker player = null)
         {
             if (!IsBlinkingActive)
                 return false;
 
-            if (Application.isPlaying && lastTriggeredFrame == Time.frameCount)
+            if (Application.isPlaying &&
+                (lastTriggeredFrame == Time.frameCount ||
+                 ItemPickup.LastCollectedFrame == Time.frameCount ||
+                 TrapLockingPinPickup.LastCollectedFrame == Time.frameCount ||
+                 WineCellarTrap.LastInteractedFrame == Time.frameCount ||
+                 MirrorRoomRitual.LastInteractedFrame == Time.frameCount))
                 return false;
 
             if (ModalInputLock.IsAnyModalOpen)
@@ -293,22 +340,33 @@ namespace HauntedMansion.Events
                 }
             }
 
-            // [E] Priority 2: Yield to WineCellarTrap ONLY when trap can actually execute right now!
+            // [E] Priority 1b: Yield to nearby uncollected TrapLockingPinPickup
+            TrapLockingPinPickup[] pins = FindObjectsByType<TrapLockingPinPickup>(FindObjectsInactive.Exclude);
+            foreach (TrapLockingPinPickup pin in pins)
+            {
+                if (pin != null && pin.IsPlayerInPickupRange(player))
+                    return false;
+            }
+
+            // [E] Priority 2: Yield to WineCellarTrap when trap can execute OR player is at lever during Maniac Haunt!
             WineCellarTrap wineTrap = parentRoomPiece != null
                 ? parentRoomPiece.GetComponentInChildren<WineCellarTrap>(true)
                 : null;
-            if (wineTrap != null && wineTrap.CanTriggerTrapNow(player))
+            bool isManiacHaunt = ScenarioManager.Instance != null &&
+                                 ScenarioManager.Instance.HauntTriggered &&
+                                 ScenarioManager.Instance.ActiveScenario == ScenarioType.Maniac;
+            if (wineTrap != null && (wineTrap.CanTriggerTrapNow(player) || (isManiacHaunt && wineTrap.IsPlayerAtOrNearLever(player))))
                 return false;
 
-            // [E] Priority 3: Yield to MirrorRoomRitual ONLY when Ghost Haunt ritual can actually execute right now!
+            // [E] Priority 3: Yield to MirrorRoomRitual when Ghost Haunt ritual claims [E]!
             MirrorRoomRitual ritual = parentRoomPiece != null
                 ? parentRoomPiece.GetComponentInChildren<MirrorRoomRitual>(true)
                 : null;
-            if (ritual != null && ritual.CanPerformRitual(player))
+            if (ritual != null && ritual.ShouldClaimInteractKey(player))
                 return false;
 
-            // [E] Priority 4: Yield to live same-room combat
-            if (player.CurrentRoom != null)
+            // [E] Priority 4: Yield to live same-room combat (EXCEPT when this IS the active Ghost Haunt Library Clue objective right next to the player!)
+            if (player.CurrentRoom != null && !IsActiveGhostHauntClueObjective(player))
             {
                 bool hasGun = InventoryManager.Instance != null && InventoryManager.Instance.HasGun;
                 MonsterStats[] monsters = FindObjectsByType<MonsterStats>(FindObjectsInactive.Exclude);

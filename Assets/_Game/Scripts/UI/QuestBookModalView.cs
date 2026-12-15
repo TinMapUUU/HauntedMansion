@@ -78,22 +78,22 @@ namespace HauntedMansion.UI
 
             overlayRoot.AddComponent<Image>().color = new Color(0.03f, 0.02f, 0.05f, 0.78f);
 
-            // Book container
+            // Book container (enlarged 1120x680 for comfortable Vietnamese typography)
             GameObject bookRoot = new GameObject("BookRoot");
             bookRoot.transform.SetParent(overlayRoot.transform, false);
             RectTransform bookRt = bookRoot.AddComponent<RectTransform>();
             bookRt.anchorMin = new Vector2(0.5f, 0.5f);
             bookRt.anchorMax = new Vector2(0.5f, 0.5f);
-            bookRt.sizeDelta = new Vector2(880f, 540f);
-            bookRt.anchoredPosition = new Vector2(0f, -10f);
+            bookRt.sizeDelta = new Vector2(1120f, 680f);
+            bookRt.anchoredPosition = new Vector2(0f, -12f);
 
             // Top Index Tabs sticking above book cover
             tabMainButton = CreateTabButton(bookRoot.transform, "Tab_MainQuest", activeFont,
-                "NHIỆM VỤ CHÍNH", new Vector2(-240f, 286f), new Vector2(230f, 40f), out tabMainBg);
+                "NHIỆM VỤ CHÍNH", new Vector2(-310f, 358f), new Vector2(280f, 46f), out tabMainBg);
             tabMainButton.onClick.AddListener(() => SwitchTab(QuestBookTab.MainQuest, animate: true));
 
             tabStoryButton = CreateTabButton(bookRoot.transform, "Tab_StoryArchive", activeFont,
-                "HỒ SƠ CỐT TRUYỆN", new Vector2(20f, 286f), new Vector2(250f, 40f), out tabStoryBg);
+                "HỒ SƠ CỐT TRUYỆN", new Vector2(10f, 358f), new Vector2(310f, 46f), out tabStoryBg);
             tabStoryButton.onClick.AddListener(() => SwitchTab(QuestBookTab.StoryArchive, animate: true));
 
             // Leather cover backing
@@ -148,29 +148,29 @@ namespace HauntedMansion.UI
             Color inkHeader = new Color(0.54f, 0.11f, 0.15f, 1f);
             Color inkBody = new Color(0.16f, 0.10f, 0.07f, 1f);
 
-            leftPageHeader = CreateText(leftPage.transform, "LeftHeader", activeFont, 25, TextAlignmentOptions.TopLeft,
-                inkHeader, new Vector2(0f, 204f), new Vector2(376f, 40f));
+            leftPageHeader = CreateText(leftPage.transform, "LeftHeader", activeFont, 28, TextAlignmentOptions.TopLeft,
+                inkHeader, new Vector2(0f, 266f), new Vector2(486f, 46f));
             leftPageHeader.enableAutoSizing = true;
-            leftPageHeader.fontSizeMin = 17;
-            leftPageHeader.fontSizeMax = 25;
-            leftPageBody = CreateText(leftPage.transform, "LeftBody", activeFont, 21, TextAlignmentOptions.TopLeft,
-                inkBody, new Vector2(0f, -14f), new Vector2(376f, 388f));
+            leftPageHeader.fontSizeMin = 20;
+            leftPageHeader.fontSizeMax = 28;
+            leftPageBody = CreateText(leftPage.transform, "LeftBody", activeFont, 24, TextAlignmentOptions.TopLeft,
+                inkBody, new Vector2(0f, -16f), new Vector2(486f, 496f));
             leftPageBody.textWrappingMode = TextWrappingModes.Normal;
             leftPageBody.enableAutoSizing = true;
-            leftPageBody.fontSizeMin = 15;
-            leftPageBody.fontSizeMax = 21;
+            leftPageBody.fontSizeMin = 18;
+            leftPageBody.fontSizeMax = 24;
 
-            rightPageHeader = CreateText(rightPage.transform, "RightHeader", activeFont, 25, TextAlignmentOptions.TopLeft,
-                inkHeader, new Vector2(0f, 204f), new Vector2(376f, 40f));
+            rightPageHeader = CreateText(rightPage.transform, "RightHeader", activeFont, 28, TextAlignmentOptions.TopLeft,
+                inkHeader, new Vector2(0f, 266f), new Vector2(486f, 46f));
             rightPageHeader.enableAutoSizing = true;
-            rightPageHeader.fontSizeMin = 17;
-            rightPageHeader.fontSizeMax = 25;
-            rightPageBody = CreateText(rightPage.transform, "RightBody", activeFont, 21, TextAlignmentOptions.TopLeft,
-                inkBody, new Vector2(0f, -14f), new Vector2(376f, 388f));
+            rightPageHeader.fontSizeMin = 20;
+            rightPageHeader.fontSizeMax = 28;
+            rightPageBody = CreateText(rightPage.transform, "RightBody", activeFont, 24, TextAlignmentOptions.TopLeft,
+                inkBody, new Vector2(0f, -16f), new Vector2(486f, 496f));
             rightPageBody.textWrappingMode = TextWrappingModes.Normal;
             rightPageBody.enableAutoSizing = true;
-            rightPageBody.fontSizeMin = 15;
-            rightPageBody.fontSizeMax = 21;
+            rightPageBody.fontSizeMin = 18;
+            rightPageBody.fontSizeMax = 24;
 
             // 2-Phase Page-Turning Flap Overlay (pivoted at central spine!)
             GameObject flapObj = new GameObject("PageTurnFlap");
@@ -180,7 +180,7 @@ namespace HauntedMansion.UI
             turnFlapRect.anchorMax = new Vector2(0.5f, 0.5f);
             turnFlapRect.pivot = new Vector2(0f, 0.5f);
             turnFlapRect.anchoredPosition = Vector2.zero;
-            turnFlapRect.sizeDelta = new Vector2(420f, 512f);
+            turnFlapRect.sizeDelta = new Vector2(540f, 650f);
             turnFlapImage = flapObj.AddComponent<Image>();
             turnFlapImage.color = new Color(0.95f, 0.89f, 0.77f, 0.98f);
             turnFlapImage.raycastTarget = false;
@@ -188,18 +188,18 @@ namespace HauntedMansion.UI
 
             // Bottom Navigation Bar
             prevPageButton = CreateNavButton(bookRoot.transform, "PrevPageBtn", activeFont,
-                "< Trang Trước", new Vector2(-300f, -238f), new Vector2(180f, 36f));
+                "< Trang Trước", new Vector2(-380f, -304f), new Vector2(220f, 42f));
             prevPageButton.onClick.AddListener(TurnToPreviousSpread);
 
             nextPageButton = CreateNavButton(bookRoot.transform, "NextPageBtn", activeFont,
-                "Trang Sau >", new Vector2(300f, -238f), new Vector2(180f, 36f));
+                "Trang Sau >", new Vector2(380f, -304f), new Vector2(220f, 42f));
             nextPageButton.onClick.AddListener(TurnToNextSpread);
 
-            pageCounterText = CreateText(bookRoot.transform, "PageCounter", activeFont, 20, TextAlignmentOptions.Center,
-                new Color(0.32f, 0.22f, 0.14f, 1f), new Vector2(0f, -238f), new Vector2(220f, 30f));
+            pageCounterText = CreateText(bookRoot.transform, "PageCounter", activeFont, 24, TextAlignmentOptions.Center,
+                new Color(0.32f, 0.22f, 0.14f, 1f), new Vector2(0f, -304f), new Vector2(260f, 34f));
 
             closeButton = CreateNavButton(bookRoot.transform, "CloseBookBtn", activeFont,
-                "[Tab / Esc] Đóng Sổ", new Vector2(330f, 286f), new Vector2(200f, 38f));
+                "[Tab / Esc] Đóng Sổ", new Vector2(415f, 358f), new Vector2(240f, 44f));
             closeButton.onClick.AddListener(Hide);
 
             overlayRoot.SetActive(false);
@@ -572,7 +572,7 @@ namespace HauntedMansion.UI
             bgImage = go.AddComponent<Image>();
             bgImage.color = new Color(0.32f, 0.24f, 0.19f, 1f);
             Button btn = go.AddComponent<Button>();
-            TMP_Text txt = CreateText(go.transform, "Label", font, 20, TextAlignmentOptions.Center,
+            TMP_Text txt = CreateText(go.transform, "Label", font, 24, TextAlignmentOptions.Center,
                 new Color(0.98f, 0.93f, 0.82f), Vector2.zero, sizeDelta);
             txt.text = label;
             return btn;
@@ -591,7 +591,7 @@ namespace HauntedMansion.UI
             rt.sizeDelta = sizeDelta;
             go.AddComponent<Image>().color = new Color(0.28f, 0.18f, 0.12f, 0.95f);
             Button btn = go.AddComponent<Button>();
-            TMP_Text txt = CreateText(go.transform, "Label", font, 19, TextAlignmentOptions.Center,
+            TMP_Text txt = CreateText(go.transform, "Label", font, 22, TextAlignmentOptions.Center,
                 new Color(0.98f, 0.90f, 0.72f), Vector2.zero, sizeDelta);
             txt.text = label;
             return btn;

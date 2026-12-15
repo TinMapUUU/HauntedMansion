@@ -88,6 +88,8 @@ namespace HauntedMansion.Tests
             Test_StrategyA_WallReskinning_And_RoomGraphicsUpgrade();
             Test_VisualOverhaul_Lighting_PreviewCamera_Backdrop_Packs_And_Storytelling();
             Test_VietnameseOverhaul_AllNewFeatures();
+            Test_Wave2_Overhaul_Difficulty_Dice34_VisualFixes_And_SecretBossDossier();
+            Test_PlaytestFixes_LeverRitualInteractPriority_VisualCues_And_RaisedThresholds();
 #endif
 
             Debug.Log("==========================================================");
@@ -132,7 +134,7 @@ namespace HauntedMansion.Tests
             Assert(allValid, "DiceSystem_AllFacesInSet_0_1_2", "Encountered invalid die face.");
         }
 
-        // 2. Dice System Expected Value (5/6 = 0.833)
+        // 2. Dice System Expected Value (4/6 = 0.667 for [0, 0, 0, 1, 1, 2])
         private void Test_DiceSystem_ExpectedValue()
         {
             int total = 0;
@@ -142,9 +144,9 @@ namespace HauntedMansion.Tests
                 total += DiceSystem.RollSingleDie();
             }
             float avg = (float)total / count;
-            float expected = 5.0f / 6.0f; // 0.8333...
+            float expected = 4.0f / 6.0f; // 0.6667...
             bool closeEnough = Mathf.Abs(avg - expected) < 0.05f;
-            Assert(closeEnough, "DiceSystem_ExpectedValue_ConvergesTo_0.833", $"Average was {avg:F3}, expected {expected:F3}");
+            Assert(closeEnough, "DiceSystem_ExpectedValue_ConvergesTo_0.667", $"Average was {avg:F3}, expected {expected:F3}");
         }
 
         // 3. Speed Dice Min Floor = 1
@@ -1750,9 +1752,9 @@ namespace HauntedMansion.Tests
             Assert(RoomHasFloorTile(roomLib, libCarpetTile), "Week2_RoomLibrary_UsesLibraryCarpetTile");
             Assert(RoomHasFloorTile(roomWine, wineCarpetTile), "Week2_RoomWineCellar_UsesWineCarpetTile");
 
-            // 2. Enemy Prefabs (Maniac, Ghost, Minion)
-            CheckEnemyPrefab("Assets/_Game/Prefabs/Enemies/Maniac.prefab", MonsterType.Maniac, expectedMight: 4, expectedSpeed: 2, expectedImmune: true, expectedSpritePrefix: "Char_Maniac", isMinion: false);
-            CheckEnemyPrefab("Assets/_Game/Prefabs/Enemies/Ghost.prefab", MonsterType.Ghost, expectedMight: 2, expectedSpeed: 3, expectedImmune: false, expectedSpritePrefix: "Char_Ghost", isMinion: false);
+            // 2. Enemy Prefabs (Maniac Might 5, Ghost Might 4, Minion Might 1)
+            CheckEnemyPrefab("Assets/_Game/Prefabs/Enemies/Maniac.prefab", MonsterType.Maniac, expectedMight: 5, expectedSpeed: 2, expectedImmune: true, expectedSpritePrefix: "Char_Maniac", isMinion: false);
+            CheckEnemyPrefab("Assets/_Game/Prefabs/Enemies/Ghost.prefab", MonsterType.Ghost, expectedMight: 4, expectedSpeed: 3, expectedImmune: false, expectedSpritePrefix: "Char_Ghost", isMinion: false);
             CheckEnemyPrefab("Assets/_Game/Prefabs/Enemies/Minion.prefab", MonsterType.Minion, expectedMight: 1, expectedSpeed: 1, expectedImmune: false, expectedSpritePrefix: "Char_Minion", isMinion: true);
 
             // Runtime spawn test via HauntSpawnManager using fallback/serialized Enemy prefabs
@@ -1898,7 +1900,7 @@ namespace HauntedMansion.Tests
                     hud.RefreshInventory(inv);
 
                     Assert(hud.SpeedValueText.text.Contains("4") &&
-                           hud.GunSlotText.text.Contains("ĐẠN ∞") &&
+                           hud.GunSlotText.text.Contains("ĐẠN: VÔ HẠN") &&
                            hud.ShoesSlotText.text.Contains("+1 TĐ"),
                         "Week2_HUDCanvas_LiveRefreshReflectsStatsAndItems",
                         $"speed={hud.SpeedValueText.text}, gun={hud.GunSlotText.text}, shoes={hud.ShoesSlotText.text}");
@@ -2877,7 +2879,7 @@ namespace HauntedMansion.Tests
 
         private void Test_Week3_Day11_GhostController_And_SoulPowerHUD()
         {
-            // 1. GhostController stats configuration: Might 2, Speed 3, Soul Power 2 (max 5)
+            // 1. GhostController stats configuration: Might 4, Speed 3, Soul Power 2 (max 5)
             GameObject ghostObj = new GameObject("Test_Ghost_Day11");
             GhostController ghostCtrl = ghostObj.AddComponent<GhostController>();
             ghostCtrl.InitializeGhostStats();
@@ -2885,7 +2887,7 @@ namespace HauntedMansion.Tests
 
             Assert(ghostCtrl != null && ghostStats != null, "GhostController_ComponentAttached");
             Assert(ghostStats.Type == MonsterType.Ghost, "GhostController_MonsterTypeIsGhost");
-            Assert(ghostStats.Might == 2, "GhostController_MightIs2", $"might={ghostStats.Might}");
+            Assert(ghostStats.Might == 4, "GhostController_MightIs4", $"might={ghostStats.Might}");
             Assert(ghostStats.Speed == 3, "GhostController_SpeedIs3", $"speed={ghostStats.Speed}");
             Assert(ghostStats.SoulPower == 2, "GhostController_InitialSoulPowerIs2", $"soul={ghostStats.SoulPower}");
             Assert(GhostController.MaxSoulPower == 5, "GhostController_MaxSoulPowerIs5");
@@ -2898,7 +2900,9 @@ namespace HauntedMansion.Tests
             ghostStats.AddSoulPower(3); // 4 + 3 = 7, clamp to 5
             Assert(ghostStats.SoulPower == 5 && powerEventValue == 5, "GhostController_SoulPower_ClampedAt5");
 
-            // 3. Ghost attacking player sanity via Boss Ambush Dice Duel (Sanity vs Might)
+            // 3. Ghost attacking player sanity via Boss Ambush Dice Duel (Sanity vs Might):
+            // Boss damage formula: max(1, 1 + delta - armor) = max(1, 1 + 1 - 0) = 2, plus +1 Soul Power drain!
+            ghostStats.SetSoulPower(2);
             GameObject playerObj = new GameObject("Test_Player_Day11");
             PlayerStats playerStats = playerObj.AddComponent<PlayerStats>();
             playerStats.ResetStats();
@@ -2909,8 +2913,10 @@ namespace HauntedMansion.Tests
             tracker.SetCurrentRoom(room);
             ghostStats.SetCurrentRoom(room);
             ghostCtrl.ExecuteTurn(tracker, playerStats, forcedMoveSteps: 0, forcedAmbushPlayerRoll: 1, forcedAmbushMonsterRoll: 2);
-            Assert(playerStats.Sanity == initialSanity - 1 && ghostCtrl.LastAmbushResult.HasValue && ghostCtrl.LastAmbushResult.Value.isAmbush,
-                "GhostController_AttacksPlayerSanityViaAmbushDiceDuel");
+            Assert(playerStats.Sanity == initialSanity - 2 && ghostStats.SoulPower == 3 &&
+                   ghostCtrl.LastAmbushResult.HasValue && ghostCtrl.LastAmbushResult.Value.isAmbush,
+                "GhostController_AttacksPlayerSanityViaAmbushDiceDuel",
+                $"sanity={playerStats.Sanity}, soul={ghostStats.SoulPower}");
 
             // 4. Ghost Prefab check in AssetDatabase
             GameObject ghostPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Enemies/Ghost.prefab");
@@ -2919,8 +2925,8 @@ namespace HauntedMansion.Tests
             {
                 MonsterStats prefabStats = ghostPrefab.GetComponent<MonsterStats>();
                 GhostController prefabGhostCtrl = ghostPrefab.GetComponent<GhostController>();
-                Assert(prefabStats != null && prefabStats.Might == 2 && prefabStats.Speed == 3 && (prefabStats.SoulPower == 2 || prefabStats.InitialSoulPower == 2),
-                    "GhostPrefab_StatsConfigured_Might2_Speed3_Soul2");
+                Assert(prefabStats != null && prefabStats.Might == 4 && prefabStats.Speed == 3 && (prefabStats.SoulPower == 2 || prefabStats.InitialSoulPower == 2),
+                    "GhostPrefab_StatsConfigured_Might4_Speed3_Soul2");
                 Assert(prefabGhostCtrl != null, "GhostPrefab_HasGhostController");
             }
 
@@ -3252,6 +3258,12 @@ namespace HauntedMansion.Tests
             activeScen.TriggerHaunt(ScenarioType.Ghost, mirrorZone);
             activeGm.SetGamePhase(GamePhase.Haunt);
 
+            QuestJournalManager prevQjmRitual = QuestJournalManager.Instance;
+            GameObject tempQjmRitualObj = new GameObject("Test_QJM_Ritual");
+            QuestJournalManager ritualQjm = tempQjmRitualObj.AddComponent<QuestJournalManager>();
+            QuestJournalManager.SetInstance(ritualQjm);
+            ritualQjm.ResetForNewRun();
+
             // B. Player with 0 or 2 items in Ghost Haunt cannot perform ritual
             inv.ResetInventory();
             Assert(!ritual.CanPerformRitual(tracker, inv), "MirrorRoomRitual_0Items_CannotPerform");
@@ -3260,14 +3272,21 @@ namespace HauntedMansion.Tests
             inv.AddItem(new ItemData { itemId = "item_2", itemName = "Item 2" });
             Assert(!ritual.CanPerformRitual(tracker, inv), "MirrorRoomRitual_2Items_CannotPerform");
 
-            // C. Player with 3 items in Mirror Room during Ghost Haunt can perform ritual
+            // C. Player with 3 items WITHOUT LibraryClue still cannot perform ritual (multi-step requirement!)
             inv.AddItem(new ItemData { itemId = "item_3", itemName = "Item 3" });
-            Assert(ritual.CanPerformRitual(tracker, inv), "MirrorRoomRitual_3Items_CanPerform");
+            Assert(!ritual.CanPerformRitual(tracker, inv), "MirrorRoomRitual_3ItemsWithoutLibraryClue_Rejected");
+
+            // C2. Player with LibraryClue AND 3 items in Mirror Room during Ghost Haunt CAN perform ritual
+            ritualQjm.RecordLibraryClue(LibraryClue.ClueText);
+            Assert(ritual.CanPerformRitual(tracker, inv), "MirrorRoomRitual_LibraryClueAnd3Items_CanPerform");
 
             // D. Performing ritual triggers victory
             bool ritualTriggered = ritual.TryPerformRitual(tracker, inv);
             Assert(ritualTriggered && ritual.IsRitualCompleted, "MirrorRoomRitual_TryPerformRitual_Succeeds");
             Assert(activeGm.CurrentPhase == GamePhase.Victory, "MirrorRoomRitual_TriggersHauntVictory");
+
+            DestroyImmediate(tempQjmRitualObj);
+            QuestJournalManager.SetInstance(prevQjmRitual);
 
             // 4. Verify PlayerGunCombat: Player can press E to duel Ghost even without a gun
             GameObject combatHost = new GameObject("Test_CombatHost_GunCombat");
@@ -3400,6 +3419,7 @@ namespace HauntedMansion.Tests
             Assert(attackManiacAllowed && maniacStats.Health == 10, "EdgeCase_InfiniteAmmoGun_ShootsManiacForZeroDamagePushback");
 
             // D. Firing gun never depletes ammo to 0
+            playerStats.ResetStats();
             inv.AddGunAmmo(4);
             Assert(inv.GunAmmo == 4, "EdgeCase_Added4Ammo");
             ghostStats.Configure(MonsterType.Ghost, mightVal: 2, speedVal: 3, soulVal: 2, gunImmunity: false, healthVal: 6);
@@ -3409,6 +3429,7 @@ namespace HauntedMansion.Tests
             bool attackGhostWithAmmo = gunCombat.TryAttackMonsterInRoom();
             Assert(attackGhostWithAmmo && inv.GunAmmo == 4, "EdgeCase_InfiniteAmmo_FiringDoesNotDecrementAmmo",
                 $"attacked={attackGhostWithAmmo}, ammo={inv.GunAmmo}");
+            playerStats.ResetStats();
 
             // 2. Real-time Item Pickup in Mirror Room Ritual (only during Ghost Haunt!)
             GameObject mirrorRoomObj = new GameObject("Test_Mirror_Edge");
@@ -3438,18 +3459,27 @@ namespace HauntedMansion.Tests
             tempScen.TriggerHaunt(ScenarioType.Ghost, mirrorZone);
             activeGm.SetGamePhase(GamePhase.Haunt);
 
+            QuestJournalManager prevQjmEdge = QuestJournalManager.Instance;
+            GameObject tempQjmEdgeObj = new GameObject("Test_QJM_Edge");
+            QuestJournalManager edgeQjm = tempQjmEdgeObj.AddComponent<QuestJournalManager>();
+            QuestJournalManager.SetInstance(edgeQjm);
+            edgeQjm.ResetForNewRun();
+            edgeQjm.RecordLibraryClue(LibraryClue.ClueText);
+
             inv.ResetInventory();
             inv.AddItem(new ItemData { itemId = "i1", itemName = "Item 1" });
             inv.AddItem(new ItemData { itemId = "i2", itemName = "Item 2" });
             Assert(!ritual.CanPerformRitual(tracker, inv), "EdgeCase_Ritual_2Items_CannotPerform");
 
-            // Pick up 3rd item in room during Ghost Haunt
+            // Pick up 3rd item in room during Ghost Haunt (with LibraryClue already collected)
             inv.AddItem(new ItemData { itemId = "i3", itemName = "Item 3" });
             Assert(ritual.CanPerformRitual(tracker, inv), "EdgeCase_Ritual_3rdItemPickedUpInRoom_DynamicallyCanPerform");
 
             bool ritualCompleted = ritual.TryPerformRitual(tracker, inv);
             Assert(ritualCompleted && activeGm.CurrentPhase == GamePhase.Victory, "EdgeCase_Ritual_TriggersVictory");
             Assert(!ritual.CanPerformRitual(tracker, inv), "EdgeCase_Ritual_CannotDoublePerformAfterCompletion");
+            DestroyImmediate(tempQjmEdgeObj);
+            QuestJournalManager.SetInstance(prevQjmEdge);
             if (tempScenObj != null)
             {
                 DestroyImmediate(tempScenObj);
@@ -4410,18 +4440,32 @@ namespace HauntedMansion.Tests
                     InspectableLoreProp lichLore = mInst.GetComponentInChildren<InspectableLoreProp>(true);
                     pObj.transform.position = lichLore.transform.position + new Vector3(0.4f, 0f, 0f);
 
-                    // With 0 items (< 3), lore inspect succeeds
-                    bool inspectedWithoutRelics = lichLore.TryInspect(pTracker);
+                    QuestJournalManager prevQjmLore = QuestJournalManager.Instance;
+                    GameObject tempQjmLoreObj = new GameObject("Test_QJM_LoreYield");
+                    QuestJournalManager loreQjm = tempQjmLoreObj.AddComponent<QuestJournalManager>();
+                    QuestJournalManager.SetInstance(loreQjm);
+                    loreQjm.ResetForNewRun();
+                    loreQjm.RecordLibraryClue(LibraryClue.ClueText);
+                    try
+                    {
+                        // With 0 items (< 3), lore inspect succeeds
+                        bool inspectedWithoutRelics = lichLore.TryInspect(pTracker);
 
-                    // With 3 items during Ghost Haunt (ready to banish Ghost), lore inspect MUST yield to MirrorRoomRitual!
-                    inv.AddItem(new ItemData { itemId = "r1", itemName = "Pistol", itemType = ItemType.Gun });
-                    inv.AddItem(new ItemData { itemId = "r2", itemName = "Armor", itemType = ItemType.Armor });
-                    inv.AddItem(new ItemData { itemId = "r3", itemName = "Shoes", itemType = ItemType.Shoes });
-                    bool yieldedWith3Relics = !lichLore.TryInspect(pTracker);
+                        // With LibraryClue + 3 items during Ghost Haunt (ready to banish Ghost), lore inspect MUST yield to MirrorRoomRitual!
+                        inv.AddItem(new ItemData { itemId = "r1", itemName = "Pistol", itemType = ItemType.Gun });
+                        inv.AddItem(new ItemData { itemId = "r2", itemName = "Armor", itemType = ItemType.Armor });
+                        inv.AddItem(new ItemData { itemId = "r3", itemName = "Shoes", itemType = ItemType.Shoes });
+                        bool yieldedWith3Relics = !lichLore.TryInspect(pTracker);
 
-                    Assert(inspectedWithoutRelics && yieldedWith3Relics,
-                        "Overhaul_InspectableLoreProp_YieldsToMirrorRoomRitualAt3Items",
-                        $"under3={inspectedWithoutRelics}, yieldedAt3={yieldedWith3Relics}");
+                        Assert(inspectedWithoutRelics && yieldedWith3Relics,
+                            "Overhaul_InspectableLoreProp_YieldsToMirrorRoomRitualAt3Items",
+                            $"under3={inspectedWithoutRelics}, yieldedAt3={yieldedWith3Relics}");
+                    }
+                    finally
+                    {
+                        DestroyImmediate(tempQjmLoreObj);
+                        QuestJournalManager.SetInstance(prevQjmLore);
+                    }
                 }
                 finally
                 {
@@ -4565,8 +4609,8 @@ namespace HauntedMansion.Tests
                 pStats.ResetStats();
                 gm.ResetForNewRun(); // Phase = Exploration, binds OnPlayerDied
 
-                // High roll (>= 3) in Study -> +1 Sanity, recorded in QuestJournalManager, cannot trigger twice
-                RoomEventOutcomeResult studyRes = rem.ResolveRoomEventImmediate("Study", null, pStats, forcedTotal: 3);
+                // High roll (>= 4) in Study -> +1 Sanity, recorded in QuestJournalManager, cannot trigger twice
+                RoomEventOutcomeResult studyRes = rem.ResolveRoomEventImmediate("Study", null, pStats, forcedTotal: 4);
                 Assert(studyRes.tier == RoomEventTier.High && pStats.Sanity == 4 &&
                        rem.IsEventCompleted("Study") && qjm.StoryEntries.Count == 1,
                     "VnOverhaul_RoomEvent_StudyHighRollGrantsSanityAndLogsJournal");
@@ -4575,19 +4619,19 @@ namespace HauntedMansion.Tests
                 Assert(string.IsNullOrEmpty(studyDup.roomKey) && pStats.Sanity == 4,
                     "VnOverhaul_RoomEvent_CannotTriggerTwiceInSameRun");
 
-                // Mid roll (== 2) in Kitchen -> 0 stat change
+                // Mid roll (== 3) in Kitchen -> 0 stat change
                 int mightBeforeMid = pStats.Might;
-                RoomEventOutcomeResult kitchenRes = rem.ResolveRoomEventImmediate("Kitchen", null, pStats, forcedTotal: 2);
+                RoomEventOutcomeResult kitchenRes = rem.ResolveRoomEventImmediate("Kitchen", null, pStats, forcedTotal: 3);
                 Assert(kitchenRes.tier == RoomEventTier.Mid && pStats.Might == mightBeforeMid,
                     "VnOverhaul_RoomEvent_MidRollIsNeutral");
 
-                // Crypt low roll (<= 1) -> Triggers 5-frame FloorSpikeTrapVisual AND -1 Might
+                // Crypt low roll (<= 2) -> Triggers 5-frame FloorSpikeTrapVisual AND -1 Might
                 GameObject cryptPf = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Rooms/Room_Crypt.prefab");
                 GameObject cryptInst = Instantiate(cryptPf, new Vector3(800f, 800f, 0f), Quaternion.identity);
                 cryptInst.transform.SetParent(evtHost.transform, false);
                 FloorSpikeTrapVisual cryptSpike = cryptInst.GetComponentInChildren<FloorSpikeTrapVisual>(true);
                 int mightBeforeCrypt = pStats.Might;
-                RoomEventOutcomeResult cryptFail = rem.ResolveRoomEventImmediate("Crypt", cryptInst.GetComponent<RoomPiece>(), pStats, forcedTotal: 1);
+                RoomEventOutcomeResult cryptFail = rem.ResolveRoomEventImmediate("Crypt", cryptInst.GetComponent<RoomPiece>(), pStats, forcedTotal: 2);
                 Assert(cryptFail.tier == RoomEventTier.Low && cryptFail.triggeredCryptSpikes &&
                        cryptSpike != null && cryptSpike.CurrentStage == 4 && pStats.Might == mightBeforeCrypt - 1,
                     "VnOverhaul_RoomEvent_CryptFailTriggers5StageSpikesAndMinus1Might",
@@ -4708,30 +4752,31 @@ namespace HauntedMansion.Tests
                     "VnOverhaul_RangedShootManiac_ZeroDamageAndPushedBack",
                     $"dmg={maniacShot.damage}, hp={maniac.Health}, room={maniacShot.pushedBackToRoom?.roomName}");
 
-                // Boss movement dice counts: Maniac = 2 dice, Ghost = 2 dice, Minion = 1 dice
+                // Boss movement dice counts: Maniac = 3 dice, Ghost = 3 dice (balanced for [0,0,0,1,1,2])
                 GameObject ghostObj = new GameObject("Test_DiceGhost");
                 ghostObj.transform.SetParent(combatHost.transform, false);
                 GhostController ghostCtrl = ghostObj.AddComponent<GhostController>();
                 ghostCtrl.InitializeGhostStats();
-                Assert(maniacCtrl.GetMovementDiceCount() == 2 && ghostCtrl.GetMovementDiceCount() == 2,
-                    "VnOverhaul_BossMovementDice_Maniac2AndGhost2",
+                Assert(maniacCtrl.GetMovementDiceCount() == 3 && ghostCtrl.GetMovementDiceCount() == 3,
+                    "VnOverhaul_BossMovementDice_Maniac3AndGhost3",
                     $"maniac={maniacCtrl.GetMovementDiceCount()}, ghost={ghostCtrl.GetMovementDiceCount()}");
 
                 int mSteps = maniacCtrl.RollMovementSteps(out int[] mRolls);
                 int gSteps = ghostCtrl.RollMovementSteps(out int[] gRolls);
-                Assert(mRolls.Length == 2 && mSteps >= 1 && gRolls.Length == 2 && gSteps >= 1,
-                    "VnOverhaul_BossMovementRoll_Rolls2DiceMinFloor1");
+                Assert(mRolls.Length == 3 && mSteps >= 1 && gRolls.Length == 3 && gSteps >= 1,
+                    "VnOverhaul_BossMovementRoll_Rolls3DiceMinFloor1");
 
-                // Boss Ambush Dice Duel with Armor reduction (-1) (clear dead-end stun from previous shot first)
+                // Boss Ambush Dice Duel with Armor reduction (-1):
+                // New Boss formula: max(1, 1 + delta - armor) -> delta=2, armor=1 -> damage=2 -> Might=1
                 if (maniac.IsStunned) maniac.TickStun();
                 pStats.ResetStats(); // Might = 3
                 maniac.SetCurrentRoom(r0);
-                maniacCtrl.ExecuteTurn(pTracker, pStats, forcedMoveSteps: 0, forcedAmbushPlayerRoll: 1, forcedAmbushMonsterRoll: 4);
-                // Delta = 3, Armor = 1 -> Damage = 2 -> Might = 1
+                maniacCtrl.ExecuteTurn(pTracker, pStats, forcedMoveSteps: 0, forcedAmbushPlayerRoll: 1, forcedAmbushMonsterRoll: 3);
                 Assert(maniacCtrl.LastAmbushResult.HasValue && maniacCtrl.LastAmbushResult.Value.isAmbush &&
                        maniacCtrl.LastAmbushResult.Value.damage == 2 && pStats.Might == 1,
-                    "VnOverhaul_BossAmbushDiceDuel_AppliesDeltaMinusArmor",
+                    "VnOverhaul_BossAmbushDiceDuel_AppliesBossFormulaWithArmor",
                     $"dmg={maniacCtrl.LastAmbushResult?.damage}, might={pStats.Might}");
+                ItemPickup.ClearAllDroppedItems();
             }
             finally
             {
@@ -4780,12 +4825,12 @@ namespace HauntedMansion.Tests
                        BossProximityIndicatorView.FormatRoomDistanceMessage(MonsterType.Ghost, 0).Contains("ngay trong phòng này"),
                     "VnOverhaul_BossDistanceMessage_VietnameseFormatting");
 
-                // B. 2.5D Dice Tray Overlay synchronous EditMode test
+                // B. 3/4 Isometric Dice Tray Overlay synchronous EditMode test
                 DiceTrayOverlayView tray = uiTestHost.AddComponent<DiceTrayOverlayView>();
                 tray.Initialize(uiTestHost.transform, null, null, null, pixelFont);
                 bool trayCallbackFired = false;
                 tray.ShowSingleRoll("THỬ THÁCH", "Tung 3 viên", new[] { 0, 1, 2 }, 3, "Thành công!", 0f, () => trayCallbackFired = true);
-                Assert(trayCallbackFired && tray.LastLegendText.Contains("0 ×2") && tray.ActivePlayerDiceCount == 3,
+                Assert(trayCallbackFired && tray.LastLegendText.Contains("0 ×3") && tray.ActivePlayerDiceCount == 3,
                     "VnOverhaul_DiceTray25D_SyncResolveAndLegend");
                 tray.Hide();
 
@@ -5061,6 +5106,1114 @@ namespace HauntedMansion.Tests
                         DestroyImmediate(host);
                         RoomEventManager.SetInstance(prevRem2);
                     }
+                }
+            }
+        }
+
+        // =========================================================================
+        // WAVE 2 COMPREHENSIVE VERIFICATION SUITE (ALL 7 WORKSTREAMS)
+        // =========================================================================
+        private void Test_Wave2_Overhaul_Difficulty_Dice34_VisualFixes_And_SecretBossDossier()
+        {
+            Debug.Log("--- Running Wave 2 Difficulty, 3/4 Dice, Visual Fixes & Secret Boss Dossier Tests ---");
+
+            // 1. WallDeadEnd Theming, Upright World Rotation, Tiled DrawMode & 0.5m Inward Inset on Rotated Room
+            {
+                GameObject cryptPf = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Rooms/Room_Crypt.prefab");
+                if (cryptPf != null)
+                {
+                    GameObject roomInst = Instantiate(cryptPf, new Vector3(1400f, 1400f, 0f), Quaternion.identity);
+                    try
+                    {
+                        RoomPiece piece = roomInst.GetComponent<RoomPiece>();
+                        WorldOrientedWallReskin reskin = roomInst.GetComponent<WorldOrientedWallReskin>();
+                        Assert(piece != null && reskin != null && reskin.WallTheme != null, "Wave2_WallDeadEnd_CryptHasWallTheme");
+
+                        // Rotate room 90 deg clockwise, setup exploration doors, and seal one door as dead end
+                        piece.Rotate90Clockwise();
+                        piece.SetupExplorationDoors(null, DoorDirection.North);
+                        ExplorationDoor[] doors = piece.GetExplorationDoors();
+                        ExplorationDoor targetDoor = null;
+                        foreach (var d in doors)
+                        {
+                            if (d != null && !d.IsExplored) { targetDoor = d; break; }
+                        }
+
+                        if (targetDoor != null)
+                        {
+                            DoorDirection worldDir = targetDoor.Direction;
+                            BoxCollider2D blocker = targetDoor.transform.Find("Blocker").GetComponent<BoxCollider2D>();
+                            Vector3 blockerWorldCenter = blocker.transform.TransformPoint(blocker.offset);
+
+                            targetDoor.SealAsDeadEnd();
+                            Physics2D.SyncTransforms();
+
+                            Transform vis = blocker.transform.Find("BrickWallVisual");
+                            SpriteRenderer sr = vis != null ? vis.GetComponent<SpriteRenderer>() : null;
+                            WallSlot expectedSlot = worldDir == DoorDirection.North ? WallSlot.North :
+                                                    worldDir == DoorDirection.East ? WallSlot.East :
+                                                    worldDir == DoorDirection.South ? WallSlot.South : WallSlot.West;
+                            Sprite expectedSprite = (reskin.WallTheme.GetTileForSlot(expectedSlot) as Tile)?.sprite;
+                            Vector2 expectedSize = (worldDir == DoorDirection.North || worldDir == DoorDirection.South)
+                                ? new Vector2(2f, 1f) : new Vector2(1f, 2f);
+                            Vector3 dirVec = worldDir == DoorDirection.North ? Vector3.up :
+                                             worldDir == DoorDirection.East ? Vector3.right :
+                                             worldDir == DoorDirection.South ? Vector3.down : Vector3.left;
+                            Vector3 expectedPos = blockerWorldCenter - dirVec * 0.5f;
+
+                            bool spriteMatch = sr != null && sr.sprite == expectedSprite;
+                            bool drawModeOk = sr != null && sr.drawMode == SpriteDrawMode.Tiled && Vector2.Distance(sr.size, expectedSize) < 0.01f;
+                            bool uprightOk = vis != null && Quaternion.Angle(vis.rotation, Quaternion.identity) < 0.1f && vis.localScale == Vector3.one;
+                            bool insetOk = vis != null && Vector2.Distance(vis.position, expectedPos) < 0.05f;
+
+                            Assert(spriteMatch && drawModeOk && uprightOk && insetOk,
+                                "Wave2_WallDeadEnd_RotatedRoomUsesThemedTiledUprightInsetWall",
+                                $"sprite={spriteMatch}, drawMode={sr?.drawMode} size={sr?.size}, rot={vis?.rotation.eulerAngles.z}, posDelta={(vis != null ? Vector2.Distance(vis.position, expectedPos) : -1f):F3}");
+                        }
+                    }
+                    finally
+                    {
+                        DestroyImmediate(roomInst);
+                    }
+                }
+            }
+
+            // 2. Closed Item Chests hide root item overlay sprite on instantiate & still collect cleanly
+            {
+                string[] itemPaths =
+                {
+                    "Assets/_Game/Prefabs/Items/Pistol.prefab",
+                    "Assets/_Game/Prefabs/Items/Armor.prefab",
+                    "Assets/_Game/Prefabs/Items/LeatherShoes.prefab"
+                };
+                bool allChestsClean = true;
+                foreach (string p in itemPaths)
+                {
+                    GameObject pf = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(p);
+                    if (pf == null) { allChestsClean = false; continue; }
+                    GameObject inst = Instantiate(pf, new Vector3(1500f, 1500f, 0f), Quaternion.identity);
+                    try
+                    {
+                        ItemPickup pickup = inst.GetComponent<ItemPickup>();
+                        SpriteRenderer rootSr = inst.GetComponent<SpriteRenderer>();
+                        pickup.SyncClosedChestRootVisual();
+                        bool closedHidesRoot = pickup.ChestRenderer != null && rootSr != null && !rootSr.enabled && pickup.ChestRenderer.enabled;
+                        if (!closedHidesRoot) allChestsClean = false;
+                    }
+                    finally
+                    {
+                        DestroyImmediate(inst);
+                    }
+                }
+                Assert(allChestsClean, "Wave2_ItemChests_HideRootOverlayWhileClosed");
+            }
+
+            // 3. [0,0,0,1,1,2] Dice Faces, 3/4 Iso Sprites & Hold-to-Shake Manual Throw State
+            {
+                int c0 = 0, c1 = 0, c2 = 0;
+                foreach (int f in DiceSystem.SpecialFaces)
+                {
+                    if (f == 0) c0++;
+                    else if (f == 1) c1++;
+                    else if (f == 2) c2++;
+                }
+                Assert(c0 == 3 && c1 == 2 && c2 == 1, "Wave2_DiceSystem_ExactDistribution_0x3_1x2_2x1",
+                    $"0x{c0}, 1x{c1}, 2x{c2}");
+
+                bool isoSpritesOk = PixelArtUIGenerator.GetIsoDieFaceSprite(0) != null &&
+                                    PixelArtUIGenerator.GetIsoDieFaceSprite(1) != null &&
+                                    PixelArtUIGenerator.GetIsoDieFaceSprite(2) != null &&
+                                    PixelArtUIGenerator.GetIsoDieTumbleFrames().Length == 8 &&
+                                    PixelArtUIGenerator.GetDustRingSprite() != null;
+                Assert(isoSpritesOk, "Wave2_Dice34Iso_FacesTumbleFramesAndDustRingExist");
+
+                GameObject trayHost = new GameObject("Test_Wave2_DiceTrayManual");
+                try
+                {
+                    Canvas c = trayHost.AddComponent<Canvas>();
+                    c.renderMode = RenderMode.ScreenSpaceOverlay;
+                    DiceTrayOverlayView tray = trayHost.AddComponent<DiceTrayOverlayView>();
+                    tray.Initialize(trayHost.transform, null, null, null, null);
+
+                    bool cbFired = false;
+                    tray.ShowSingleRoll("LẮC THỬ", "Giữ Space", new[] { 0, 1, 2 }, 3, "Xong!", 0f, () => cbFired = true,
+                        interactivePlayerThrow: true, forceWaitInEditModeForTest: true);
+                    bool waitingBeforeRelease = tray.IsWaitingForPlayerThrow && !cbFired && tray.HasIsometric34DiceVisuals;
+                    tray.ReleasePlayerThrow(0.8f);
+                    // Same-frame Button.onClick fired by mouse-up release MUST NOT skip the 3/4 dice toss animation!
+                    tray.HandleBackdropClick();
+                    bool noSameFrameMouseSkip = !tray.IsFastSkipRequested;
+                    bool resolvedAfterRelease = !tray.IsWaitingForPlayerThrow && cbFired;
+                    tray.Hide();
+                    Assert(waitingBeforeRelease && resolvedAfterRelease && noSameFrameMouseSkip,
+                        "Wave2_DiceTray_ManualHoldToShakeWaitAndReleaseFlow",
+                        $"waiting={waitingBeforeRelease}, resolved={resolvedAfterRelease}, noSkip={noSameFrameMouseSkip}");
+                }
+                finally
+                {
+                    ModalInputLock.ReleaseAll();
+                    DestroyImmediate(trayHost);
+                }
+            }
+
+            // 4. Boss Difficulty: Min 1 Damage vs Armor, Maniac Might 5, WineCellar Stun-in-Place,
+            //    Ghost 5/5 Reachability, Minion Starting-Revolver Ignore, Ranged 1-Turn Cooldown,
+            //    Ranged Miss Surge, Player-Turn Boss Contact Ambush, & Item Drop + Minimap Marker
+            {
+                GameObject host = new GameObject("Test_Wave2_BossAndDrop");
+                MansionGraph prevG = MansionGraph.Instance;
+                InventoryManager prevI = InventoryManager.Instance;
+                DiceCombatSystem prevC = DiceCombatSystem.Instance;
+                GameManager prevGM = GameManager.Instance;
+                TurnManager prevTM = TurnManager.Instance;
+                HauntSpawnManager prevHSM = HauntSpawnManager.Instance;
+                ScenarioManager prevSM = ScenarioManager.Instance;
+                MansionLightingManager prevLM = MansionLightingManager.Instance;
+                try
+                {
+                    MansionGraph.SetInstance(null);
+                    InventoryManager.SetInstance(null);
+                    DiceCombatSystem.SetInstance(null);
+                    GameManager.SetInstance(null);
+                    TurnManager.SetInstance(null);
+                    HauntSpawnManager.SetInstance(null);
+                    ScenarioManager.SetInstance(null);
+                    MansionLightingManager.SetInstance(null);
+
+                    MansionGraph g = host.AddComponent<MansionGraph>(); MansionGraph.SetInstance(g);
+                    InventoryManager inv = host.AddComponent<InventoryManager>(); InventoryManager.SetInstance(inv);
+                    DiceCombatSystem dcs = host.AddComponent<DiceCombatSystem>(); DiceCombatSystem.SetInstance(dcs);
+                    GameManager gm = host.AddComponent<GameManager>(); GameManager.SetInstance(gm);
+                    TurnManager tm = host.AddComponent<TurnManager>(); TurnManager.SetInstance(tm);
+                    HauntSpawnManager hsm = host.AddComponent<HauntSpawnManager>(); HauntSpawnManager.SetInstance(hsm);
+                    ScenarioManager sm = host.AddComponent<ScenarioManager>(); ScenarioManager.SetInstance(sm);
+                    MansionLightingManager lm = host.AddComponent<MansionLightingManager>(); MansionLightingManager.SetInstance(lm);
+
+                    inv.ResetInventory();
+                    inv.AddItem(new ItemData { itemId = "starting_revolver", itemName = "Old Revolver", itemType = ItemType.Gun, ammo = 4, bonusDice = 1 });
+                    inv.AddItem(new ItemData { itemId = "armor_1", itemName = "Armor", itemType = ItemType.Armor, damageReduction = 1 });
+
+                    RoomZone MakeRm(string name, Vector2 pos, RoomType rt = RoomType.Normal)
+                    {
+                        GameObject go = new GameObject(name);
+                        go.transform.SetParent(host.transform, false);
+                        go.transform.position = pos;
+                        RoomZone z = go.AddComponent<RoomZone>();
+                        z.roomName = name;
+                        z.roomType = rt;
+                        g.RegisterRoom(z);
+                        return z;
+                    }
+
+                    RoomZone rFoyer = MakeRm("Foyer", new Vector2(0, 0), RoomType.Foyer);
+                    RoomZone rArmory = MakeRm("Armory", new Vector2(14, 0), RoomType.Item);
+                    RoomZone rCellar = MakeRm("Wine Cellar", new Vector2(28, 0), RoomType.Event);
+                    RoomZone rCrypt = MakeRm("Crypt", new Vector2(42, 0), RoomType.Event);
+                    g.AddConnection(rFoyer, rArmory);
+                    g.AddConnection(rArmory, rCellar);
+                    g.AddConnection(rCellar, rCrypt);
+
+                    GameObject pObj = new GameObject("Wave2_Player");
+                    pObj.transform.SetParent(host.transform, false);
+                    PlayerStats pStats = pObj.AddComponent<PlayerStats>();
+                    pStats.ResetStats();
+                    PlayerRoomTracker pTrack = pObj.AddComponent<PlayerRoomTracker>();
+                    PlayerGunCombat gunCombat = pObj.AddComponent<PlayerGunCombat>();
+                    pTrack.SetCurrentRoom(rFoyer);
+                    gm.BindPlayerEvents();
+
+                    // A. Minion ignores starting_revolver: 1 chest item (Armor) -> STILL ChasingPlayer; 2nd chest item -> ReturningToGhost!
+                    GameObject minObj = new GameObject("Wave2_Minion");
+                    minObj.transform.SetParent(host.transform, false);
+                    minObj.AddComponent<MonsterStats>();
+                    MinionController minCtrl = minObj.AddComponent<MinionController>();
+                    minCtrl.EvaluateAIState();
+                    bool stillChasesAt1ChestItem = minCtrl.CurrentAIState == MinionAIState.ChasingPlayer && inv.ItemCount == 2 && inv.NonStartingItemCount == 1;
+                    inv.AddItem(new ItemData { itemId = "shoes_1", itemName = "Leather Shoes", itemType = ItemType.Shoes, speedBonus = 1 });
+                    minCtrl.EvaluateAIState();
+                    bool returnsAt2ChestItems = minCtrl.CurrentAIState == MinionAIState.ReturningToGhost && inv.NonStartingItemCount == 2;
+                    Assert(stillChasesAt1ChestItem && returnsAt2ChestItems,
+                        "Wave2_MinionAI_IgnoresStartingRevolverSwitchesAt2ChestItems",
+                        $"chase1={stillChasesAt1ChestItem}, ret2={returnsAt2ChestItems}");
+                    DestroyImmediate(minObj);
+
+                    // B. Boss minimum 1 damage even when delta == 1 and Player wears Armor!
+                    GameObject maniacObj = new GameObject("Wave2_Maniac");
+                    maniacObj.transform.SetParent(host.transform, false);
+                    MonsterStats maniac = maniacObj.AddComponent<MonsterStats>();
+                    maniac.Configure(MonsterType.Maniac, 5, 2, 0, true, 10);
+                    maniac.SetCurrentRoom(rCellar);
+                    pStats.ResetStats(); // Might = 3
+                    DuelResult narrowBossWin = dcs.ExecuteDuelWithRolls(pStats, maniac, pTrack, null, 1, 2, inv, g, isAmbush: true);
+                    Assert(narrowBossWin.damage == 1 && pStats.Might == 2,
+                        "Wave2_BossDamage_Min1EvenWithArmorOnDelta1",
+                        $"dmg={narrowBossWin.damage}, might={pStats.Might}");
+
+                    // C. Heavy Boss hit (delta >= 2) strips 1 non-starting item -> drops to another room -> Minimap shows golden dot!
+                    int nonStartBefore = inv.NonStartingItemCount;
+                    pStats.ResetStats(); // Might = 3
+                    DuelResult heavyHit = dcs.ExecuteDuelWithRolls(pStats, maniac, pTrack, null, 0, 2, inv, g, isAmbush: true);
+                    bool itemStripped = inv.NonStartingItemCount == nonStartBefore - 1 &&
+                                        !string.IsNullOrEmpty(heavyHit.droppedItemName) &&
+                                        heavyHit.droppedToRoom != null &&
+                                        ItemPickup.ActiveDroppedItems.Count >= 1;
+
+                    Canvas mapCanvas = host.AddComponent<Canvas>();
+                    MinimapUIView minimap = host.AddComponent<MinimapUIView>();
+                    minimap.Initialize(host.transform, null);
+                    minimap.RefreshMinimap(g, forceRebuild: true);
+                    bool minimapShowsGoldMarker = minimap.RenderedDroppedItemMarkerCount >= 1;
+                    // Reclaim dropped item -> restores count and clears marker
+                    ItemPickup.ActiveDroppedItems[0].Pickup();
+                    minimap.RefreshMinimap(g, forceRebuild: true);
+                    bool reclaimedOk = inv.NonStartingItemCount == nonStartBefore && minimap.RenderedDroppedItemMarkerCount == 0;
+                    Assert(itemStripped && minimapShowsGoldMarker && reclaimedOk,
+                        "Wave2_ItemDropToRoom_MinimapGoldMarkerAndReclaim",
+                        $"strip={itemStripped}, mapDot={minimapShowsGoldMarker}, reclaim={reclaimedOk}");
+
+                    // D. Ranged 1-Turn Cooldown + Ranged Miss Boss Surge 1 Room Closer
+                    pStats.ResetStats();
+                    pStats.Heal(StatType.Might, 15); // Keep test player alive through random duel roll
+                    gm.SetGamePhase(GamePhase.Haunt);
+                    tm.StartHauntTurns();
+                    pTrack.SetCurrentRoom(rFoyer);
+                    maniac.SetCurrentRoom(rCellar); // 2 rooms east along straight line
+                    bool canShootBefore = gunCombat.CanRangedShootBoss(out _, out _, g, inv);
+                    gunCombat.TryRangedShootBoss(g, inv);
+                    ItemPickup.ClearAllDroppedItems();
+                    bool blockedSameTurn = !gunCombat.CanRangedShootBoss(out _, out _, g, inv) && gunCombat.IsRangedOnCooldown;
+                    gunCombat.TickRangedCooldownOnNewTurn(); // Turn T+1 = 1 reload turn
+                    bool stillCoolingReloadTurn = !gunCombat.CanRangedShootBoss(out _, out _, g, inv) && gunCombat.IsRangedOnCooldown;
+                    gunCombat.TickRangedCooldownOnNewTurn(); // Turn T+2 = ready!
+                    maniac.SetCurrentRoom(rCellar);
+                    bool readyAfterCooldown = gunCombat.CanRangedShootBoss(out _, out _, g, inv) && !gunCombat.IsRangedOnCooldown;
+                    Assert(canShootBefore && blockedSameTurn && stillCoolingReloadTurn && readyAfterCooldown,
+                        "Wave2_RangedShoot_1TurnReloadCooldownCycle",
+                        $"before={canShootBefore}, same={blockedSameTurn}, reload={stillCoolingReloadTurn}, ready={readyAfterCooldown}");
+
+                    pStats.ResetStats();
+                    gm.SetGamePhase(GamePhase.Haunt);
+                    maniac.SetCurrentRoom(rCellar);
+                    DuelResult rangedMiss = dcs.ExecuteDuelWithRolls(pStats, maniac, pTrack, null, 1, 2, inv, g, usingGun: true, isRanged: true);
+                    Assert(rangedMiss.surgedToRoom == rArmory && maniac.CurrentRoom == rArmory,
+                        "Wave2_RangedMiss_BossSurges1RoomCloser",
+                        $"surged={rangedMiss.surgedToRoom?.roomName}, maniacRoom={maniac.CurrentRoom?.roomName}");
+
+                    // E. Player walking into Boss's room during Haunt Player Turn triggers immediate Boss Ambush Duel!
+                    //    AND respects ModalInputLock so it never stacks on top of an open modal!
+                    pStats.ResetStats();
+                    gm.SetGamePhase(GamePhase.Haunt);
+                    if (maniac.IsStunned) maniac.TickStun();
+                    maniac.SetCurrentRoom(rArmory);
+                    pTrack.SetCurrentRoom(rFoyer);
+                    ModalInputLock.Acquire(ModalInputLock.RoomEventLetter);
+                    bool blockedByModal = !pTrack.TryTriggerPlayerContactBossAmbush(rArmory, forcedPlayerRoll: 1, forcedMonsterRoll: 2, graphOverride: g);
+                    ModalInputLock.Release(ModalInputLock.RoomEventLetter);
+                    bool contactTriggered = pTrack.TryTriggerPlayerContactBossAmbush(rArmory, forcedPlayerRoll: 1, forcedMonsterRoll: 2, graphOverride: g);
+                    Assert(blockedByModal && contactTriggered && pStats.Might == 2,
+                        "Wave2_PlayerTurnBossContact_TriggersImmediateAmbushDuel",
+                        $"blockedByModal={blockedByModal}, triggered={contactTriggered}, might={pStats.Might}");
+
+                    // F. Maniac Ambush defense win inside Wine Cellar stuns Maniac IN PLACE (doesn't push out of trap!)
+                    WineCellarTrap cellarTrap = rCellar.gameObject.AddComponent<WineCellarTrap>();
+                    cellarTrap.Configure(rCellar);
+                    pTrack.SetCurrentRoom(rCellar);
+                    maniac.SetCurrentRoom(rCellar);
+                    DuelResult cellarRepel = dcs.ExecuteDuelWithRolls(pStats, maniac, pTrack, null, 5, 2, inv, g, isAmbush: true);
+                    Assert(cellarRepel.isPlayerWinner && maniac.IsStunned && maniac.CurrentRoom == rCellar,
+                        "Wave2_ManiacWineCellarAmbushDefense_StunsInPlace",
+                        $"stunned={maniac.IsStunned}, room={maniac.CurrentRoom?.roomName}");
+                    DestroyImmediate(maniacObj);
+
+                    // G. Maniac Multi-Step Haunt Objective (Trap Locking Pin required before lever pull!)
+                    gm.ResetForNewRun();
+                    sm.ResetScenarios();
+                    sm.TriggerHaunt(ScenarioType.Maniac, rFoyer);
+                    MonsterStats spawnedManiac = hsm.SpawnedBoss;
+                    Assert(spawnedManiac != null && spawnedManiac.Might == 5,
+                        "Wave2_ManiacSpawn_Might5AndPinSpawned", $"might={spawnedManiac?.Might}");
+                    pTrack.SetCurrentRoom(rCellar);
+                    spawnedManiac.SetCurrentRoom(rCellar);
+                    pStats.ResetStats();
+                    bool blockedWithoutPin = !cellarTrap.CheckAndTriggerTrapImmediate(pTrack, spawnedManiac);
+                    TrapLockingPinPickup pinPickup = FindAnyObjectByType<TrapLockingPinPickup>();
+                    bool pinSpawnedInArmory = pinPickup != null && sm.ManiacTrapPinRoom == rArmory;
+                    pinPickup?.CollectPin();
+                    bool triggeredWithPin = sm.HasManiacTrapPin && cellarTrap.CheckAndTriggerTrapImmediate(pTrack, spawnedManiac);
+                    Assert(blockedWithoutPin && pinSpawnedInArmory && triggeredWithPin,
+                        "Wave2_ManiacMultiStep_TrapPinRequiredBeforeWineCellarLever",
+                        $"blocked={blockedWithoutPin}, pinArmory={pinSpawnedInArmory}, triggered={triggeredWithPin}");
+
+                    // H. Boss Active Powers: Maniac Roar (-1 next step) & Ghost Respawn + Dim + Reach 5/5 Soul Power -> GameOver!
+                    gm.ResetForNewRun();
+                    sm.ResetScenarios();
+                    sm.TriggerHaunt(ScenarioType.Maniac, rFoyer);
+                    hsm.SpawnedBoss.SetCurrentRoom(rArmory); // 1 room away (<= 2)
+                    pTrack.SetCurrentRoom(rFoyer);
+                    pStats.ResetStats();
+                    bool roarFired = tm.ExecuteBossActivePower(hsm.SpawnedBoss, pTrack, pStats, g, forcedSanityRollTotal: 1);
+                    Assert(roarFired && tm.PendingNextTurnStepPenalty == 1,
+                        "Wave2_BossActivePower_ManiacRoarAppliesNextTurnStepPenalty",
+                        $"roar={roarFired}, pen={tm.PendingNextTurnStepPenalty}");
+
+                    gm.ResetForNewRun();
+                    sm.ResetScenarios();
+                    sm.TriggerHaunt(ScenarioType.Ghost, rFoyer);
+                    MonsterStats spawnedGhost = hsm.SpawnedBoss;
+                    spawnedGhost.SetCurrentRoom(rArmory);
+                    pTrack.SetCurrentRoom(rFoyer);
+                    // Kill 1 minion so ActiveMinionCount == 1 (< 2)
+                    if (hsm.SpawnedMinions.Count > 0 && hsm.SpawnedMinions[0] != null)
+                        DestroyImmediate(hsm.SpawnedMinions[0].gameObject);
+                    int minBefore = hsm.ActiveMinionCount;
+                    bool ghostPowerFired = tm.ExecuteBossActivePower(spawnedGhost, pTrack, pStats, g);
+                    bool ghostRespawnedMinion = hsm.ActiveMinionCount == minBefore + 1;
+                    bool ghostDimmedLantern = lm.IsLanternDimmed;
+                    // Verify Ghost's 1-turn lantern dim SURVIVES StartPlayerTurn (lasts the FULL player turn!)
+                    tm.StartPlayerTurn();
+                    bool dimSurvivesPlayerTurnStart = lm.IsLanternDimmed && lm.LanternDimTurnsRemaining == 1;
+                    lm.TickLanternDimTurn(); // Simulates EndPlayerTurn tick -> expires cleanly after full turn
+                    bool dimExpiresAfterFullTurn = !lm.IsLanternDimmed;
+                    // Drain Soul Power via Ambush wins up to 5/5 -> Game Over!
+                    pStats.ResetStats();
+                    pStats.Heal(StatType.Sanity, 10); // Keep player alive so 5/5 Soul Power triggers GameOver
+                    spawnedGhost.SetSoulPower(4);
+                    spawnedGhost.SetCurrentRoom(rFoyer);
+                    dcs.ExecuteDuelWithRolls(pStats, spawnedGhost, pTrack, null, 0, 2, inv, g, isAmbush: true);
+                    Assert(ghostPowerFired && ghostRespawnedMinion && ghostDimmedLantern &&
+                           dimSurvivesPlayerTurnStart && dimExpiresAfterFullTurn &&
+                           spawnedGhost.SoulPower == 5 && gm.CurrentPhase == GamePhase.GameOver,
+                        "Wave2_GhostActivePower_RespawnsMinionDimsLanternAndReaches5of5GameOver",
+                        $"fired={ghostPowerFired}, respawn={ghostRespawnedMinion}, dim={ghostDimmedLantern}, survivesStart={dimSurvivesPlayerTurnStart}, expAfter={dimExpiresAfterFullTurn}, soul={spawnedGhost.SoulPower}, phase={gm.CurrentPhase}");
+
+                    // I. Guaranteed Haunt: 1 Maniac Event + 1 Ghost Event triggers Haunt; 11/11 final room guarantees Haunt!
+                    gm.ResetForNewRun();
+                    sm.ResetScenarios();
+                    sm.RegisterEventRoomDiscovery(rCellar, ScenarioType.Maniac);
+                    bool notYetAt1 = !sm.HauntTriggered;
+                    sm.RegisterEventRoomDiscovery(rCrypt, ScenarioType.Ghost);
+                    bool triggeredAt2Mixed = sm.HauntTriggered;
+                    sm.ResetScenarios();
+                    gm.ResetForNewRun();
+                    sm.EnsureHauntTriggeredOnFinalRoom(rCrypt);
+                    bool forcedAtFinalRoom = sm.HauntTriggered;
+                    Assert(notYetAt1 && triggeredAt2Mixed && forcedAtFinalRoom,
+                        "Wave2_GuaranteedHaunt_2ndEventRoomOrFinalRoomAlwaysTriggersHaunt",
+                        $"not1={notYetAt1}, at2={triggeredAt2Mixed}, final={forcedAtFinalRoom}");
+                }
+                finally
+                {
+                    ItemPickup.ClearAllDroppedItems();
+                    DestroyImmediate(host);
+                    MansionGraph.SetInstance(prevG);
+                    InventoryManager.SetInstance(prevI);
+                    DiceCombatSystem.SetInstance(prevC);
+                    GameManager.SetInstance(prevGM);
+                    TurnManager.SetInstance(prevTM);
+                    HauntSpawnManager.SetInstance(prevHSM);
+                    ScenarioManager.SetInstance(prevSM);
+                    MansionLightingManager.SetInstance(prevLM);
+                }
+            }
+
+            // 5. Conservatory Bait Trap (Golden Lure + Speed Dodge Roll -> Permanent Stat Loss on Fail)
+            {
+                GameObject baitHost = new GameObject("Test_Wave2_ConservatoryBait");
+                try
+                {
+                    GameObject flowerObj = new GameObject("ToxicFlower_Bait");
+                    flowerObj.transform.SetParent(baitHost.transform, false);
+                    flowerObj.AddComponent<BoxCollider2D>();
+                    ToxicFlowerHazard hazard = flowerObj.AddComponent<ToxicFlowerHazard>();
+                    hazard.EnsureGoldenLureVisual();
+                    bool hasLureBefore = hazard.HasActiveGoldenLure;
+
+                    GameObject pObj = new GameObject("Bait_Player");
+                    pObj.transform.SetParent(baitHost.transform, false);
+                    PlayerStats ps = pObj.AddComponent<PlayerStats>();
+                    ps.ResetStats(); // Speed = 3, Might = 3
+                    PlayerRoomTracker pt = pObj.AddComponent<PlayerRoomTracker>();
+                    pt.SetSpeedPoints(3);
+
+                    // Roll >= 3: dodge succeeds -> consumes lure, -1 turn step, NO permanent stat loss
+                    hazard.TryApplyHazard(pt, turnOverride: 1, forcedDodgeRollTotal: 3, forcedPermanentPenaltyStat: StatType.Speed);
+                    bool lureConsumed = !hazard.HasActiveGoldenLure && hazard.IsLureConsumed;
+                    bool dodgeDeductedStepOnly = pt.SpeedPoints == 2 && ps.Speed == 3;
+
+                    // Roll <= 2 on Turn 2: permanent -1 Speed real stat loss AND Exploration tracker max speed reflects it!
+                    hazard.TryApplyHazard(pt, turnOverride: 2, forcedDodgeRollTotal: 2, forcedPermanentPenaltyStat: StatType.Speed);
+                    bool failPermanentLoss = ps.Speed == 2 && pt.GetEffectiveMaxSpeedPoints(null) == 2;
+
+                    Assert(hasLureBefore && lureConsumed && dodgeDeductedStepOnly && failPermanentLoss,
+                        "Wave2_ConservatoryBaitTrap_LureConsumedAndPermanentStatLossOnFail",
+                        $"lureBefore={hasLureBefore}, consumed={lureConsumed}, dodge={dodgeDeductedStepOnly}, permLoss={failPermanentLoss}");
+                }
+                finally
+                {
+                    DestroyImmediate(baitHost);
+                }
+            }
+
+            // 6. 4 Random Mansion Ambush Cards (ShadowHand, SwallowingDarkness, CryptScream, RottenFloorboards)
+            {
+                GameObject rndHost = new GameObject("Test_Wave2_RandomMansionEvents");
+                MansionGraph prevG = MansionGraph.Instance;
+                InventoryManager prevI = InventoryManager.Instance;
+                RandomMansionEventManager prevRnd = RandomMansionEventManager.Instance;
+                MansionLightingManager prevLM2 = MansionLightingManager.Instance;
+                try
+                {
+                    MansionGraph.SetInstance(null);
+                    InventoryManager.SetInstance(null);
+                    RandomMansionEventManager.SetInstance(null);
+                    MansionLightingManager.SetInstance(null);
+
+                    MansionGraph g = rndHost.AddComponent<MansionGraph>(); MansionGraph.SetInstance(g);
+                    InventoryManager inv = rndHost.AddComponent<InventoryManager>(); InventoryManager.SetInstance(inv);
+                    RandomMansionEventManager rme = rndHost.AddComponent<RandomMansionEventManager>(); RandomMansionEventManager.SetInstance(rme);
+                    MansionLightingManager lm = rndHost.AddComponent<MansionLightingManager>(); MansionLightingManager.SetInstance(lm);
+
+                    GameObject r1Obj = new GameObject("Study"); r1Obj.transform.SetParent(rndHost.transform, false);
+                    RoomZone r1 = r1Obj.AddComponent<RoomZone>(); r1.roomName = "Study"; g.RegisterRoom(r1);
+                    GameObject r2Obj = new GameObject("Kitchen"); r2Obj.transform.SetParent(rndHost.transform, false);
+                    RoomZone r2 = r2Obj.AddComponent<RoomZone>(); r2.roomName = "Kitchen"; g.RegisterRoom(r2);
+
+                    GameObject pObj = new GameObject("Rnd_Player"); pObj.transform.SetParent(rndHost.transform, false);
+                    PlayerStats ps = pObj.AddComponent<PlayerStats>(); ps.ResetStats();
+                    ps.Heal(StatType.Might, 5); ps.Heal(StatType.Sanity, 5);
+
+                    inv.ResetInventory();
+                    inv.AddItem(new ItemData { itemId = "starting_revolver", itemName = "Old Revolver", itemType = ItemType.Gun, bonusDice = 1 });
+                    inv.AddItem(new ItemData { itemId = "armor_drop", itemName = "Armor", itemType = ItemType.Armor, damageReduction = 1 });
+
+                    // Card 1: ShadowHand fail -> drops Armor to another room!
+                    var c1 = rme.ResolveCardImmediate(RandomMansionCardId.ShadowHand, r1, ps, inv, forcedRollTotal: 1, graphOverride: g);
+                    // Card 2: SwallowingDarkness fail -> dims lantern + -1 Sanity
+                    int sanBefore2 = ps.Sanity;
+                    var c2 = rme.ResolveCardImmediate(RandomMansionCardId.SwallowingDarkness, r1, ps, inv, forcedRollTotal: 1, graphOverride: g);
+                    // Card 3: CryptScream fail -> -1 Sanity
+                    int sanBefore3 = ps.Sanity;
+                    var c3 = rme.ResolveCardImmediate(RandomMansionCardId.CryptScream, r1, ps, inv, forcedRollTotal: 0, graphOverride: g);
+                    // Card 4: RottenFloorboards fail -> -1 Might
+                    int mightBefore4 = ps.Might;
+                    var c4 = rme.ResolveCardImmediate(RandomMansionCardId.RottenFloorboards, r1, ps, inv, forcedRollTotal: 1, graphOverride: g);
+
+                    Assert(c1.droppedItem && inv.NonStartingItemCount == 0 &&
+                           c2.dimmedLantern && lm.IsLanternDimmed && ps.Sanity == sanBefore2 - 2 && // -1 from c2, -1 from c3
+                           c3.damageAmount == 1 && ps.Sanity == sanBefore3 - 1 &&
+                           c4.damagedStat == StatType.Might && ps.Might == mightBefore4 - 1 &&
+                           rme.DrawnCardsCount == 4,
+                        "Wave2_RandomMansionEvents_All4UniqueCardsExecuteCorrectly",
+                        $"c1Drop={c1.droppedItem}, c2Dim={c2.dimmedLantern}, san={ps.Sanity}, might={ps.Might}, count={rme.DrawnCardsCount}");
+                }
+                finally
+                {
+                    ItemPickup.ClearAllDroppedItems();
+                    DestroyImmediate(rndHost);
+                    MansionGraph.SetInstance(prevG);
+                    InventoryManager.SetInstance(prevI);
+                    RandomMansionEventManager.SetInstance(prevRnd);
+                    MansionLightingManager.SetInstance(prevLM2);
+                }
+            }
+
+            // 7. Secret Boss Win-Condition Dossier: STRICTLY HIDDEN in Quest Book & Game Over, UNLOCKED ONLY on Victory!
+            {
+                GameObject secHost = new GameObject("Test_Wave2_SecretBossDossier");
+                GameManager prevGM = GameManager.Instance;
+                ScenarioManager prevSM = ScenarioManager.Instance;
+                QuestJournalManager prevQJM = QuestJournalManager.Instance;
+                try
+                {
+                    Canvas c = secHost.AddComponent<Canvas>();
+                    c.renderMode = RenderMode.ScreenSpaceOverlay;
+                    GameManager.SetInstance(null);
+                    ScenarioManager.SetInstance(null);
+                    QuestJournalManager.SetInstance(null);
+                    GameManager gm = secHost.AddComponent<GameManager>(); GameManager.SetInstance(gm);
+                    ScenarioManager sm = secHost.AddComponent<ScenarioManager>(); ScenarioManager.SetInstance(sm);
+                    QuestJournalManager qjm = secHost.AddComponent<QuestJournalManager>(); QuestJournalManager.SetInstance(qjm);
+
+                    // Check Quest Book during Exploration, Maniac Haunt, and Ghost Haunt: MUST NOT spoil Boss win condition!
+                    bool secretKeptInPlay = true;
+                    foreach (ScenarioType st in new[] { ScenarioType.None, ScenarioType.Maniac, ScenarioType.Ghost })
+                    {
+                        sm.ResetScenarios();
+                        gm.ResetForNewRun();
+                        if (st != ScenarioType.None)
+                        {
+                            gm.SetGamePhase(GamePhase.Haunt);
+                            sm.TriggerHaunt(st, null);
+                        }
+                        MainQuestContent qc = qjm.BuildMainQuestContent();
+                        string allQuestText = $"{qc.headerTitleVn}\n{qc.whatToDoVn}\n{qc.whereToGoVn}\n{qc.whatToFindVn}\n{qc.howToDoItVn}";
+                        if (allQuestText.Contains("ĐIỀU KIỆN THẮNG CỦA BOSS") || allQuestText.Contains("5/5 Sức Mạnh Linh Hồn"))
+                        {
+                            secretKeptInPlay = false;
+                        }
+                    }
+
+                    // Check VictoryBossModalView: hidden on Game Over, revealed with distinct Maniac & Ghost dossiers ONLY on Victory!
+                    VictoryBossModalView vbm = secHost.AddComponent<VictoryBossModalView>();
+                    vbm.Initialize(secHost.transform, null, null);
+                    bool hiddenInitially = !vbm.IsAnyBossVictoryVisible && string.IsNullOrEmpty(vbm.ActiveDisplayedDossierText);
+
+                    vbm.ShowForScenario(ScenarioType.Maniac, "Hạ gục Kẻ Sát Nhân!");
+                    bool maniacDossierRevealed = vbm.IsManiacVictoryVisible &&
+                                                 vbm.ActiveDisplayedDossierText.Contains("ĐIỀU KIỆN THẮNG CỦA BOSS") &&
+                                                 vbm.ActiveDisplayedDossierText.Contains("Sức Mạnh 5") &&
+                                                 vbm.ActiveDisplayedDossierText.Contains("Sát Khí Gầm Rú");
+
+                    vbm.ShowForScenario(ScenarioType.Ghost, "Phong ấn Ác Linh!");
+                    bool ghostDossierRevealed = vbm.IsGhostVictoryVisible &&
+                                                vbm.ActiveDisplayedDossierText.Contains("ĐIỀU KIỆN THẮNG CỦA BOSS") &&
+                                                vbm.ActiveDisplayedDossierText.Contains("5/5 Sức Mạnh Linh Hồn") &&
+                                                vbm.ActiveDisplayedDossierText.Contains("Tắt Lửa");
+
+                    vbm.HideAll();
+                    bool hiddenOnLoss = !vbm.IsAnyBossVictoryVisible && string.IsNullOrEmpty(vbm.ActiveDisplayedDossierText);
+
+                    // Verify LibraryClue.ClueText also keeps Boss win conditions strictly secret!
+                    bool clueNoSpoiler = !LibraryClue.ClueText.Contains("5 Sức Mạnh Linh Hồn") &&
+                                         !LibraryClue.ClueText.Contains("ĐIỀU KIỆN THẮNG CỦA BOSS");
+
+                    // Verify HUD_Canvas LoreToastPanel is parented to HUD_Canvas root (bottom-center, NOT clipped inside top-left HUDPanel!)
+                    GameObject hudPrefabAsset = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/UI/HUD_Canvas.prefab");
+                    bool loreToastAtCanvasRoot = false;
+                    if (hudPrefabAsset != null)
+                    {
+                        HUDCanvasView hudComp = hudPrefabAsset.GetComponent<HUDCanvasView>();
+                        if (hudComp != null && hudComp.LoreToastPanel != null)
+                        {
+                            RectTransform ltRt = hudComp.LoreToastPanel.GetComponent<RectTransform>();
+                            loreToastAtCanvasRoot = hudComp.LoreToastPanel.transform.parent == hudPrefabAsset.transform &&
+                                                    ltRt != null && Mathf.Approximately(ltRt.anchorMin.x, 0.5f) &&
+                                                    Mathf.Approximately(ltRt.anchorMin.y, 0f);
+                        }
+                    }
+
+                    Assert(secretKeptInPlay && clueNoSpoiler && loreToastAtCanvasRoot && hiddenInitially && maniacDossierRevealed && ghostDossierRevealed && hiddenOnLoss,
+                        "Wave2_SecretBossWinCondition_HiddenInPlayAndLoss_UnlockedOnlyOnVictory",
+                        $"playSecret={secretKeptInPlay}, clueSecret={clueNoSpoiler}, toastRoot={loreToastAtCanvasRoot}, init={hiddenInitially}, maniac={maniacDossierRevealed}, ghost={ghostDossierRevealed}, loss={hiddenOnLoss}");
+                }
+                finally
+                {
+                    DestroyImmediate(secHost);
+                    GameManager.SetInstance(prevGM);
+                    ScenarioManager.SetInstance(prevSM);
+                    QuestJournalManager.SetInstance(prevQJM);
+                }
+            }
+        }
+
+        // =========================================================================
+        // PLAYTEST REGRESSION SUITE:
+        // 1. Wine Cellar Lever [E] Priority vs Maniac Combat + Visual Cue States & Rotation
+        // 2. Mirror Room Ritual / Trap Pin / Library Clue [E] Priority vs Ghost/Minion/Maniac Combat + Visual Cue
+        // 3. Raised Dice Roll Thresholds across Room Events, Ambush Cards, Toxic Flower, Maniac Roar, LibraryClue
+        // =========================================================================
+        private void Test_PlaytestFixes_LeverRitualInteractPriority_VisualCues_And_RaisedThresholds()
+        {
+            Debug.Log("--- Running Playtest Fixes: [E] Combat-Yield Priority, Lever/Ritual Cues & Raised Dice Thresholds ---");
+
+            // 1. Wine Cellar Lever [E] Conflict with Maniac Combat + Visual Cue States & Upright Rotation
+            {
+                GameObject cellarPf = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Rooms/Room_WineCellar.prefab");
+                if (cellarPf != null)
+                {
+                    GameObject host = new GameObject("Test_Playtest_WineCellarLeverPriority");
+                    MansionGraph prevG = MansionGraph.Instance;
+                    InventoryManager prevI = InventoryManager.Instance;
+                    DiceCombatSystem prevC = DiceCombatSystem.Instance;
+                    GameManager prevGM = GameManager.Instance;
+                    ScenarioManager prevSM = ScenarioManager.Instance;
+                    HauntSpawnManager prevHSM = HauntSpawnManager.Instance;
+                    TurnManager prevTM = TurnManager.Instance;
+                    try
+                    {
+                        MansionGraph.SetInstance(null);
+                        InventoryManager.SetInstance(null);
+                        DiceCombatSystem.SetInstance(null);
+                        GameManager.SetInstance(null);
+                        ScenarioManager.SetInstance(null);
+                        HauntSpawnManager.SetInstance(null);
+                        TurnManager.SetInstance(null);
+
+                        MansionGraph g = host.AddComponent<MansionGraph>(); MansionGraph.SetInstance(g);
+                        InventoryManager inv = host.AddComponent<InventoryManager>(); InventoryManager.SetInstance(inv);
+                        DiceCombatSystem dcs = host.AddComponent<DiceCombatSystem>(); DiceCombatSystem.SetInstance(dcs);
+                        GameManager gm = host.AddComponent<GameManager>(); GameManager.SetInstance(gm);
+                        ScenarioManager sm = host.AddComponent<ScenarioManager>(); ScenarioManager.SetInstance(sm);
+                        HauntSpawnManager hsm = host.AddComponent<HauntSpawnManager>(); HauntSpawnManager.SetInstance(hsm);
+                        TurnManager tm = host.AddComponent<TurnManager>(); TurnManager.SetInstance(tm);
+
+                        inv.ResetInventory();
+                        inv.AddItem(new ItemData { itemId = "starting_revolver", itemName = "Old Revolver", itemType = ItemType.Gun, ammo = 4, bonusDice = 1 });
+
+                        GameObject armoryObj = new GameObject("Armory");
+                        armoryObj.transform.SetParent(host.transform, false);
+                        armoryObj.transform.position = new Vector3(1786f, 1800f, 0f);
+                        RoomZone armoryZone = armoryObj.AddComponent<RoomZone>();
+                        armoryZone.roomName = "Armory";
+                        armoryZone.roomType = RoomType.Item;
+                        g.RegisterRoom(armoryZone);
+
+                        GameObject cellarInst = Instantiate(cellarPf, new Vector3(1800f, 1800f, 0f), Quaternion.identity);
+                        cellarInst.transform.SetParent(host.transform, false);
+                        RoomPiece cellarPiece = cellarInst.GetComponent<RoomPiece>();
+                        RoomZone cellarZone = cellarPiece.GetRoomZone();
+                        g.RegisterRoom(cellarZone);
+                        g.AddConnection(armoryZone, cellarZone);
+
+                        WineCellarTrap trap = cellarInst.GetComponentInChildren<WineCellarTrap>(true);
+                        UnityEditor.SerializedObject soTrap = new UnityEditor.SerializedObject(trap);
+                        Transform levTr = soTrap.FindProperty("leverHandle").objectReferenceValue as Transform;
+                        BoxCollider2D trapZone = soTrap.FindProperty("maniacTrapZone").objectReferenceValue as BoxCollider2D;
+
+                        GameObject pObj = new GameObject("LeverTest_Player");
+                        pObj.transform.SetParent(host.transform, false);
+                        pObj.AddComponent<BoxCollider2D>();
+                        PlayerStats pStats = pObj.AddComponent<PlayerStats>();
+                        pStats.ResetStats();
+                        PlayerRoomTracker pTrack = pObj.AddComponent<PlayerRoomTracker>();
+                        PlayerGunCombat gunCombat = pObj.AddComponent<PlayerGunCombat>();
+
+                        gm.ResetForNewRun();
+                        sm.ResetScenarios();
+                        sm.TriggerHaunt(ScenarioType.Maniac, cellarZone);
+                        MonsterStats maniac = hsm.SpawnedBoss;
+                        maniac.SetCurrentRoom(cellarZone);
+                        maniac.transform.position = trapZone.transform.position;
+                        pTrack.SetCurrentRoom(cellarZone);
+
+                        // A. Player stands right next to lever (even slightly outside 2x2 box: +1.35m offset) WITHOUT Trap Pin:
+                        //    PlayerGunCombat MUST yield (return false), lever gives missing-pin feedback, cue = LockedNeedsPin!
+                        pObj.transform.position = levTr.position + new Vector3(0f, -1.35f, 0f);
+                        Physics2D.SyncTransforms();
+                        trap.RefreshLeverCueVisual(pTrack, maniac);
+
+                        int duelsFiredAtLever = 0;
+                        dcs.OnDuelCompleted += _ => duelsFiredAtLever++;
+
+                        bool gunBlockedNoPin = !gunCombat.TryAttackMonsterInRoom() && duelsFiredAtLever == 0;
+                        bool trapRejectedNoPin = !trap.CheckAndTriggerTrapImmediate(pTrack, maniac);
+                        bool pinFeedbackShown = trap.LastInteractionFeedback.Contains("Chốt Khóa Mồi Bẫy");
+                        bool cueLocked = trap.CurrentLeverCueState == LeverCueState.LockedNeedsPin &&
+                                         trap.LeverCueObject != null && trap.LeverCueObject.activeSelf &&
+                                         trap.LeverCueRenderer != null && trap.LeverCueLight != null && trap.LeverCueLight.enabled;
+
+                        Assert(gunBlockedNoPin && trapRejectedNoPin && pinFeedbackShown && cueLocked,
+                            "PlaytestFix_WineCellarLever_YieldsGunCombatWithoutPinAndShowsLockedCue",
+                            $"gunBlocked={gunBlockedNoPin}, rejNoPin={trapRejectedNoPin}, fb='{trap.LastInteractionFeedback}', cue={trap.CurrentLeverCueState}");
+
+                        // B. Collect Trap Pin, move Maniac away from drop zone -> cue = ArmedWaitingForManiac, gun STILL yields at lever!
+                        TrapLockingPinPickup pinPickup = FindAnyObjectByType<TrapLockingPinPickup>();
+                        // Verify pin also yields combat while player is standing right on the pin with Maniac in Armory!
+                        maniac.SetCurrentRoom(armoryZone);
+                        pTrack.SetCurrentRoom(armoryZone);
+                        pObj.transform.position = pinPickup.transform.position;
+                        Physics2D.SyncTransforms();
+                        bool gunYieldsAtPin = !gunCombat.TryAttackMonsterInRoom() && duelsFiredAtLever == 0;
+                        pinPickup.CollectPin();
+
+                        pTrack.SetCurrentRoom(cellarZone);
+                        maniac.SetCurrentRoom(cellarZone);
+                        maniac.transform.position = cellarZone.GetCenterPosition() + new Vector2(-4.5f, 4.5f); // outside drop zone
+                        pObj.transform.position = levTr.position + new Vector3(0f, -1.2f, 0f);
+                        Physics2D.SyncTransforms();
+                        trap.RefreshLeverCueVisual(pTrack, maniac);
+                        bool cueArmedWaiting = trap.CurrentLeverCueState == LeverCueState.ArmedWaitingForManiac;
+                        bool gunBlockedWaiting = !gunCombat.TryAttackMonsterInRoom() && duelsFiredAtLever == 0;
+                        bool trapWaitsFeedback = !trap.CheckAndTriggerTrapImmediate(pTrack) &&
+                                                 trap.LastInteractionFeedback.Contains("nhử Kẻ Sát Nhân");
+
+                        Assert(gunYieldsAtPin && cueArmedWaiting && gunBlockedWaiting && trapWaitsFeedback,
+                            "PlaytestFix_WineCellarLever_AndTrapPin_YieldGunCombatAndShowArmedCue",
+                            $"pinYield={gunYieldsAtPin}, armed={cueArmedWaiting}, gunBlk={gunBlockedWaiting}, fb='{trap.LastInteractionFeedback}'");
+
+                        // C. Player walks FAR from lever (opposite corner of Wine Cellar) -> gun combat works normally!
+                        pObj.transform.position = cellarZone.GetCenterPosition() + new Vector2(-4.2f, -4.2f);
+                        Physics2D.SyncTransforms();
+                        bool gunWorksFarFromLever = gunCombat.TryAttackMonsterInRoom() && duelsFiredAtLever == 1;
+                        Assert(gunWorksFarFromLever, "PlaytestFix_WineCellar_GunCombatStillWorksFarFromLever",
+                            $"duels={duelsFiredAtLever}");
+
+                        // D. Maniac steps under chandelier, Player returns to lever -> cue = ReadyToPullNow, gun yields, lever crushes Maniac!
+                        //    Restore player HP & Haunt phase in case Step C's random duel dealt lethal damage.
+                        pStats.ResetStats();
+                        gm.SetGamePhase(GamePhase.Haunt);
+                        maniac.SetCurrentRoom(cellarZone);
+                        maniac.transform.position = trapZone.transform.position;
+                        pTrack.SetCurrentRoom(cellarZone);
+                        pObj.transform.position = levTr.position;
+                        Physics2D.SyncTransforms();
+                        trap.RefreshLeverCueVisual(pTrack, maniac);
+                        bool cueReadyNow = trap.CurrentLeverCueState == LeverCueState.ReadyToPullNow &&
+                                           trap.LeverCueObject.activeSelf && trap.LeverCueLight.enabled;
+                        bool gunYieldsWhenReady = !gunCombat.TryAttackMonsterInRoom() && duelsFiredAtLever == 1;
+                        bool crushed = trap.CheckAndTriggerTrapImmediate(pTrack, maniac);
+                        bool cueOffAfterTrigger = trap.CurrentLeverCueState == LeverCueState.Triggered &&
+                                                  !trap.LeverCueObject.activeSelf && !trap.LeverCueLight.enabled;
+
+                        Assert(cueReadyNow && gunYieldsWhenReady && crushed && maniac.Health == 0 && cueOffAfterTrigger,
+                            "PlaytestFix_WineCellarLever_ReadyCue_YieldsGun_CrushesManiac_DisablesCue",
+                            $"ready={cueReadyNow}, gunYield={gunYieldsWhenReady}, crushed={crushed}, hp={maniac.Health}, off={cueOffAfterTrigger}");
+
+                        // E. Reset & check lever cue badge stays upright across all 4 room rotations, uses Unlit shader + Glow Halo + All 6 Light2D layers
+                        trap.ResetTrap();
+                        bool cueUprightAllRot = true;
+                        for (int r = 0; r < 4; r++)
+                        {
+                            UprightPropVisual up = trap.LeverCueObject != null ? trap.LeverCueObject.GetComponent<UprightPropVisual>() : null;
+                            up?.AlignUpright();
+                            if (trap.LeverCueObject == null || Mathf.Abs(Mathf.DeltaAngle(0f, trap.LeverCueObject.transform.eulerAngles.z)) > 0.5f)
+                                cueUprightAllRot = false;
+                            cellarPiece.Rotate90Clockwise();
+                        }
+                        Assert(cueUprightAllRot, "PlaytestFix_WineCellarLever_CueBadgeStaysUprightAcrossRotations");
+
+                        bool badgeUnlit = trap.LeverCueRenderer != null && trap.LeverCueRenderer.sharedMaterial != null &&
+                                          (trap.LeverCueRenderer.sharedMaterial.shader.name.Contains("Unlit") ||
+                                           trap.LeverCueRenderer.sharedMaterial.shader.name.Contains("Sprites/Default"));
+                        bool haloUnlit = trap.LeverCueGlowRenderer != null && trap.LeverCueGlowRenderer.sharedMaterial != null &&
+                                         (trap.LeverCueGlowRenderer.sharedMaterial.shader.name.Contains("Unlit") ||
+                                          trap.LeverCueGlowRenderer.sharedMaterial.shader.name.Contains("Sprites/Default"));
+                        int cueLightLayers = 0;
+                        if (trap.LeverCueLight != null)
+                        {
+                            UnityEditor.SerializedObject soCueLight = new UnityEditor.SerializedObject(trap.LeverCueLight);
+                            UnityEditor.SerializedProperty pLayers = soCueLight.FindProperty("m_ApplyToSortingLayers");
+                            cueLightLayers = pLayers != null && pLayers.isArray ? pLayers.arraySize : 0;
+                        }
+                        Assert(badgeUnlit && haloUnlit && cueLightLayers == SortingLayer.layers.Length,
+                            "PlaytestFix_WineCellarLever_UnlitCueBadgeAndHalo_AndAllSortingLayersLight2D",
+                            $"badgeUnlit={badgeUnlit}, haloUnlit={haloUnlit}, layers={cueLightLayers}/{SortingLayer.layers.Length}");
+
+                        // F. TrapLockingPinPickup world-up bobbing in a 90-degree rotated room + all-layers Light2D
+                        GameObject rotRoomParent = new GameObject("RotatedArmoryParent");
+                        rotRoomParent.transform.SetParent(host.transform, false);
+                        rotRoomParent.transform.position = new Vector3(1760f, 1800f, 0f);
+                        rotRoomParent.transform.rotation = Quaternion.Euler(0f, 0f, -90f);
+                        GameObject rotZoneObj = new GameObject("ArmoryZone");
+                        rotZoneObj.transform.SetParent(rotRoomParent.transform, false);
+                        RoomZone rotZone = rotZoneObj.AddComponent<RoomZone>();
+                        rotZone.roomName = "Armory";
+                        TrapLockingPinPickup rotPin = TrapLockingPinPickup.SpawnInRoom(rotZone);
+                        Vector3 pinWorldBefore = rotPin.transform.position;
+                        rotPin.ApplyBobPulse(1f);
+                        Vector3 pinWorldDelta = rotPin.transform.position - pinWorldBefore;
+                        int pinLightLayers = 0;
+                        if (rotPin.GlowLight != null)
+                        {
+                            UnityEditor.SerializedObject soPinLight = new UnityEditor.SerializedObject(rotPin.GlowLight);
+                            UnityEditor.SerializedProperty pPinLayers = soPinLight.FindProperty("m_ApplyToSortingLayers");
+                            pinLightLayers = pPinLayers != null && pPinLayers.isArray ? pPinLayers.arraySize : 0;
+                        }
+                        Assert(Mathf.Abs(pinWorldDelta.x) < 0.01f && pinWorldDelta.y > 0.14f && pinLightLayers == SortingLayer.layers.Length,
+                            "PlaytestFix_TrapLockingPin_WorldUpBobInRotatedRoomAndAllLayersLight2D",
+                            $"delta={pinWorldDelta}, layers={pinLightLayers}/{SortingLayer.layers.Length}");
+
+                        // G. Ghost Haunt inside Wine Cellar: lever MUST NOT block fighting Ghost/Minion AND lever cue stays Hidden!
+                        gm.ResetForNewRun();
+                        sm.ResetScenarios();
+                        trap.ResetTrap();
+                        sm.TriggerHaunt(ScenarioType.Ghost, cellarZone);
+                        MonsterStats ghostInCellar = hsm.SpawnedBoss;
+                        ghostInCellar.SetCurrentRoom(cellarZone);
+                        pStats.ResetStats();
+                        pTrack.SetCurrentRoom(cellarZone);
+                        pObj.transform.position = levTr.position;
+                        Physics2D.SyncTransforms();
+                        trap.RefreshLeverCueVisual(pTrack);
+                        int duelsBeforeGhostCellar = duelsFiredAtLever;
+                        bool ghostCombatAllowedAtLever = gunCombat.TryAttackMonsterInRoom() && duelsFiredAtLever == duelsBeforeGhostCellar + 1;
+                        bool leverCueHiddenInGhostHaunt = trap.CurrentLeverCueState == LeverCueState.Hidden &&
+                                                          (trap.LeverCueObject == null || !trap.LeverCueObject.activeSelf);
+                        Assert(ghostCombatAllowedAtLever && leverCueHiddenInGhostHaunt,
+                            "PlaytestFix_GhostHauntInWineCellar_LeverDoesNotBlockCombatAndCueStaysHidden",
+                            $"combatOk={ghostCombatAllowedAtLever}, cue={trap.CurrentLeverCueState}");
+                    }
+                    finally
+                    {
+                        DestroyImmediate(host);
+                        MansionGraph.SetInstance(prevG);
+                        InventoryManager.SetInstance(prevI);
+                        DiceCombatSystem.SetInstance(prevC);
+                        GameManager.SetInstance(prevGM);
+                        ScenarioManager.SetInstance(prevSM);
+                        HauntSpawnManager.SetInstance(prevHSM);
+                        TurnManager.SetInstance(prevTM);
+                    }
+                }
+            }
+
+            // 2. Mirror Room Ritual & LibraryClue [E] Conflict with Ghost/Minion Combat + Visual Cue
+            {
+                GameObject mirrorPf = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Rooms/Room_MirrorRoom.prefab");
+                GameObject libraryPf = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Rooms/Room_Library.prefab");
+                if (mirrorPf != null && libraryPf != null)
+                {
+                    GameObject host = new GameObject("Test_Playtest_GhostScenarioPriority");
+                    MansionGraph prevG = MansionGraph.Instance;
+                    InventoryManager prevI = InventoryManager.Instance;
+                    DiceCombatSystem prevC = DiceCombatSystem.Instance;
+                    GameManager prevGM = GameManager.Instance;
+                    ScenarioManager prevSM = ScenarioManager.Instance;
+                    HauntSpawnManager prevHSM = HauntSpawnManager.Instance;
+                    QuestJournalManager prevQJM = QuestJournalManager.Instance;
+                    RoomEventManager prevREM = RoomEventManager.Instance;
+                    try
+                    {
+                        MansionGraph.SetInstance(null);
+                        InventoryManager.SetInstance(null);
+                        DiceCombatSystem.SetInstance(null);
+                        GameManager.SetInstance(null);
+                        ScenarioManager.SetInstance(null);
+                        HauntSpawnManager.SetInstance(null);
+                        QuestJournalManager.SetInstance(null);
+                        RoomEventManager.SetInstance(null);
+
+                        MansionGraph g = host.AddComponent<MansionGraph>(); MansionGraph.SetInstance(g);
+                        InventoryManager inv = host.AddComponent<InventoryManager>(); InventoryManager.SetInstance(inv);
+                        DiceCombatSystem dcs = host.AddComponent<DiceCombatSystem>(); DiceCombatSystem.SetInstance(dcs);
+                        GameManager gm = host.AddComponent<GameManager>(); GameManager.SetInstance(gm);
+                        ScenarioManager sm = host.AddComponent<ScenarioManager>(); ScenarioManager.SetInstance(sm);
+                        HauntSpawnManager hsm = host.AddComponent<HauntSpawnManager>(); HauntSpawnManager.SetInstance(hsm);
+                        QuestJournalManager qjm = host.AddComponent<QuestJournalManager>(); QuestJournalManager.SetInstance(qjm);
+
+                        GameObject mirrorInst = Instantiate(mirrorPf, new Vector3(1900f, 1800f, 0f), Quaternion.identity);
+                        mirrorInst.transform.SetParent(host.transform, false);
+                        RoomZone mirrorZone = mirrorInst.GetComponent<RoomPiece>().GetRoomZone();
+                        MirrorRoomRitual ritual = mirrorInst.GetComponentInChildren<MirrorRoomRitual>(true);
+                        g.RegisterRoom(mirrorZone);
+
+                        GameObject libInst = Instantiate(libraryPf, new Vector3(1914f, 1800f, 0f), Quaternion.identity);
+                        libInst.transform.SetParent(host.transform, false);
+                        RoomZone libZone = libInst.GetComponent<RoomPiece>().GetRoomZone();
+                        LibraryClue libClue = libInst.GetComponentInChildren<LibraryClue>(true);
+                        g.RegisterRoom(libZone);
+                        g.AddConnection(mirrorZone, libZone);
+
+                        GameObject pObj = new GameObject("GhostTest_Player");
+                        pObj.transform.SetParent(host.transform, false);
+                        pObj.AddComponent<BoxCollider2D>();
+                        PlayerStats pStats = pObj.AddComponent<PlayerStats>();
+                        pStats.ResetStats();
+                        PlayerRoomTracker pTrack = pObj.AddComponent<PlayerRoomTracker>();
+                        PlayerGunCombat gunCombat = pObj.AddComponent<PlayerGunCombat>();
+
+                        gm.ResetForNewRun();
+                        qjm.ResetForNewRun();
+                        sm.ResetScenarios();
+                        sm.TriggerHaunt(ScenarioType.Ghost, mirrorZone);
+                        MonsterStats ghost = hsm.SpawnedBoss;
+                        ghost.SetCurrentRoom(mirrorZone);
+                        pTrack.SetCurrentRoom(mirrorZone);
+
+                        int duelsFired = 0;
+                        dcs.OnDuelCompleted += _ => duelsFired++;
+
+                        // A. Without Clue/3 items: standing directly at the Mirror Portal yields combat; standing far allows combat!
+                        inv.ResetInventory();
+                        inv.AddItem(new ItemData { itemId = "starting_revolver", itemName = "Old Revolver", itemType = ItemType.Gun, bonusDice = 1 });
+                        Transform portalAnchor = mirrorInst.transform.Find("MirrorPortalFinale/PortalArchDoor");
+                        pObj.transform.position = portalAnchor.position + new Vector3(0f, -1.0f, 0f);
+                        Physics2D.SyncTransforms();
+                        ritual.RefreshRitualCueVisual(pTrack, inv);
+                        bool ritualCueVisibleInHaunt = ritual.RitualCueObject != null && ritual.RitualCueObject.activeSelf;
+                        bool combatYieldsAtPortal = !gunCombat.TryAttackMonsterInRoom() && duelsFired == 0;
+
+                        pObj.transform.position = mirrorZone.GetCenterPosition() + new Vector2(3.5f, -4.0f); // far from portal
+                        Physics2D.SyncTransforms();
+                        bool combatWorksFarFromPortal = gunCombat.TryAttackMonsterInRoom() && duelsFired == 1;
+
+                        // B. With LibraryClue + 3 items AND Ghost still in Mirror Room: combat ALWAYS yields anywhere in Mirror Room & ritual wins!
+                        ghost.Configure(MonsterType.Ghost, 4, 3, 2, false, 6);
+                        ghost.SetCurrentRoom(mirrorZone);
+                        pStats.ResetStats();
+                        gm.SetGamePhase(GamePhase.Haunt);
+                        qjm.RecordLibraryClue(LibraryClue.ClueText);
+                        inv.AddItem(new ItemData { itemId = "i2", itemName = "Armor", itemType = ItemType.Armor });
+                        inv.AddItem(new ItemData { itemId = "i3", itemName = "Shoes", itemType = ItemType.Shoes });
+                        bool combatYieldsWhenRitualReady = !gunCombat.TryAttackMonsterInRoom() && duelsFired == 1;
+                        bool ritualSucceeded = ritual.TryPerformRitual(pTrack, inv);
+                        bool ritualCueHiddenAfterWin = ritual.RitualCueObject == null || !ritual.RitualCueObject.activeSelf;
+
+                        Assert(ritualCueVisibleInHaunt && combatYieldsAtPortal && combatWorksFarFromPortal &&
+                               combatYieldsWhenRitualReady && ritualSucceeded && gm.CurrentPhase == GamePhase.Victory && ritualCueHiddenAfterWin,
+                            "PlaytestFix_MirrorRoomRitual_YieldsCombatWithGhostInRoom_AndVisualCue",
+                            $"cueVis={ritualCueVisibleInHaunt}, atPortal={combatYieldsAtPortal}, far={combatWorksFarFromPortal}, readyYield={combatYieldsWhenRitualReady}, won={ritualSucceeded}, cueOff={ritualCueHiddenAfterWin}");
+
+                        // C. LibraryClue direct interaction in Room_Library yields combat when Ghost is in Library + requires roll >= 3!
+                        gm.ResetForNewRun();
+                        gm.SetGamePhase(GamePhase.Haunt);
+                        ghost.Configure(MonsterType.Ghost, 4, 3, 2, false, 6);
+                        ghost.SetCurrentRoom(libZone);
+                        pTrack.SetCurrentRoom(libZone);
+                        pObj.transform.position = libClue.transform.position;
+                        Physics2D.SyncTransforms();
+                        int duelsBeforeClue = duelsFired;
+                        bool combatYieldsAtLibraryClue = !gunCombat.TryAttackMonsterInRoom() && duelsFired == duelsBeforeClue;
+                        bool clueThresholdIs3 = libClue.RequiredSanityRoll == 3;
+                        bool roll2FailsClue = !libClue.TryInvestigateLibrary(pTrack, forcedRoll: 2) && !libClue.IsCollected;
+                        bool roll3PassesClue = libClue.TryInvestigateLibrary(pTrack, forcedRoll: 3) && libClue.IsCollected;
+
+                        Assert(combatYieldsAtLibraryClue && clueThresholdIs3 && roll2FailsClue && roll3PassesClue,
+                            "PlaytestFix_LibraryClue_YieldsCombatAndRequiresRoll3",
+                            $"yield={combatYieldsAtLibraryClue}, req={libClue.RequiredSanityRoll}, f2={roll2FailsClue}, p3={roll3PassesClue}");
+
+                        // D. Mirror Room Event prop (Prop_Haunted_Mirror) is NOT blocked by MirrorRoomRitual portal radius during Ghost Haunt
+                        //    when missing requirements, AND Ritual cue uses Unlit material + Glow Halo!
+                        gm.ResetForNewRun();
+                        qjm.ResetForNewRun();
+                        sm.ResetScenarios();
+                        ritual.ResetRitual();
+                        inv.ResetInventory();
+                        inv.AddItem(new ItemData { itemId = "starting_revolver", itemName = "Old Revolver", itemType = ItemType.Gun, bonusDice = 1 });
+                        sm.TriggerHaunt(ScenarioType.Ghost, mirrorZone);
+                        RoomEventManager remGhost = host.AddComponent<RoomEventManager>();
+                        RoomEventManager.SetInstance(remGhost);
+                        remGhost.ResetForNewRun();
+                        RoomEventInteractable mirrorEvt = mirrorInst.GetComponentInChildren<RoomEventInteractable>(true);
+                        pTrack.SetCurrentRoom(mirrorZone);
+                        pObj.transform.position = mirrorEvt.transform.position;
+                        Physics2D.SyncTransforms();
+                        ritual.RefreshRitualCueVisual(pTrack, inv);
+                        bool propNotInterceptedByPortal = !ritual.IsPlayerAtRitualPortal(pTrack) && !ritual.ShouldClaimInteractKey(pTrack, inv);
+                        bool ritualCueUnlit = ritual.RitualCueRenderer != null && ritual.RitualCueRenderer.sharedMaterial != null &&
+                                              (ritual.RitualCueRenderer.sharedMaterial.shader.name.Contains("Unlit") ||
+                                               ritual.RitualCueRenderer.sharedMaterial.shader.name.Contains("Sprites/Default")) &&
+                                              ritual.RitualCueGlowRenderer != null && ritual.RitualCueGlowRenderer.gameObject.activeSelf;
+                        Assert(propNotInterceptedByPortal && ritualCueUnlit,
+                            "PlaytestFix_MirrorRoomEventProp_NotInterceptedByPortalRadius_AndRitualCueUnlit",
+                            $"notIntercepted={propNotInterceptedByPortal}, cueUnlit={ritualCueUnlit}");
+
+                        // E. Ghost Haunt in Room_Library with RoomEventManager ACTIVE & Ghost camping Library:
+                        //    standing right at ClueVisual yields PlayerGunCombat and lets RoomEventInteractable grant the Library Clue!
+                        DestroyImmediate(libInst);
+                        GameObject freshLibInst = Instantiate(libraryPf, new Vector3(1914f, 1800f, 0f), Quaternion.identity);
+                        freshLibInst.transform.SetParent(host.transform, false);
+                        RoomZone freshLibZone = freshLibInst.GetComponent<RoomPiece>().GetRoomZone();
+                        g.RegisterRoom(freshLibZone);
+                        MonsterStats ghostInLib = hsm.SpawnedBoss;
+                        ghostInLib.Configure(MonsterType.Ghost, 4, 3, 2, false, 6);
+                        ghostInLib.SetCurrentRoom(freshLibZone);
+                        RoomEventInteractable libEvt = freshLibInst.GetComponentInChildren<RoomEventInteractable>(true);
+                        pStats.ResetStats();
+                        pTrack.SetCurrentRoom(freshLibZone);
+                        pObj.transform.position = libEvt.transform.position;
+                        Physics2D.SyncTransforms();
+                        int duelsBeforeLibEvt = duelsFired;
+                        bool combatYieldsForGhostHauntLibEvent = !gunCombat.TryAttackMonsterInRoom() && duelsFired == duelsBeforeLibEvt;
+                        bool libEvtTriggeredWithGhostPresent = libEvt.TryTriggerInteraction(pTrack) && MirrorRoomRitual.HasCollectedLibraryClue();
+                        Assert(combatYieldsForGhostHauntLibEvent && libEvtTriggeredWithGhostPresent,
+                            "PlaytestFix_GhostHauntLibraryClueEvent_YieldsCombatAndGrantsClueWithGhostPresent",
+                            $"yield={combatYieldsForGhostHauntLibEvent}, triggered={libEvtTriggeredWithGhostPresent}, hasClue={MirrorRoomRitual.HasCollectedLibraryClue()}");
+                    }
+                    finally
+                    {
+                        DestroyImmediate(host);
+                        MansionGraph.SetInstance(prevG);
+                        InventoryManager.SetInstance(prevI);
+                        DiceCombatSystem.SetInstance(prevC);
+                        GameManager.SetInstance(prevGM);
+                        ScenarioManager.SetInstance(prevSM);
+                        HauntSpawnManager.SetInstance(prevHSM);
+                        QuestJournalManager.SetInstance(prevQJM);
+                        RoomEventManager.SetInstance(prevREM);
+                    }
+                }
+            }
+
+            // 3. Raised Dice Roll Thresholds: Room Events (<=2 Low, ==3 Mid, >=4 High),
+            //    4 Random Ambush Cards (>=3), Toxic Flower (>=3), Maniac Roar (>=3), & UI Letter Text
+            {
+                bool tiersOk = RoomEventCatalog.ClassifyRollTotal(0) == RoomEventTier.Low &&
+                               RoomEventCatalog.ClassifyRollTotal(1) == RoomEventTier.Low &&
+                               RoomEventCatalog.ClassifyRollTotal(2) == RoomEventTier.Low &&
+                               RoomEventCatalog.ClassifyRollTotal(3) == RoomEventTier.Mid &&
+                               RoomEventCatalog.ClassifyRollTotal(4) == RoomEventTier.High &&
+                               RoomEventCatalog.ClassifyRollTotal(5) == RoomEventTier.High;
+                Assert(tiersOk, "PlaytestFix_RoomEventThresholds_LowLE2_Mid3_HighGE4");
+
+                bool allAmbushCardsThreshold3 = true;
+                foreach (var card in RandomMansionEventManager.AllCards)
+                {
+                    if (card.passThreshold != 3) allAmbushCardsThreshold3 = false;
+                }
+                Assert(allAmbushCardsThreshold3, "PlaytestFix_RandomAmbushCards_AllPassThreshold3");
+
+                GameObject host = new GameObject("Test_Playtest_Thresholds");
+                RandomMansionEventManager prevRme = RandomMansionEventManager.Instance;
+                MansionLightingManager prevLm = MansionLightingManager.Instance;
+                TurnManager prevTm = TurnManager.Instance;
+                try
+                {
+                    RandomMansionEventManager.SetInstance(null);
+                    MansionLightingManager.SetInstance(null);
+                    TurnManager.SetInstance(null);
+
+                    RandomMansionEventManager rme = host.AddComponent<RandomMansionEventManager>(); RandomMansionEventManager.SetInstance(rme);
+                    MansionLightingManager lm = host.AddComponent<MansionLightingManager>(); MansionLightingManager.SetInstance(lm);
+                    TurnManager tm = host.AddComponent<TurnManager>(); TurnManager.SetInstance(tm);
+
+                    GameObject rmObj = new GameObject("Study"); rmObj.transform.SetParent(host.transform, false);
+                    RoomZone rmZone = rmObj.AddComponent<RoomZone>(); rmZone.roomName = "Study";
+
+                    GameObject pObj = new GameObject("Thresh_Player"); pObj.transform.SetParent(host.transform, false);
+                    PlayerStats ps = pObj.AddComponent<PlayerStats>(); ps.ResetStats(); ps.Heal(StatType.Sanity, 5);
+                    PlayerRoomTracker pt = pObj.AddComponent<PlayerRoomTracker>(); pt.SetCurrentRoom(rmZone);
+
+                    // Ambush Card: Roll 2 FAILS, Roll 3 PASSES
+                    var failCard = rme.ResolveCardImmediate(RandomMansionCardId.CryptScream, rmZone, ps, null, forcedRollTotal: 2);
+                    var passCard = rme.ResolveCardImmediate(RandomMansionCardId.RottenFloorboards, rmZone, ps, null, forcedRollTotal: 3);
+                    Assert(!failCard.passed && passCard.passed,
+                        "PlaytestFix_AmbushCards_Roll2Fails_Roll3Passes",
+                        $"r2Pass={failCard.passed}, r3Pass={passCard.passed}");
+
+                    // Maniac Roar: Roll 2 PANICS (+1 penalty), Roll 3 RESISTS (0 penalty)
+                    GameObject bossObj = new GameObject("Roar_Maniac"); bossObj.transform.SetParent(host.transform, false);
+                    MonsterStats maniac = bossObj.AddComponent<MonsterStats>();
+                    maniac.Configure(MonsterType.Maniac, 5, 2, 0, true, 10);
+                    maniac.SetCurrentRoom(rmZone);
+
+                    tm.ResetForNewRun();
+                    tm.ExecuteBossActivePower(maniac, pt, ps, null, forcedSanityRollTotal: 2);
+                    bool roar2Panicked = tm.PendingNextTurnStepPenalty == 1;
+                    tm.ResetForNewRun();
+                    tm.ExecuteBossActivePower(maniac, pt, ps, null, forcedSanityRollTotal: 3);
+                    bool roar3Resisted = tm.PendingNextTurnStepPenalty == 0;
+                    Assert(roar2Panicked && roar3Resisted,
+                        "PlaytestFix_ManiacRoar_Roll2Panics_Roll3Resists",
+                        $"r2={roar2Panicked}, r3={roar3Resisted}");
+
+                    // UI RoomEventLetterView reflects updated thresholds (>= 4, = 3, <= 2) and Ambush (>= 3, <= 2)
+                    Canvas cv = host.AddComponent<Canvas>();
+                    cv.renderMode = RenderMode.ScreenSpaceOverlay;
+                    RoomEventLetterView letter = host.AddComponent<RoomEventLetterView>();
+                    letter.Initialize(host.transform, null);
+                    RoomEventCatalog.TryGetEvent("Study", out RoomEventDefinition studyDef);
+                    letter.Show(studyDef, 3, null);
+                    bool roomLetterUiUpdated = letter.DisplayedChallengeInfo.Contains(">= 4") &&
+                                               letter.DisplayedChallengeInfo.Contains("= 3") &&
+                                               letter.DisplayedChallengeInfo.Contains("<= 2");
+                    letter.Hide();
+                    letter.ShowAmbushCard(RandomMansionEventManager.GetDefinition(RandomMansionCardId.CryptScream), 3, null);
+                    bool ambushLetterUiUpdated = letter.DisplayedChallengeInfo.Contains(">= 3") &&
+                                                 letter.DisplayedChallengeInfo.Contains("<= 2");
+                    letter.Hide();
+
+                    Assert(roomLetterUiUpdated && ambushLetterUiUpdated,
+                        "PlaytestFix_RoomEventLetterView_DisplaysRaisedThresholdsAccurately",
+                        $"roomUi={roomLetterUiUpdated}, ambushUi={ambushLetterUiUpdated}");
+                }
+                finally
+                {
+                    ModalInputLock.ReleaseAll();
+                    DestroyImmediate(host);
+                    RandomMansionEventManager.SetInstance(prevRme);
+                    MansionLightingManager.SetInstance(prevLm);
+                    TurnManager.SetInstance(prevTm);
                 }
             }
         }

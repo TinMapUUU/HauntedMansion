@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Tilemaps;
 
 public class DeadEndDoorHandler : MonoBehaviour
 {
@@ -10,8 +11,9 @@ public class DeadEndDoorHandler : MonoBehaviour
     public bool IsSealed => isSealed;
 
     /// <summary>
-    /// Converts this door into a solid brick wall ("Mảng tường gạch phẳng lì").
-    /// Disables exploration triggers, activates solid collider blocker, and updates visual.
+    /// Converts this door into a solid wall matching the parent room's WorldOrientedWallReskin
+    /// WallThemeSO (world-oriented, upright, SpriteDrawMode.Tiled, flush on the ±6.5m perimeter wall),
+    /// or falls back to the standalone brick wall sprite when no parent theme exists.
     /// </summary>
     public void ConvertToSolidWall(Sprite defaultWallSprite = null)
     {
@@ -48,7 +50,7 @@ public class DeadEndDoorHandler : MonoBehaviour
         solidCollider.isTrigger = false;
         solidCollider.enabled = true;
 
-        // 3. Update Visuals to solid brick wall
+        // 3. Update Visuals to solid wall
         Transform visual = transform.Find("BrickWallVisual") ?? solidCollider.transform.Find("BrickWallVisual");
         if (visual == null)
         {
@@ -62,6 +64,58 @@ public class DeadEndDoorHandler : MonoBehaviour
         if (renderer == null)
             renderer = visual.gameObject.AddComponent<SpriteRenderer>();
 
+        renderer.sortingLayerName = "Walls";
+        renderer.sortingOrder = 5;
+        renderer.enabled = true;
+
+        // Match URP 2D lighting of the parent room's Tilemap_Walls so sealed dead-end walls don't glow unlit.
+        Material wallMaterial = ResolveParentWallMaterial();
+        if (wallMaterial != null && (renderer.sharedMaterial == null || renderer.sharedMaterial.name == "Sprites-Default"))
+        {
+            renderer.sharedMaterial = wallMaterial;
+        }
+
+        // Check if parent room has Strategy A WorldOrientedWallReskin + WallThemeSO
+        WorldOrientedWallReskin reskin = GetComponentInParent<WorldOrientedWallReskin>();
+        if (reskin != null && reskin.WallTheme != null)
+        {
+            DoorDirection worldDir = ResolveWorldDoorDirection(explorationDoor);
+            WallSlot worldSlot = DoorDirectionToWallSlot(worldDir);
+            Tile themedTile = reskin.WallTheme.GetTileForSlot(worldSlot) as Tile;
+            Sprite themedSprite = themedTile != null ? themedTile.sprite : null;
+
+            if (themedSprite != null)
+            {
+                bool isHorizontal = worldDir == DoorDirection.North || worldDir == DoorDirection.South;
+                Vector2 worldOpeningSize = isHorizontal ? new Vector2(2f, 1f) : new Vector2(1f, 2f);
+                Vector2 worldDirVec = DoorDirectionToVector(worldDir);
+
+                renderer.sprite = themedSprite;
+                renderer.color = Color.white;
+                renderer.drawMode = SpriteDrawMode.Tiled;
+                renderer.size = worldOpeningSize;
+
+                // Keep wall sprite upright in world space regardless of parent room rotation
+                visual.rotation = Quaternion.identity;
+                visual.localScale = Vector3.one;
+
+                // Offset 0.5m inward along -worldDir so the 1m-thick wall sits flush on the ±6.5m perimeter
+                // instead of overhanging 0.5m across the ±7.0m room seam.
+                Vector3 blockerWorldCenter = solidCollider.transform.TransformPoint(solidCollider.offset);
+                Vector3 inwardOffset = new Vector3(-worldDirVec.x * 0.5f, -worldDirVec.y * 0.5f, 0f);
+                visual.position = blockerWorldCenter + inwardOffset;
+
+                SpriteRenderer themedDoorRenderer = GetComponent<SpriteRenderer>();
+                if (themedDoorRenderer != null)
+                    themedDoorRenderer.enabled = false;
+
+                gameObject.name = gameObject.name + "_DeadEndSealed";
+                Debug.Log($"[DeadEndDoorHandler] Door '{gameObject.name}' sealed with themed {worldSlot} wall sprite ({reskin.WallTheme.name}).");
+                return;
+            }
+        }
+
+        // Standalone / unthemed fallback (preserves standalone dead-end wall behavior)
         if (brickWallSprite == null)
             brickWallSprite = defaultWallSprite;
 
@@ -70,16 +124,6 @@ public class DeadEndDoorHandler : MonoBehaviour
             : Resources.Load<Sprite>("Square") ?? FindDefaultSquare();
         renderer.color = brickWallSprite != null ? Color.white : wallColor;
         renderer.drawMode = SpriteDrawMode.Simple;
-        renderer.sortingLayerName = "Walls";
-        renderer.sortingOrder = 5;
-        renderer.enabled = true;
-
-        // Match URP 2D lighting of the parent room's Tilemap_Walls so sealed dead-end bricks don't glow unlit.
-        Material wallMaterial = ResolveParentWallMaterial();
-        if (wallMaterial != null && (renderer.sharedMaterial == null || renderer.sharedMaterial.name == "Sprites-Default"))
-        {
-            renderer.sharedMaterial = wallMaterial;
-        }
 
         // Size the visual to the full door-opening width/height, NOT the thin physics blocker.
         // The blocker stays thin (0.2m) so physics are correct; the visual fills the gap properly (2m wide or tall).
@@ -119,13 +163,69 @@ public class DeadEndDoorHandler : MonoBehaviour
         Debug.Log($"[DeadEndDoorHandler] Door '{gameObject.name}' successfully converted into solid wall ('Mảng tường gạch phẳng lì').");
     }
 
+    private DoorDirection ResolveWorldDoorDirection(ExplorationDoor explorationDoor)
+    {
+        RoomPiece parentRoom = GetComponentInParent<RoomPiece>();
+        DoorMarker marker = GetComponent<DoorMarker>();
+        if (parentRoom != null && marker != null)
+        {
+            int steps = parentRoom.SyncRotationStepsFromTransform();
+            return parentRoom.RotateDirection(marker.Direction, steps);
+        }
+
+        if (explorationDoor != null)
+        {
+            return explorationDoor.Direction;
+        }
+
+        if (marker != null)
+        {
+            return marker.Direction;
+        }
+
+        // Geometric fallback relative to parent room center
+        if (parentRoom != null)
+        {
+            Vector2 delta = (Vector2)(transform.position - parentRoom.GetVisualCenter());
+            if (Mathf.Abs(delta.x) >= Mathf.Abs(delta.y))
+                return delta.x >= 0f ? DoorDirection.East : DoorDirection.West;
+            return delta.y >= 0f ? DoorDirection.North : DoorDirection.South;
+        }
+
+        return DoorDirection.North;
+    }
+
+    private static WallSlot DoorDirectionToWallSlot(DoorDirection dir)
+    {
+        switch (dir)
+        {
+            case DoorDirection.North: return WallSlot.North;
+            case DoorDirection.East: return WallSlot.East;
+            case DoorDirection.South: return WallSlot.South;
+            case DoorDirection.West: return WallSlot.West;
+            default: return WallSlot.North;
+        }
+    }
+
+    private static Vector2 DoorDirectionToVector(DoorDirection dir)
+    {
+        switch (dir)
+        {
+            case DoorDirection.North: return Vector2.up;
+            case DoorDirection.East: return Vector2.right;
+            case DoorDirection.South: return Vector2.down;
+            case DoorDirection.West: return Vector2.left;
+            default: return Vector2.up;
+        }
+    }
+
     private Material ResolveParentWallMaterial()
     {
         RoomPiece parentRoom = GetComponentInParent<RoomPiece>();
         if (parentRoom == null)
             return null;
 
-        UnityEngine.Tilemaps.TilemapRenderer[] tilemapRenderers = parentRoom.GetComponentsInChildren<UnityEngine.Tilemaps.TilemapRenderer>(true);
+        TilemapRenderer[] tilemapRenderers = parentRoom.GetComponentsInChildren<TilemapRenderer>(true);
         foreach (var tr in tilemapRenderers)
         {
             if (tr != null && tr.name == "Tilemap_Walls" && tr.sharedMaterial != null)

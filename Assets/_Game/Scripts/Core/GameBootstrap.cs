@@ -107,6 +107,13 @@ namespace HauntedMansion.Core
                 obj.AddComponent<RoomEventManager>();
             }
 
+            if (RandomMansionEventManager.Instance == null)
+            {
+                GameObject obj = new GameObject("RandomMansionEventManager");
+                obj.transform.SetParent(managersRoot.transform);
+                obj.AddComponent<RandomMansionEventManager>();
+            }
+
             if (QuestJournalManager.Instance == null)
             {
                 GameObject obj = new GameObject("QuestJournalManager");
@@ -164,7 +171,7 @@ namespace HauntedMansion.Core
                 itemType = ItemType.Gun,
                 ammo = 4,
                 bonusDice = 1,
-                description = "Súng lục cổ đạn vô hạn (∞). Cộng +1 viên xúc xắc khi giao tranh và cho phép bắn tầm xa 1–2 phòng."
+                description = "Súng lục cổ đạn VÔ HẠN. Cộng +1 viên xúc xắc khi giao tranh và cho phép bắn tầm xa 1–2 phòng (hồi chiêu 1 lượt)."
             };
             inv.AddItem(startingGun);
         }

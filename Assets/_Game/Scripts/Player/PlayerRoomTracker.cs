@@ -1,8 +1,14 @@
 using System;
 using UnityEngine;
 using TMPro;
+using HauntedMansion.Combat;
+using HauntedMansion.Core;
+using HauntedMansion.Effects;
+using HauntedMansion.Enemy;
 using HauntedMansion.Items;
 using HauntedMansion.Events;
+using HauntedMansion.Player;
+using HauntedMansion.Scenario;
 
 public class PlayerRoomTracker : MonoBehaviour
 {
@@ -56,8 +62,10 @@ public class PlayerRoomTracker : MonoBehaviour
 
     public int GetEffectiveMaxSpeedPoints(InventoryManager inventory)
     {
+        PlayerStats ps = GetComponent<PlayerStats>();
+        int baseSpeed = ps != null ? ps.Speed : maxSpeedPoints;
         int bonus = inventory != null ? inventory.SpeedBonus : 0;
-        return Mathf.Max(1, maxSpeedPoints + bonus);
+        return Mathf.Max(1, baseSpeed + bonus);
     }
 
     public void BindInventory(InventoryManager inventory = null)
@@ -141,6 +149,11 @@ public class PlayerRoomTracker : MonoBehaviour
         else
         {
             speedPoints = GetEffectiveMaxSpeedPoints(activeInv);
+            // In Exploration phase (no TurnManager Haunt turns), tick lantern dim on turn replenish
+            if (GameManager.Instance == null || GameManager.Instance.CurrentPhase == GamePhase.Exploration)
+            {
+                MansionLightingManager.Instance?.TickLanternDimTurn();
+            }
         }
 
         UpdateSpeedUI();
@@ -210,6 +223,91 @@ public class PlayerRoomTracker : MonoBehaviour
         {
             roomEvent.TriggerEvent();
         }
+
+        // Guarantee Haunt activation if exploration has reached 11/11 lockdown without Haunt starting yet
+        if (ScenarioManager.Instance != null && !ScenarioManager.Instance.HauntTriggered)
+        {
+            RoomPlacementManager rpm = FindAnyObjectByType<RoomPlacementManager>();
+            if (rpm != null && (rpm.IsLockdown || rpm.PlacedRoomsCount >= rpm.MaxTotalRooms))
+            {
+                ScenarioManager.Instance.EnsureHauntTriggeredOnFinalRoom(enteredRoom);
+            }
+        }
+
+        // Haunt Player Turn: walking into an alive, non-stunned Boss's room immediately triggers Boss Ambush Dice Duel!
+        bool ambushed = false;
+        if (previousRoom != null && previousRoom != enteredRoom)
+        {
+            ambushed = TryTriggerPlayerContactBossAmbush(enteredRoom);
+        }
+
+        // Random Mansion Ambush Cards (~38% on first entry of non-Foyer rooms, never overlapping modals)
+        if (!ambushed && previousRoom != null && previousRoom != enteredRoom && RandomMansionEventManager.Instance != null)
+        {
+            RandomMansionEventManager.Instance.TryTriggerOnRoomEntry(enteredRoom, GetComponent<PlayerStats>(), InventoryManager.Instance);
+        }
+    }
+
+    /// <summary>
+    /// If Player walks into Boss's room during Haunt Player Turn (and Boss is alive & not stunned),
+    /// immediately triggers a Boss Ambush Dice Duel so players cannot walk past the Boss for free.
+    /// </summary>
+    public bool TryTriggerPlayerContactBossAmbush(
+        RoomZone enteredRoom,
+        int? forcedPlayerRoll = null,
+        int? forcedMonsterRoll = null,
+        MansionGraph graphOverride = null)
+    {
+        if (enteredRoom == null || ModalInputLock.IsAnyModalOpen)
+            return false;
+
+        if (GameManager.Instance == null || GameManager.Instance.CurrentPhase != GamePhase.Haunt)
+            return false;
+
+        if (TurnManager.Instance != null && TurnManager.Instance.CurrentPhase != TurnPhase.PlayerTurn)
+            return false;
+
+        PlayerStats stats = GetComponent<PlayerStats>();
+        if (stats == null || stats.IsDead)
+            return false;
+
+        MonsterStats boss = null;
+        if (HauntSpawnManager.Instance != null && HauntSpawnManager.Instance.SpawnedBoss != null)
+        {
+            boss = HauntSpawnManager.Instance.SpawnedBoss;
+        }
+        else
+        {
+            foreach (var m in FindObjectsByType<MonsterStats>(FindObjectsInactive.Exclude))
+            {
+                if (m != null && m.Health > 0 && (m.Type == MonsterType.Maniac || m.Type == MonsterType.Ghost))
+                {
+                    boss = m;
+                    break;
+                }
+            }
+        }
+
+        if (boss == null || boss.Health <= 0 || boss.IsStunned || boss.CurrentRoom != enteredRoom)
+            return false;
+
+        DiceCombatSystem combat = DiceCombatSystem.Instance != null
+            ? DiceCombatSystem.Instance
+            : FindAnyObjectByType<DiceCombatSystem>();
+        if (combat == null)
+            return false;
+
+        Debug.LogWarning($"[PlayerRoomTracker] Player walked into {boss.Type}'s room '{enteredRoom.roomName}'! Triggering immediate Boss Ambush Dice Duel!");
+        combat.ExecuteBossAmbushDuel(
+            stats,
+            boss,
+            this,
+            GetComponent<PlayerMovement>(),
+            InventoryManager.Instance,
+            graphOverride != null ? graphOverride : MansionGraph.Instance,
+            forcedPlayerRoll,
+            forcedMonsterRoll);
+        return true;
     }
 
     public bool CanMoveTo(Vector2 position)

@@ -7,9 +7,9 @@ namespace HauntedMansion.Events
 {
     public enum RoomEventTier
     {
-        Low,    // <= 1
-        Mid,    // == 2
-        High    // >= 3
+        Low,    // <= 2
+        Mid,    // == 3
+        High    // >= 4
     }
 
     [Serializable]
@@ -229,10 +229,14 @@ namespace HauntedMansion.Events
             return byNormalizedKey.TryGetValue(norm, out definition);
         }
 
+        public const int HighTierMinRoll = 4;
+        public const int MidTierRoll = 3;
+        public const int LowTierMaxRoll = 2;
+
         public static RoomEventTier ClassifyRollTotal(int totalRoll)
         {
-            if (totalRoll >= 3) return RoomEventTier.High;
-            if (totalRoll == 2) return RoomEventTier.Mid;
+            if (totalRoll >= HighTierMinRoll) return RoomEventTier.High;
+            if (totalRoll == MidTierRoll) return RoomEventTier.Mid;
             return RoomEventTier.Low;
         }
 

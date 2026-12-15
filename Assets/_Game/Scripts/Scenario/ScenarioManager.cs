@@ -24,12 +24,21 @@ namespace HauntedMansion.Scenario
 
         private bool hauntTriggered = false;
         private ScenarioType activeScenario = ScenarioType.None;
+        private bool hasManiacTrapPin = false;
+        private RoomZone maniacTrapPinRoom = null;
+        private TrapLockingPinPickup activeTrapPinPickup = null;
 
         public bool HauntTriggered => hauntTriggered;
         public ScenarioType ActiveScenario => activeScenario;
+        public bool HasManiacTrapPin => hasManiacTrapPin;
+        public RoomZone ManiacTrapPinRoom => maniacTrapPinRoom;
+        public string ManiacTrapPinRoomNameVn => maniacTrapPinRoom != null
+            ? VietnameseLocalization.GetRoomDisplayName(maniacTrapPinRoom.roomName)
+            : "Kho Vũ Khí / Nhà Bếp";
 
         public event Action<ScenarioType> OnHauntTriggered;
         public event Action<string> OnScenarioClueRevealed;
+        public event Action OnManiacTrapPinCollected;
 
         private void Awake()
         {
@@ -62,11 +71,122 @@ namespace HauntedMansion.Scenario
             visitedEventRoomNames.Clear();
             hauntTriggered = false;
             activeScenario = ScenarioType.None;
+            ResetManiacTrapPin();
+        }
+
+        public void ResetManiacTrapPin()
+        {
+            hasManiacTrapPin = false;
+            maniacTrapPinRoom = null;
+            if (activeTrapPinPickup != null && activeTrapPinPickup.gameObject != null)
+            {
+                if (Application.isPlaying) Destroy(activeTrapPinPickup.gameObject);
+                else DestroyImmediate(activeTrapPinPickup.gameObject);
+            }
+            activeTrapPinPickup = null;
+        }
+
+        public void MarkManiacTrapPinCollected()
+        {
+            if (hasManiacTrapPin)
+                return;
+            hasManiacTrapPin = true;
+            activeTrapPinPickup = null;
+            Debug.Log("[ScenarioManager] Maniac Trap Locking Pin collected! Wine Cellar lever is now unlocked.");
+            OnManiacTrapPinCollected?.Invoke();
+            QuestJournalManager.Instance?.NotifyJournalStateChanged();
+        }
+
+        /// <summary>
+        /// Spawns the blinking Trap Locking Pin in Armory or Kitchen (preferring placed rooms,
+        /// with a guaranteed safe fallback so Maniac Haunt can NEVER soft-lock).
+        /// </summary>
+        public TrapLockingPinPickup SpawnManiacTrapPin(RoomZone fallbackRoom = null, MansionGraph graphOverride = null)
+        {
+            if (hasManiacTrapPin)
+                return null;
+
+            if (activeTrapPinPickup != null && activeTrapPinPickup.gameObject != null && !activeTrapPinPickup.IsCollected)
+                return activeTrapPinPickup;
+
+            MansionGraph graph = graphOverride != null ? graphOverride : MansionGraph.Instance;
+            RoomZone chosenRoom = null;
+
+            if (graph != null && graph.AllRooms.Count > 0)
+            {
+                RoomZone armory = null;
+                RoomZone kitchen = null;
+                RoomZone anyNonCellarNonFoyer = null;
+                RoomZone anyNonCellar = null;
+
+                foreach (RoomZone r in graph.AllRooms)
+                {
+                    if (r == null) continue;
+                    string norm = VietnameseLocalization.NormalizeRoomKey(r.roomName);
+                    if (norm == "armory") armory = r;
+                    else if (norm == "kitchen") kitchen = r;
+                    else if (norm != "winecellar")
+                    {
+                        if (!r.IsSafeFoyerZone && anyNonCellarNonFoyer == null)
+                            anyNonCellarNonFoyer = r;
+                        if (anyNonCellar == null)
+                            anyNonCellar = r;
+                    }
+                }
+
+                chosenRoom = armory ?? kitchen ?? anyNonCellarNonFoyer ?? anyNonCellar ?? graph.AllRooms[0];
+            }
+
+            if (chosenRoom == null)
+                chosenRoom = fallbackRoom;
+
+            if (chosenRoom == null)
+                return null;
+
+            maniacTrapPinRoom = chosenRoom;
+            activeTrapPinPickup = TrapLockingPinPickup.SpawnInRoom(chosenRoom);
+            Debug.Log($"[ScenarioManager] Spawned Maniac Trap Locking Pin in '{chosenRoom.roomName}'.");
+            QuestJournalManager.Instance?.NotifyJournalStateChanged();
+            return activeTrapPinPickup;
+        }
+
+        /// <summary>
+        /// Guarantees Haunt triggers when exploration reaches the final room (11/11) if Haunt has not started yet.
+        /// </summary>
+        public void EnsureHauntTriggeredOnFinalRoom(RoomZone finalRoom)
+        {
+            if (hauntTriggered)
+                return;
+
+            int ghostCount = discoveredEventCounts.ContainsKey(ScenarioType.Ghost) ? discoveredEventCounts[ScenarioType.Ghost] : 0;
+            int maniacCount = discoveredEventCounts.ContainsKey(ScenarioType.Maniac) ? discoveredEventCounts[ScenarioType.Maniac] : 0;
+
+            ScenarioType chosen;
+            if (maniacCount > ghostCount)
+                chosen = ScenarioType.Maniac;
+            else if (ghostCount > maniacCount)
+                chosen = ScenarioType.Ghost;
+            else
+                chosen = UnityEngine.Random.value < 0.5f ? ScenarioType.Maniac : ScenarioType.Ghost;
+
+            RoomZone triggerZone = finalRoom;
+            if (triggerZone == null)
+            {
+                PlayerRoomTracker tracker = FindAnyObjectByType<PlayerRoomTracker>();
+                if (tracker != null) triggerZone = tracker.CurrentRoom;
+            }
+            if (triggerZone == null && MansionGraph.Instance != null && MansionGraph.Instance.AllRooms.Count > 0)
+            {
+                triggerZone = MansionGraph.Instance.AllRooms[0];
+            }
+
+            Debug.LogWarning($"[ScenarioManager] Final room reached without Haunt! Forcing Haunt activation ({chosen}).");
+            TriggerHaunt(chosen, triggerZone);
         }
 
         /// <summary>
         /// Called when player enters an Event room for the first time.
-        /// When 2 Event rooms of the same scenario are discovered, Haunt triggers!
+        /// Triggers Haunt when 2 Event rooms of the same scenario OR 2 distinct Event rooms are discovered!
         /// </summary>
         public void RegisterEventRoomDiscovery(RoomZone eventRoom, ScenarioType affinity)
         {
@@ -104,9 +224,9 @@ namespace HauntedMansion.Scenario
             }
 
             discoveredEventCounts[affinity]++;
-            Debug.Log($"[ScenarioManager] Discovered Event room '{eventRoom.roomName}' (Affinity: {affinity}). Count: {discoveredEventCounts[affinity]}/{requiredEventRooms}");
+            Debug.Log($"[ScenarioManager] Discovered Event room '{eventRoom.roomName}' (Affinity: {affinity}). Count: {discoveredEventCounts[affinity]}/{requiredEventRooms} (Total distinct events: {visitedEventRoomNames.Count})");
 
-            if (discoveredEventCounts[affinity] >= requiredEventRooms)
+            if (discoveredEventCounts[affinity] >= requiredEventRooms || visitedEventRoomNames.Count >= requiredEventRooms)
             {
                 TriggerHaunt(affinity, eventRoom);
             }
@@ -119,6 +239,7 @@ namespace HauntedMansion.Scenario
 
             hauntTriggered = true;
             activeScenario = scenario;
+            ResetManiacTrapPin();
             Debug.LogWarning($"[ScenarioManager] *** HAUNT TRIGGERED: {scenario} SCENARIO ***");
 
             // 1. Save Setpoint Snapshot at player position!
@@ -127,10 +248,14 @@ namespace HauntedMansion.Scenario
                 GameManager.Instance.SaveSetpointSnapshot();
             }
 
-            // 2. Spawn Haunt Boss & Minions
+            // 2. Spawn Haunt Boss & Minions (and Trap Locking Pin for Maniac Haunt)
             if (HauntSpawnManager.Instance != null)
             {
                 HauntSpawnManager.Instance.SpawnHaunt(scenario, triggerRoom);
+            }
+            if (scenario == ScenarioType.Maniac)
+            {
+                SpawnManiacTrapPin(triggerRoom);
             }
 
             // 3. Switch Game State & Enable Turn-based phase

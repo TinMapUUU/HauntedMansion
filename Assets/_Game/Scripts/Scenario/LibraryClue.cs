@@ -18,16 +18,17 @@ namespace HauntedMansion.Scenario
         }
 
         [SerializeField] private RoomZone libraryRoom;
-        [SerializeField] private int requiredSanityRoll = 2;
+        [SerializeField] private int requiredSanityRoll = 3;
         [SerializeField] private BoxCollider2D interactionZone;
         [SerializeField] private SpriteRenderer clueVisual;
 
-        public const string ClueText = "MANH MỐI MẬT MÃ: Cuốn cổ thư ghi rõ Ác Linh hấp thụ Tay Sai để đạt 5 Sức Mạnh Linh Hồn và né tránh kẻ mang từ 2 vật phẩm. Chiếc đèn chùm ở Hầm Rượu là cách duy nhất nghiền nát Kẻ Sát Nhân.";
+        public const string ClueText = "MANH MỐI MẬT MÃ: Cuốn cổ thư hé lộ bí thuật đối phó các thực thể trong dinh thự — nghi lễ phong ấn tại Phòng Gương cần đủ 3 vật phẩm kết hợp với mật mã này; còn chiếc đèn chùm sắt ở Hầm Rượu là khắc tinh duy nhất của Kẻ Sát Nhân.";
         private readonly List<Collider2D> zoneHits = new List<Collider2D>();
 
         public ClueState State { get; private set; }
         public bool IsCollected => State == ClueState.Collected;
         public int LastCollectedFrame { get; private set; } = -1;
+        public int RequiredSanityRoll => requiredSanityRoll;
 
         public void Configure(RoomZone room)
         {
@@ -76,6 +77,27 @@ namespace HauntedMansion.Scenario
         private bool TryInteract(bool interactPressed, int forcedRoll = -1)
         {
             return interactPressed && interactionZone != null && TryInvestigateLibrary(forcedRoll: forcedRoll);
+        }
+
+        /// <summary>
+        /// True when this LibraryClue is currently eligible for direct [E] interaction
+        /// (uncollected, not yielding to an uncompleted Library Room Event, and player is inside interactionZone).
+        /// </summary>
+        public bool IsActiveForDirectInteract(PlayerRoomTracker player = null)
+        {
+            if (State == ClueState.Rolling || IsCollected || !isActiveAndEnabled || interactionZone == null)
+                return false;
+
+            if (HauntedMansion.Events.RoomEventManager.Instance != null &&
+                !HauntedMansion.Events.RoomEventManager.Instance.IsEventCompleted("Library"))
+                return false;
+
+            ResolveLibraryRoom();
+            PlayerRoomTracker inZone = FindPlayerInZone(player);
+            if (inZone == null || !inZone.TryGetComponent(out PlayerStats stats) || !stats.isActiveAndEnabled || stats.IsDead)
+                return false;
+
+            return true;
         }
 
         public bool TryInvestigateLibrary(PlayerRoomTracker player = null, int forcedRoll = -1)

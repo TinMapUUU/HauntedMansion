@@ -25,10 +25,12 @@ namespace HauntedMansion.UI
 
         private Action onConfirmRoll;
         private bool isShowing = false;
+        private bool isMandatoryAmbush = false;
         private int openedFrame = -1;
 
         public bool IsShowing => isShowing && overlayRoot != null && overlayRoot.activeSelf;
         public string DisplayedEventTitle => eventTitleText != null ? eventTitleText.text : "";
+        public string DisplayedChallengeInfo => challengeInfoText != null ? challengeInfoText.text : "";
 
         public void Initialize(Transform canvasParent, TMP_FontAsset font)
         {
@@ -46,15 +48,15 @@ namespace HauntedMansion.UI
             rootRt.offsetMax = Vector2.zero;
 
             Image dim = overlayRoot.AddComponent<Image>();
-            dim.color = new Color(0.03f, 0.02f, 0.05f, 0.76f);
+            dim.color = new Color(0.03f, 0.02f, 0.05f, 0.78f);
 
-            // Outer sepia parchment border
+            // Outer sepia parchment border (enlarged 820x600 for crisp Vietnamese readability)
             GameObject borderObj = new GameObject("ParchmentFrame");
             borderObj.transform.SetParent(overlayRoot.transform, false);
             RectTransform borderRt = borderObj.AddComponent<RectTransform>();
             borderRt.anchorMin = new Vector2(0.5f, 0.5f);
             borderRt.anchorMax = new Vector2(0.5f, 0.5f);
-            borderRt.sizeDelta = new Vector2(640f, 470f);
+            borderRt.sizeDelta = new Vector2(820f, 600f);
             Image borderImg = borderObj.AddComponent<Image>();
             borderImg.color = new Color(0.42f, 0.28f, 0.17f, 1f); // Burnt sepia
 
@@ -64,8 +66,8 @@ namespace HauntedMansion.UI
             RectTransform paperRt = paperObj.AddComponent<RectTransform>();
             paperRt.anchorMin = Vector2.zero;
             paperRt.anchorMax = Vector2.one;
-            paperRt.offsetMin = new Vector2(10f, 10f);
-            paperRt.offsetMax = new Vector2(-10f, -10f);
+            paperRt.offsetMin = new Vector2(12f, 12f);
+            paperRt.offsetMax = new Vector2(-12f, -12f);
             Image paperImg = paperObj.AddComponent<Image>();
             paperImg.color = new Color(0.94f, 0.87f, 0.75f, 1f); // Aged cream parchment #F0DEC0
 
@@ -76,8 +78,8 @@ namespace HauntedMansion.UI
             sealRt.anchorMin = new Vector2(1f, 1f);
             sealRt.anchorMax = new Vector2(1f, 1f);
             sealRt.pivot = new Vector2(1f, 1f);
-            sealRt.anchoredPosition = new Vector2(-16f, -14f);
-            sealRt.sizeDelta = new Vector2(68f, 68f);
+            sealRt.anchoredPosition = new Vector2(-18f, -16f);
+            sealRt.sizeDelta = new Vector2(80f, 80f);
             Image sealImg = sealObj.AddComponent<Image>();
             sealImg.sprite = PixelArtUIGenerator.GetRedWaxSealSprite();
             sealImg.raycastTarget = false;
@@ -86,14 +88,14 @@ namespace HauntedMansion.UI
             Color inkCrimson = new Color(0.58f, 0.10f, 0.14f, 1f);
             Color inkSubtle = new Color(0.36f, 0.24f, 0.16f, 1f);
 
-            roomHeaderText = CreateText(paperObj.transform, "RoomHeader", activeFont, 20, TextAlignmentOptions.Left,
-                inkCrimson, new Vector2(-42f, 186f), new Vector2(490f, 28f));
+            roomHeaderText = CreateText(paperObj.transform, "RoomHeader", activeFont, 26, TextAlignmentOptions.Left,
+                inkCrimson, new Vector2(-50f, 238f), new Vector2(630f, 34f));
 
-            eventTitleText = CreateText(paperObj.transform, "EventTitle", activeFont, 30, TextAlignmentOptions.Left,
-                inkDark, new Vector2(-42f, 152f), new Vector2(490f, 38f));
+            eventTitleText = CreateText(paperObj.transform, "EventTitle", activeFont, 34, TextAlignmentOptions.Left,
+                inkDark, new Vector2(-50f, 196f), new Vector2(630f, 44f));
             eventTitleText.enableAutoSizing = true;
-            eventTitleText.fontSizeMin = 20;
-            eventTitleText.fontSizeMax = 30;
+            eventTitleText.fontSizeMin = 24;
+            eventTitleText.fontSizeMax = 34;
 
             // Decorative divider line
             GameObject div = new GameObject("Divider");
@@ -101,14 +103,17 @@ namespace HauntedMansion.UI
             RectTransform divRt = div.AddComponent<RectTransform>();
             divRt.anchorMin = new Vector2(0.5f, 0.5f);
             divRt.anchorMax = new Vector2(0.5f, 0.5f);
-            divRt.anchoredPosition = new Vector2(0f, 126f);
-            divRt.sizeDelta = new Vector2(560f, 3f);
+            divRt.anchoredPosition = new Vector2(0f, 162f);
+            divRt.sizeDelta = new Vector2(730f, 3f);
             Image divImg = div.AddComponent<Image>();
             divImg.color = new Color(0.55f, 0.38f, 0.24f, 0.65f);
 
-            storyBodyText = CreateText(paperObj.transform, "StoryBody", activeFont, 23, TextAlignmentOptions.TopLeft,
-                inkDark, new Vector2(0f, 24f), new Vector2(560f, 180f));
+            storyBodyText = CreateText(paperObj.transform, "StoryBody", activeFont, 28, TextAlignmentOptions.TopLeft,
+                inkDark, new Vector2(0f, 32f), new Vector2(730f, 230f));
             storyBodyText.textWrappingMode = TextWrappingModes.Normal;
+            storyBodyText.enableAutoSizing = true;
+            storyBodyText.fontSizeMin = 22;
+            storyBodyText.fontSizeMax = 28;
 
             // Challenge rules box
             GameObject rulesBox = new GameObject("ChallengeBox");
@@ -116,27 +121,27 @@ namespace HauntedMansion.UI
             RectTransform rulesRt = rulesBox.AddComponent<RectTransform>();
             rulesRt.anchorMin = new Vector2(0.5f, 0.5f);
             rulesRt.anchorMax = new Vector2(0.5f, 0.5f);
-            rulesRt.anchoredPosition = new Vector2(0f, -104f);
-            rulesRt.sizeDelta = new Vector2(560f, 76f);
+            rulesRt.anchoredPosition = new Vector2(0f, -132f);
+            rulesRt.sizeDelta = new Vector2(730f, 94f);
             Image rulesImg = rulesBox.AddComponent<Image>();
-            rulesImg.color = new Color(0.84f, 0.75f, 0.60f, 0.9f);
+            rulesImg.color = new Color(0.84f, 0.75f, 0.60f, 0.92f);
 
-            challengeInfoText = CreateText(rulesBox.transform, "ChallengeInfo", activeFont, 20, TextAlignmentOptions.Center,
-                inkSubtle, Vector2.zero, new Vector2(540f, 68f));
+            challengeInfoText = CreateText(rulesBox.transform, "ChallengeInfo", activeFont, 26, TextAlignmentOptions.Center,
+                inkSubtle, Vector2.zero, new Vector2(706f, 84f));
             challengeInfoText.textWrappingMode = TextWrappingModes.Normal;
             challengeInfoText.enableAutoSizing = true;
-            challengeInfoText.fontSizeMin = 15;
-            challengeInfoText.fontSizeMax = 20;
+            challengeInfoText.fontSizeMin = 20;
+            challengeInfoText.fontSizeMax = 26;
 
             // Buttons row
             rollButton = CreateButton(paperObj.transform, "RollDiceButton", activeFont,
                 "[Space] TUNG XÚC XẮC", new Color(0.68f, 0.12f, 0.18f, 1f), Color.white,
-                new Vector2(-100f, -182f), new Vector2(260f, 48f));
+                new Vector2(-120f, -228f), new Vector2(310f, 56f));
             rollButton.onClick.AddListener(HandleConfirmRoll);
 
             cancelButton = CreateButton(paperObj.transform, "CancelButton", activeFont,
                 "[Esc] ĐỂ SAU", new Color(0.32f, 0.25f, 0.20f, 1f), new Color(0.95f, 0.90f, 0.80f),
-                new Vector2(165f, -182f), new Vector2(170f, 48f));
+                new Vector2(200f, -228f), new Vector2(210f, 56f));
             cancelButton.onClick.AddListener(Hide);
 
             overlayRoot.SetActive(false);
@@ -157,7 +162,7 @@ namespace HauntedMansion.UI
             {
                 HandleConfirmRoll();
             }
-            else if (Keyboard.current.escapeKey.wasPressedThisFrame)
+            else if (!isMandatoryAmbush && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
                 Hide();
             }
@@ -171,6 +176,10 @@ namespace HauntedMansion.UI
                 return;
             }
 
+            isMandatoryAmbush = false;
+            if (cancelButton != null) cancelButton.gameObject.SetActive(true);
+            if (rollButton != null) rollButton.GetComponent<RectTransform>().anchoredPosition = new Vector2(-120f, -228f);
+
             onConfirmRoll = confirmCallback;
             string statVn = VietnameseLocalization.GetStatDisplayName(def.rollStat);
             string rewardStatVn = VietnameseLocalization.GetStatDisplayName(def.highRewardStat);
@@ -180,8 +189,37 @@ namespace HauntedMansion.UI
             eventTitleText.text = def.eventTitleVn;
             storyBodyText.text = def.storyTextVn;
             challengeInfoText.text =
-                $"Thử thách {statVn}: Tung {diceCount} xúc xắc (mặt 0 / 1 / 2)\n" +
-                $"Cao (>= 3): +{def.highRewardDelta} {rewardStatVn}   |   TB (= 2): Không đổi   |   Thấp (<= 1): {def.lowPenaltyDelta} {penaltyStatVn}";
+                $"Thử thách {statVn}: Tung {diceCount} xúc xắc (0 ×3 | 1 ×2 | 2 ×1)\n" +
+                $"Cao (>= {RoomEventCatalog.HighTierMinRoll}): +{def.highRewardDelta} {rewardStatVn}   |   TB (= {RoomEventCatalog.MidTierRoll}): Không đổi   |   Thấp (<= {RoomEventCatalog.LowTierMaxRoll}): {def.lowPenaltyDelta} {penaltyStatVn}";
+
+            overlayRoot.SetActive(true);
+            overlayRoot.transform.SetAsLastSibling();
+            isShowing = true;
+            openedFrame = Time.frameCount;
+            ModalInputLock.Acquire(ModalInputLock.RoomEventLetter);
+        }
+
+        public void ShowAmbushCard(RandomMansionCardDefinition def, int diceCount, Action onRollConfirmed)
+        {
+            if (overlayRoot == null)
+            {
+                onRollConfirmed?.Invoke();
+                return;
+            }
+
+            isMandatoryAmbush = true;
+            if (cancelButton != null) cancelButton.gameObject.SetActive(false);
+            if (rollButton != null) rollButton.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, -228f);
+
+            onConfirmRoll = onRollConfirmed;
+            string statVn = VietnameseLocalization.GetStatDisplayName(def.rollStat);
+
+            roomHeaderText.text = "THẺ SỰ KIỆN BẤT NGỜ — PHẢI ĐỐI PHÓ NGAY!";
+            eventTitleText.text = def.titleVn;
+            storyBodyText.text = def.storyVn;
+            challengeInfoText.text =
+                $"Kiểm tra {statVn}: Tung {diceCount} xúc xắc (0 ×3 | 1 ×2 | 2 ×1)\n" +
+                $"Đạt (>= {def.passThreshold}): Thoát nạn   |   Trượt (<= {def.passThreshold - 1}): {def.failSummaryVn}";
 
             overlayRoot.SetActive(true);
             overlayRoot.transform.SetAsLastSibling();
@@ -243,7 +281,7 @@ namespace HauntedMansion.UI
             img.color = bgCol;
             Button btn = go.AddComponent<Button>();
 
-            TMP_Text txt = CreateText(go.transform, "Label", font, 22, TextAlignmentOptions.Center,
+            TMP_Text txt = CreateText(go.transform, "Label", font, 26, TextAlignmentOptions.Center,
                 textCol, Vector2.zero, sizeDelta);
             txt.text = label;
             return btn;

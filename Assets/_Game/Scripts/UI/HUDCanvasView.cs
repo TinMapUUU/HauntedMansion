@@ -205,7 +205,19 @@ namespace HauntedMansion.UI
             Color emptyColor = new Color(1f, 1f, 1f, 0.28f);
 
             if (gunSlotIcon != null) gunSlotIcon.color = hasGun ? activeColor : emptyColor;
-            if (gunSlotText != null) gunSlotText.text = hasGun ? "ĐẠN ∞" : "TRỐNG";
+            if (gunSlotText != null)
+            {
+                if (!hasGun)
+                {
+                    gunSlotText.text = "TRỐNG";
+                }
+                else
+                {
+                    var gunCombat = FindAnyObjectByType<HauntedMansion.Combat.PlayerGunCombat>();
+                    bool onCooldown = gunCombat != null && gunCombat.IsRangedOnCooldown;
+                    gunSlotText.text = onCooldown ? "ĐẠN: VÔ HẠN (NẠP 1)" : "ĐẠN: VÔ HẠN";
+                }
+            }
 
             if (armorSlotIcon != null) armorSlotIcon.color = hasArmor ? activeColor : emptyColor;
             if (armorSlotText != null) armorSlotText.text = hasArmor ? $"-{inv.ArmorReduction} ST" : "TRỐNG";

@@ -276,8 +276,8 @@ namespace HauntedMansion.Scenario
                 maniacStats = maniacObj.AddComponent<MonsterStats>();
             }
 
-            // Maniac stats: Might 4, Speed 2. Immune to standard gun.
-            maniacStats.Configure(MonsterType.Maniac, mightVal: 4, speedVal: 2, soulVal: 0, gunImmunity: true);
+            // Maniac stats: Might 5, Speed 2 (moves 3 dice, min 1). Immune to standard gun.
+            maniacStats.Configure(MonsterType.Maniac, mightVal: 5, speedVal: 2, soulVal: 0, gunImmunity: true);
             maniacStats.SetCurrentRoom(furthestRoom);
 
             MonsterController maniacCtrl = maniacObj.GetComponent<MonsterController>();
@@ -287,7 +287,7 @@ namespace HauntedMansion.Scenario
             }
 
             spawnedBoss = maniacStats;
-            Debug.Log($"[HauntSpawnManager] MANIAC SPAWNED at '{furthestRoom.roomName}'. Might=4, Speed=2, Immune to Gun=TRUE.");
+            Debug.Log($"[HauntSpawnManager] MANIAC SPAWNED at '{furthestRoom.roomName}'. Might=5, Speed=2 (3 move dice), Immune to Gun=TRUE.");
         }
 
         private GameObject CreateDefaultMonsterObject(string name, Vector2 position, Color color)

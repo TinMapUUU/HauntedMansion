@@ -51,7 +51,7 @@ namespace HauntedMansion.UI
             RectTransform cardRt = card.AddComponent<RectTransform>();
             cardRt.anchorMin = new Vector2(0.5f, 0.5f);
             cardRt.anchorMax = new Vector2(0.5f, 0.5f);
-            cardRt.sizeDelta = new Vector2(540f, 220f);
+            cardRt.sizeDelta = new Vector2(680f, 280f);
             Image cardBg = card.AddComponent<Image>();
             cardBg.color = new Color(0.11f, 0.06f, 0.09f, 0.96f);
 
@@ -65,20 +65,23 @@ namespace HauntedMansion.UI
             barRt.sizeDelta = new Vector2(0f, 6f);
             topBar.AddComponent<Image>().color = new Color(0.82f, 0.14f, 0.22f, 1f);
 
-            titleText = CreateText(card.transform, "Title", activeFont, 26,
-                new Color(1.0f, 0.36f, 0.38f), new Vector2(0f, 68f), new Vector2(500f, 36f));
-            titleText.text = "ĐƯỜNG NGẮM THẲNG — ĐẠN VÔ HẠN (∞)";
+            titleText = CreateText(card.transform, "Title", activeFont, 30,
+                new Color(1.0f, 0.36f, 0.38f), new Vector2(0f, 92f), new Vector2(640f, 40f));
+            titleText.text = "ĐƯỜNG NGẮM THẲNG — ĐẠN: VÔ HẠN";
 
-            messageText = CreateText(card.transform, "Message", activeFont, 22,
-                new Color(0.95f, 0.93f, 0.88f), new Vector2(0f, 10f), new Vector2(490f, 70f));
+            messageText = CreateText(card.transform, "Message", activeFont, 25,
+                new Color(0.95f, 0.93f, 0.88f), new Vector2(0f, 14f), new Vector2(630f, 96f));
             messageText.textWrappingMode = TextWrappingModes.Normal;
+            messageText.enableAutoSizing = true;
+            messageText.fontSizeMin = 20;
+            messageText.fontSizeMax = 25;
 
             shootButton = CreateButton(card.transform, "ShootBtn", activeFont, "[E] BẮN NGAY",
-                new Color(0.76f, 0.14f, 0.20f, 1f), Color.white, new Vector2(-115f, -66f), new Vector2(200f, 46f));
+                new Color(0.76f, 0.14f, 0.20f, 1f), Color.white, new Vector2(-140f, -86f), new Vector2(240f, 54f));
             shootButton.onClick.AddListener(ConfirmShoot);
 
             dismissButton = CreateButton(card.transform, "DismissBtn", activeFont, "[Esc] BỎ QUA",
-                new Color(0.24f, 0.24f, 0.30f, 1f), new Color(0.90f, 0.90f, 0.94f), new Vector2(115f, -66f), new Vector2(180f, 46f));
+                new Color(0.24f, 0.24f, 0.30f, 1f), new Color(0.90f, 0.90f, 0.94f), new Vector2(140f, -86f), new Vector2(220f, 54f));
             dismissButton.onClick.AddListener(Dismiss);
 
             panelRoot.SetActive(false);
@@ -112,8 +115,8 @@ namespace HauntedMansion.UI
 
             string bossVn = VietnameseLocalization.GetMonsterDisplayName(boss.Type);
             string effectHint = boss.Type == MonsterType.Maniac
-                ? "(Đẩy lùi 0 sát thương)"
-                : "(Đấu Tinh Thần + Đạn muối)";
+                ? "(Đẩy lùi 0 sát thương — hồi chiêu 1 lượt; bắn trượt Boss lao tới 1 phòng!)"
+                : "(Đấu Tinh Thần + Đạn muối — hồi chiêu 1 lượt; bắn trượt Boss lao tới 1 phòng!)";
             messageText.text = $"Đang nhắm thẳng {bossVn} (cách {roomDistance} phòng)!\nBạn có muốn bắn không? {effectHint}";
 
             panelRoot.SetActive(true);
@@ -180,7 +183,7 @@ namespace HauntedMansion.UI
             rt.sizeDelta = sizeDelta;
             go.AddComponent<Image>().color = bgCol;
             Button btn = go.AddComponent<Button>();
-            TMP_Text txt = CreateText(go.transform, "Label", font, 22, textCol, Vector2.zero, sizeDelta);
+            TMP_Text txt = CreateText(go.transform, "Label", font, 24, textCol, Vector2.zero, sizeDelta);
             txt.text = label;
             return btn;
         }

@@ -42,7 +42,7 @@ namespace HauntedMansion.UI
             rootRt.anchorMax = new Vector2(0.5f, 0f);
             rootRt.pivot = new Vector2(0.5f, 0f);
             rootRt.anchoredPosition = new Vector2(0f, 18f);
-            rootRt.sizeDelta = new Vector2(720f, 110f);
+            rootRt.sizeDelta = new Vector2(860f, 138f);
 
             // Outer RPG pixel frame
             Image borderImg = boxRoot.AddComponent<Image>();
@@ -59,20 +59,20 @@ namespace HauntedMansion.UI
             RectTransform inRt = inner.AddComponent<RectTransform>();
             inRt.anchorMin = Vector2.zero;
             inRt.anchorMax = Vector2.one;
-            inRt.offsetMin = new Vector2(4f, 4f);
-            inRt.offsetMax = new Vector2(-4f, -4f);
+            inRt.offsetMin = new Vector2(5f, 5f);
+            inRt.offsetMax = new Vector2(-5f, -5f);
             Image inImg = inner.AddComponent<Image>();
             inImg.color = new Color(0.05f, 0.05f, 0.11f, 0.94f);
             inImg.raycastTarget = false;
 
-            speakerHeaderText = CreateText(inner.transform, "SpeakerTag", activeFont, 18, TextAlignmentOptions.Left,
-                new Color(0.95f, 0.78f, 0.36f), new Vector2(0f, 34f), new Vector2(680f, 24f));
+            speakerHeaderText = CreateText(inner.transform, "SpeakerTag", activeFont, 24, TextAlignmentOptions.Left,
+                new Color(0.95f, 0.78f, 0.36f), new Vector2(0f, 44f), new Vector2(816f, 28f));
 
-            mainDialogueText = CreateText(inner.transform, "MainLine", activeFont, 25, TextAlignmentOptions.Left,
-                Color.white, new Vector2(0f, 6f), new Vector2(680f, 32f));
+            mainDialogueText = CreateText(inner.transform, "MainLine", activeFont, 32, TextAlignmentOptions.Left,
+                Color.white, new Vector2(0f, 8f), new Vector2(816f, 38f));
 
-            subDialogueText = CreateText(inner.transform, "SubLine", activeFont, 19, TextAlignmentOptions.TopLeft,
-                new Color(0.80f, 0.84f, 0.94f), new Vector2(0f, -26f), new Vector2(680f, 38f));
+            subDialogueText = CreateText(inner.transform, "SubLine", activeFont, 24, TextAlignmentOptions.TopLeft,
+                new Color(0.82f, 0.86f, 0.95f), new Vector2(0f, -32f), new Vector2(816f, 46f));
             subDialogueText.textWrappingMode = TextWrappingModes.Normal;
 
             boxRoot.SetActive(false);

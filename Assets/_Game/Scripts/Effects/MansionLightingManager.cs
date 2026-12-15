@@ -15,6 +15,11 @@ namespace HauntedMansion.Effects
     {
         public static MansionLightingManager Instance { get; private set; }
 
+        public static void SetInstance(MansionLightingManager instance)
+        {
+            Instance = instance;
+        }
+
         [Header("Global Ambient Light")]
         [SerializeField] private Color globalNightColor = new Color(0.18f, 0.20f, 0.38f, 1.0f); // Gothic night blue-violet
         [SerializeField] private float globalNightIntensity = 0.30f;
@@ -37,9 +42,54 @@ namespace HauntedMansion.Effects
 
         private Light2D sceneGlobalLight;
         private Light2D playerLanternLight;
+        private int lanternDimTurnsRemaining = 0;
+        private float activeDimmedOuterRadius = 8.0f;
 
         public Light2D SceneGlobalLight => sceneGlobalLight;
         public Light2D PlayerLanternLight => playerLanternLight;
+        public bool IsLanternDimmed => lanternDimTurnsRemaining > 0;
+        public int LanternDimTurnsRemaining => lanternDimTurnsRemaining;
+        public float BaseLanternOuterRadius => playerLanternOuterRadius;
+
+        public void ApplyTemporaryLanternDim(float dimmedOuterRadius, int durationTurns)
+        {
+            if (durationTurns <= 0)
+                return;
+
+            activeDimmedOuterRadius = Mathf.Clamp(dimmedOuterRadius, 2.5f, playerLanternOuterRadius);
+            lanternDimTurnsRemaining = Mathf.Max(lanternDimTurnsRemaining, durationTurns);
+            if (playerLanternLight == null)
+                SetupPlayerLantern();
+            if (playerLanternLight != null)
+            {
+                playerLanternLight.pointLightOuterRadius = activeDimmedOuterRadius;
+                playerLanternLight.pointLightInnerRadius = Mathf.Min(playerLanternInnerRadius, activeDimmedOuterRadius * 0.35f);
+            }
+            Debug.LogWarning($"[MansionLightingManager] Player lantern dimmed to {activeDimmedOuterRadius:F1}m for {lanternDimTurnsRemaining} turn(s)!");
+        }
+
+        public void TickLanternDimTurn()
+        {
+            if (lanternDimTurnsRemaining <= 0)
+                return;
+
+            lanternDimTurnsRemaining--;
+            if (lanternDimTurnsRemaining <= 0)
+            {
+                ResetLanternDim();
+            }
+        }
+
+        public void ResetLanternDim()
+        {
+            lanternDimTurnsRemaining = 0;
+            activeDimmedOuterRadius = playerLanternOuterRadius;
+            if (playerLanternLight != null)
+            {
+                playerLanternLight.pointLightOuterRadius = playerLanternOuterRadius;
+                playerLanternLight.pointLightInnerRadius = playerLanternInnerRadius;
+            }
+        }
 
         private void Awake()
         {

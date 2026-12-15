@@ -144,7 +144,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HauntedMansion.Enemy.MonsterStats
   monsterType: 0
-  might: 2
+  might: 4
   speed: 3
   soulPower: 2
   maxHealth: 6

@@ -120,8 +120,8 @@ namespace HauntedMansion.Map
                 Vector2.Distance(player.transform.position, parentRoomEvent.transform.position) <= parentRoomEvent.InteractRadius)
                 return false;
 
-            // Yield to MirrorRoomRitual when the player is ready to banish the Ghost
-            if (parentRitual != null && parentRitual.CanPerformRitual(player))
+            // Yield to MirrorRoomRitual when Ghost Haunt ritual claims [E]
+            if (parentRitual != null && parentRitual.ShouldClaimInteractKey(player))
                 return false;
 
             // Yield to LibraryClue when uncollected OR collected on this exact frame (prevents same-frame [E] overwrite)
@@ -136,9 +136,17 @@ namespace HauntedMansion.Map
                 }
             }
 
-            // Yield to WineCellarTrap ONLY when trap can actually trigger right now (lever + Maniac in zone)
-            if (parentWineTrap != null && parentWineTrap.CanTriggerTrapNow(player))
+            // Yield to WineCellarTrap when trap can trigger OR player is standing at the lever
+            if (parentWineTrap != null && (parentWineTrap.CanTriggerTrapNow(player) || parentWineTrap.IsPlayerAtOrNearLever(player)))
                 return false;
+
+            // Yield to nearby uncollected TrapLockingPinPickup
+            TrapLockingPinPickup[] pins = FindObjectsByType<TrapLockingPinPickup>(FindObjectsInactive.Exclude);
+            foreach (TrapLockingPinPickup pin in pins)
+            {
+                if (pin != null && pin.IsPlayerInPickupRange(player))
+                    return false;
+            }
 
             // Yield to nearby uncollected ItemPickup chests
             ItemPickup[] pickups = FindObjectsByType<ItemPickup>(FindObjectsInactive.Exclude);

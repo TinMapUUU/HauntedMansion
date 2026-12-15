@@ -5,17 +5,17 @@ namespace HauntedMansion.Dice
 {
     /// <summary>
     /// Betrayal-style special D6 dice system.
-    /// Faces: [0, 0, 1, 1, 1, 2].
-    /// Expected value = 5/6 = 0.833.
+    /// Faces: [0, 0, 0, 1, 1, 2].
+    /// Expected value = 4/6 = 0.667.
     /// </summary>
     public static class DiceSystem
     {
-        public static readonly int[] SpecialFaces = new int[] { 0, 0, 1, 1, 1, 2 };
+        public static readonly int[] SpecialFaces = new int[] { 0, 0, 0, 1, 1, 2 };
 
         public static event Action<int, int[], string> OnDiceRolled;
 
         /// <summary>
-        /// Rolls a single special D6 die [0, 0, 1, 1, 1, 2].
+        /// Rolls a single special D6 die [0, 0, 0, 1, 1, 2].
         /// </summary>
         public static int RollSingleDie()
         {

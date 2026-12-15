@@ -1,14 +1,18 @@
 #if UNITY_EDITOR
 using System;
 using System.Linq;
+using HauntedMansion.Combat;
 using HauntedMansion.Core;
 using HauntedMansion.Dice;
 using HauntedMansion.Enemy;
 using HauntedMansion.Player;
 using HauntedMansion.Scenario;
+using HauntedMansion.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 
 namespace HauntedMansion.Tests
 {
@@ -121,7 +125,151 @@ namespace HauntedMansion.Tests
                 Report("TurnRegression_VictoryDoesNotStartPlayerTurn", victoryStoppedTurn,
                     $"game={game.CurrentPhase}, turn={turns.CurrentPhase}, rolls={before}->{speedRolls}");
 
-                exitCode = gameOverStoppedTurn && respawnStoppedTurn && victoryStoppedTurn ? 0 : 1;
+                // 4. Live PlayMode Keyboard [E] frame test: real PlayerGunCombat.Update() + WineCellarTrap.Update()
+                //    running together in Game.unity — zero accidental gun duels with Maniac in Wine Cellar!
+                bool liveKeyELeverOk = false;
+                GameObject cellarInst = null;
+                Keyboard prevKbd = Keyboard.current;
+                Keyboard virtualKb = null;
+                InputSettings.BackgroundBehavior prevBgBehavior = InputSystem.settings.backgroundBehavior;
+                InputSettings.EditorInputBehaviorInPlayMode prevEditorBehavior = InputSystem.settings.editorInputBehaviorInPlayMode;
+                int liveDuels = 0;
+                void CountLiveDuel(DuelResult _) => liveDuels++;
+                if (DiceCombatSystem.Instance != null)
+                    DiceCombatSystem.Instance.OnDuelCompleted += CountLiveDuel;
+                try
+                {
+                    foreach (MonsterStats m in UnityEngine.Object.FindObjectsByType<MonsterStats>())
+                        UnityEngine.Object.Destroy(m.gameObject);
+                    await Awaitable.NextFrameAsync();
+
+                    game.ResetForNewRun();
+                    turns.ResetForNewRun();
+                    ScenarioManager.Instance.ResetScenarios();
+                    UIManager.Instance?.ResetForNewRun();
+                    stats.ResetStats();
+
+                    GameObject cellarPf = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Rooms/Room_WineCellar.prefab");
+                    Require(cellarPf != null, "Room_WineCellar.prefab not found for live PlayMode [E] test.");
+                    cellarInst = UnityEngine.Object.Instantiate(cellarPf, new Vector3(28f, 0f, 0f), Quaternion.identity);
+                    RoomZone cellarZone = cellarInst.GetComponent<RoomPiece>().GetRoomZone();
+                    MansionGraph.Instance.RegisterRoom(cellarZone);
+
+                    ScenarioManager.Instance.TriggerHaunt(ScenarioType.Maniac, cellarZone);
+                    await Awaitable.NextFrameAsync();
+                    if (UIManager.Instance != null && UIManager.Instance.DiceTrayView != null && UIManager.Instance.DiceTrayView.IsShowing)
+                        UIManager.Instance.DiceTrayView.Hide(invokePendingCallback: false);
+                    ModalInputLock.ReleaseAll();
+                    await Awaitable.NextFrameAsync();
+
+                    WineCellarTrap trap = cellarInst.GetComponentInChildren<WineCellarTrap>(true);
+                    Transform leverTr = cellarInst.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Lever");
+                    Require(trap != null && leverTr != null, "WineCellarTrap or Lever transform not found in Room_WineCellar prefab.");
+                    MonsterStats maniac = HauntSpawnManager.Instance.SpawnedBoss;
+                    maniac.SetCurrentRoom(cellarZone);
+                    tracker.SetCurrentRoom(cellarZone);
+                    tracker.transform.position = leverTr.position;
+                    Physics2D.SyncTransforms();
+
+                    InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+                    InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+                    virtualKb = InputSystem.AddDevice<Keyboard>("TestKeyboard_TurnRegression");
+                    InputSystem.EnableDevice(virtualKb);
+                    virtualKb.MakeCurrent();
+                    await Awaitable.NextFrameAsync();
+
+                    // Step A: Press real [E] at Lever WITHOUT Pin -> 0 duels, missing-pin Vietnamese feedback!
+                    InputSystem.QueueStateEvent(virtualKb, new KeyboardState(Key.E));
+                    await Awaitable.NextFrameAsync();
+                    await Awaitable.NextFrameAsync();
+                    bool noPinHandledCleanly = liveDuels == 0 && !trap.IsTriggered &&
+                        trap.LastInteractionFeedback.Contains("Chốt Khóa Mồi Bẫy");
+
+                    // Release [E] cleanly across frames
+                    InputSystem.QueueStateEvent(virtualKb, new KeyboardState());
+                    await Awaitable.NextFrameAsync();
+                    await Awaitable.NextFrameAsync();
+
+                    // Step B: Collect Pin, press real [E] at Lever WITH Maniac under chandelier -> 0 duels, trap triggers!
+                    ScenarioManager.Instance.MarkManiacTrapPinCollected();
+                    InputSystem.QueueStateEvent(virtualKb, new KeyboardState(Key.E));
+                    await Awaitable.NextFrameAsync();
+                    await Awaitable.NextFrameAsync();
+                    bool armedTriggerCleanly = liveDuels == 0 && trap.IsTriggered;
+
+                    InputSystem.QueueStateEvent(virtualKb, new KeyboardState());
+                    await Awaitable.NextFrameAsync();
+
+                    // Step C: Live PlayMode Keyboard [E] test for MirrorRoomRitual with Ghost in Mirror Room!
+                    GameObject mirrorPf = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Rooms/Room_MirrorRoom.prefab");
+                    Require(mirrorPf != null, "Room_MirrorRoom.prefab not found for live PlayMode [E] test.");
+                    GameObject mirrorInst = UnityEngine.Object.Instantiate(mirrorPf, new Vector3(42f, 0f, 0f), Quaternion.identity);
+                    bool ritualLiveOk = false;
+                    try
+                    {
+                        foreach (MonsterStats m in UnityEngine.Object.FindObjectsByType<MonsterStats>())
+                            UnityEngine.Object.Destroy(m.gameObject);
+                        await Awaitable.NextFrameAsync();
+
+                        game.ResetForNewRun();
+                        turns.ResetForNewRun();
+                        ScenarioManager.Instance.ResetScenarios();
+                        QuestJournalManager.Instance?.ResetForNewRun();
+                        UIManager.Instance?.ResetForNewRun();
+                        stats.ResetStats();
+
+                        RoomZone mirrorZone = mirrorInst.GetComponent<RoomPiece>().GetRoomZone();
+                        MansionGraph.Instance.RegisterRoom(mirrorZone);
+                        ScenarioManager.Instance.TriggerHaunt(ScenarioType.Ghost, mirrorZone);
+                        await Awaitable.NextFrameAsync();
+                        if (UIManager.Instance != null && UIManager.Instance.DiceTrayView != null && UIManager.Instance.DiceTrayView.IsShowing)
+                            UIManager.Instance.DiceTrayView.Hide(invokePendingCallback: false);
+                        ModalInputLock.ReleaseAll();
+                        await Awaitable.NextFrameAsync();
+
+                        MonsterStats ghost = HauntSpawnManager.Instance.SpawnedBoss;
+                        ghost.SetCurrentRoom(mirrorZone);
+                        tracker.SetCurrentRoom(mirrorZone);
+                        tracker.transform.position = mirrorZone.GetCenterPosition();
+                        QuestJournalManager.Instance.RecordLibraryClue(LibraryClue.ClueText);
+                        HauntedMansion.Items.InventoryManager.Instance.AddItem(new HauntedMansion.Items.ItemData { itemId = "live_armor", itemName = "Armor", itemType = HauntedMansion.Items.ItemType.Armor });
+                        HauntedMansion.Items.InventoryManager.Instance.AddItem(new HauntedMansion.Items.ItemData { itemId = "live_shoes", itemName = "Shoes", itemType = HauntedMansion.Items.ItemType.Shoes });
+                        Physics2D.SyncTransforms();
+
+                        MirrorRoomRitual ritual = mirrorInst.GetComponentInChildren<MirrorRoomRitual>(true);
+                        int duelsBeforeRitual = liveDuels;
+                        InputSystem.QueueStateEvent(virtualKb, new KeyboardState(Key.E));
+                        await Awaitable.NextFrameAsync();
+                        await Awaitable.NextFrameAsync();
+                        ritualLiveOk = liveDuels == duelsBeforeRitual && ritual.IsRitualCompleted && game.CurrentPhase == GamePhase.Victory;
+
+                        InputSystem.QueueStateEvent(virtualKb, new KeyboardState());
+                        await Awaitable.NextFrameAsync();
+                    }
+                    finally
+                    {
+                        UnityEngine.Object.Destroy(mirrorInst);
+                    }
+
+                    liveKeyELeverOk = noPinHandledCleanly && armedTriggerCleanly && ritualLiveOk;
+                    Report("TurnRegression_LivePlayModeKeyE_LeverAndRitualPrioritizeOverCombat", liveKeyELeverOk,
+                        $"noPinOk={noPinHandledCleanly}, armedOk={armedTriggerCleanly}, ritualOk={ritualLiveOk}, duels={liveDuels}, fb='{trap.LastInteractionFeedback}'");
+                }
+                finally
+                {
+                    if (DiceCombatSystem.Instance != null)
+                        DiceCombatSystem.Instance.OnDuelCompleted -= CountLiveDuel;
+                    if (virtualKb != null && virtualKb.added)
+                        InputSystem.RemoveDevice(virtualKb);
+                    if (prevKbd != null && prevKbd.added)
+                        prevKbd.MakeCurrent();
+                    InputSystem.settings.backgroundBehavior = prevBgBehavior;
+                    InputSystem.settings.editorInputBehaviorInPlayMode = prevEditorBehavior;
+                    if (cellarInst != null)
+                        UnityEngine.Object.Destroy(cellarInst);
+                }
+
+                exitCode = gameOverStoppedTurn && respawnStoppedTurn && victoryStoppedTurn && liveKeyELeverOk ? 0 : 1;
             }
             catch (Exception exception)
             {

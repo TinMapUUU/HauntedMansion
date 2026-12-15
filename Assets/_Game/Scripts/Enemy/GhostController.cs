@@ -5,13 +5,13 @@ namespace HauntedMansion.Enemy
 {
     /// <summary>
     /// Ghost Controller (Haunt Scenario — Ác Linh)
-    /// Might: 2, Speed: 3 (rolls 2 movement dice, min 1 step), Soul Power: 2 (max 5).
-    /// On reaching Player's room, triggers a 2-sided Sanity Ambush Dice Duel (with Armor damage reduction).
+    /// Might/Attack: 4, Speed: 3 (rolls 3 movement dice, min 1 step), Soul Power: 2 (max 5).
+    /// On reaching Player's room, triggers a 2-sided Sanity Ambush Dice Duel (drains +1 Soul Power on Boss win).
     /// </summary>
     public class GhostController : MonsterController
     {
         public const int MaxSoulPower = 5;
-        public const int DefaultMight = 2;
+        public const int DefaultMight = 4;
         public const int DefaultSpeed = 3;
         public const int DefaultSoulPower = 2;
 
@@ -33,7 +33,7 @@ namespace HauntedMansion.Enemy
 
         public override int GetMovementDiceCount()
         {
-            return 2; // floor(3 * 2 / 3) = 2 dice, min 1 step
+            return 3; // 3 dice, min 1 step (balanced for [0,0,0,1,1,2] faces)
         }
     }
 }
