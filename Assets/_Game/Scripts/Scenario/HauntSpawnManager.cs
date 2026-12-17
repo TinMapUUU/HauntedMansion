@@ -255,6 +255,8 @@ namespace HauntedMansion.Scenario
             }
 
             Debug.Log($"[HauntSpawnManager] MINION {minionIndex} spawned at '{minionRoom.roomName}'. Active: {ActiveMinionCount}/{MaxActiveMinions}.");
+            if (Application.isPlaying)
+                HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Minion_Spawn);
             return minionCtrl;
         }
 

@@ -9,6 +9,7 @@ using UnityEngine.Rendering.Universal;
 using UnityEngine.Tilemaps;
 using UnityEngine.UI;
 using TMPro;
+using HauntedMansion.Audio;
 using HauntedMansion.Combat;
 using HauntedMansion.Core;
 using HauntedMansion.Dice;
@@ -90,6 +91,7 @@ namespace HauntedMansion.Tests
             Test_VietnameseOverhaul_AllNewFeatures();
             Test_Wave2_Overhaul_Difficulty_Dice34_VisualFixes_And_SecretBossDossier();
             Test_PlaytestFixes_LeverRitualInteractPriority_VisualCues_And_RaisedThresholds();
+            TestWave3_PreGameVictoryAudioAndVFX();
 #endif
 
             Debug.Log("==========================================================");
@@ -2231,11 +2233,13 @@ namespace HauntedMansion.Tests
 
         private void Test_Week1_Integration_BuildSettings_Items_And_DeckLeak()
         {
-            // 1. EditorBuildSettings must include Game.unity enabled at index 0
+            // 1. EditorBuildSettings must include MainMenu.unity at index 0 and Game.unity enabled at index 1
             var scenes = UnityEditor.EditorBuildSettings.scenes;
-            Assert(scenes != null && scenes.Length > 0 && scenes[0].enabled && scenes[0].path == "Assets/_Game/Scenes/Game.unity",
+            Assert(scenes != null && scenes.Length >= 2 &&
+                   scenes[0].enabled && scenes[0].path == "Assets/_Game/Scenes/MainMenu.unity" &&
+                   scenes[1].enabled && scenes[1].path == "Assets/_Game/Scenes/Game.unity",
                 "BuildSettings_GameScene_EnabledAtIndex0",
-                $"count={scenes?.Length}, first={(scenes != null && scenes.Length > 0 ? scenes[0].path : "none")}");
+                $"count={scenes?.Length}, first={(scenes != null && scenes.Length > 0 ? scenes[0].path : "none")}, second={(scenes != null && scenes.Length > 1 ? scenes[1].path : "none")}");
 
             // 2. Cleanups on Room_WineCellar, Room_Library, and Prop_Bookshelf.asset
             GameObject winePrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Rooms/Room_WineCellar.prefab");
@@ -6215,6 +6219,244 @@ namespace HauntedMansion.Tests
                     MansionLightingManager.SetInstance(prevLm);
                     TurnManager.SetInstance(prevTm);
                 }
+            }
+        }
+
+        private void TestWave3_PreGameVictoryAudioAndVFX()
+        {
+            // Backup PlayerPrefs so tests never pollute real user progression or settings
+            int prevManiacUnlock = PlayerPrefs.GetInt(BossCodexProgress.PrefManiacUnlocked, 0);
+            int prevManiacWins = PlayerPrefs.GetInt(BossCodexProgress.PrefManiacWins, 0);
+            int prevGhostUnlock = PlayerPrefs.GetInt(BossCodexProgress.PrefGhostUnlocked, 0);
+            int prevGhostWins = PlayerPrefs.GetInt(BossCodexProgress.PrefGhostWins, 0);
+            int prevSeenIntro = PlayerPrefs.GetInt(BossCodexProgress.PrefSeenIntroQuestBook, 0);
+            float prevMaster = PlayerPrefs.GetFloat(AudioManager.PrefMasterVolume, 0.85f);
+            float prevBgm = PlayerPrefs.GetFloat(AudioManager.PrefBgmVolume, 0.65f);
+            float prevSfx = PlayerPrefs.GetFloat(AudioManager.PrefSfxVolume, 0.90f);
+            int prevMuted = PlayerPrefs.GetInt(AudioManager.PrefMuted, 0);
+
+            GameObject host = new GameObject("Test_Wave3_PreGameVictoryAudioVFX");
+            AudioManager prevAudio = AudioManager.Instance;
+            DiceCombatSystem prevCombat = DiceCombatSystem.Instance;
+            MansionGraph prevGraph = MansionGraph.Instance;
+
+            try
+            {
+                // 1. SoundLibrarySO coverage across EVERY SoundId (except None)
+                SoundLibrarySO lib = Resources.Load<SoundLibrarySO>(SoundLibrarySO.DefaultResourcesPath);
+                bool allSoundIdsBound = lib != null;
+                int checkedSoundIds = 0;
+                if (lib != null)
+                {
+                    lib.RebuildLookup();
+                    foreach (SoundId sid in Enum.GetValues(typeof(SoundId)))
+                    {
+                        if (sid == SoundId.None) continue;
+                        checkedSoundIds++;
+                        if (!lib.TryGetEntry(sid, out SoundEntry entry) || entry.clip == null || entry.clip.length <= 0f)
+                        {
+                            allSoundIdsBound = false;
+                            break;
+                        }
+                    }
+                }
+                Assert(allSoundIdsBound && checkedSoundIds >= 60,
+                    "Wave3_SoundLibrarySO_AllSoundIdsBoundWithValidClips",
+                    $"lib={lib != null}, count={checkedSoundIds}, allBound={allSoundIdsBound}");
+
+                // 2. AudioManager persistence, root placement & per-SoundId cooldown throttling
+                AudioManager.SetInstance(null);
+                GameObject managersDummy = new GameObject("[System_Managers]_TestCheck");
+                managersDummy.transform.SetParent(host.transform, false);
+                AudioManager am = AudioManager.EnsureInstance();
+                am.ResetCooldownsForTest();
+                am.SetMasterVolume(0.42f);
+                am.SetBgmVolume(0.33f);
+                am.SetSfxVolume(0.77f);
+                am.SetMuted(true);
+                am.LoadSettings();
+                bool prefsPersisted = Mathf.Approximately(am.MasterVolume, 0.42f) &&
+                                      Mathf.Approximately(am.BgmVolume, 0.33f) &&
+                                      Mathf.Approximately(am.SfxVolume, 0.77f) &&
+                                      am.IsMuted;
+                am.SetMuted(false);
+                bool rootNotUnderManagers = am.transform.parent == null;
+                bool firstWallSealPlayed = am.PlaySfx(SoundId.Sfx_Wall_Seal);
+                bool secondWallSealThrottled = !am.PlaySfx(SoundId.Sfx_Wall_Seal);
+                Assert(prefsPersisted && rootNotUnderManagers && firstWallSealPlayed && secondWallSealThrottled,
+                    "Wave3_AudioManager_PersistenceRootPlacementAndCooldown",
+                    $"prefs={prefsPersisted}, root={rootNotUnderManagers}, first={firstWallSealPlayed}, throttled={secondWallSealThrottled}");
+                if (am != null && am.gameObject != null) DestroyImmediate(am.gameObject);
+
+                // 3. BossCodexProgress persistence & reset + intro QuestBook flag
+                BossCodexProgress.ResetCodex();
+                bool codexEmpty = BossCodexProgress.UnlockedCount == 0 &&
+                                  !BossCodexProgress.IsUnlocked(ScenarioType.Maniac) &&
+                                  !BossCodexProgress.IsUnlocked(ScenarioType.Ghost);
+                BossCodexProgress.UnlockBoss(ScenarioType.Maniac);
+                bool maniacOnly = BossCodexProgress.UnlockedCount == 1 &&
+                                  BossCodexProgress.IsUnlocked(ScenarioType.Maniac) &&
+                                  BossCodexProgress.GetWinCount(ScenarioType.Maniac) == 1 &&
+                                  !BossCodexProgress.IsUnlocked(ScenarioType.Ghost);
+                BossCodexProgress.UnlockBoss(ScenarioType.Ghost);
+                bool bothUnlocked = BossCodexProgress.UnlockedCount == 2 &&
+                                    BossCodexProgress.IsUnlocked(ScenarioType.Ghost) &&
+                                    BossCodexProgress.GetWinCount(ScenarioType.Ghost) == 1;
+                BossCodexProgress.ResetCodex();
+                bool codexResetOk = BossCodexProgress.UnlockedCount == 0;
+
+                BossCodexProgress.ResetIntroQuestBookSeen();
+                bool introNotSeen = !BossCodexProgress.HasSeenIntroQuestBook;
+                BossCodexProgress.MarkIntroQuestBookSeen();
+                bool introSeen = BossCodexProgress.HasSeenIntroQuestBook;
+
+                Assert(codexEmpty && maniacOnly && bothUnlocked && codexResetOk && introNotSeen && introSeen,
+                    "Wave3_BossCodexProgress_UnlockWinCountResetAndIntroFlag",
+                    $"empty={codexEmpty}, m={maniacOnly}, both={bothUnlocked}, reset={codexResetOk}, intro={introNotSeen}/{introSeen}");
+
+                // 4. Standalone Boss Portraits via Resources.Load
+                Sprite maniacPortrait = BossCodexProgress.LoadPortraitSprite(ScenarioType.Maniac);
+                Sprite ghostPortrait = BossCodexProgress.LoadPortraitSprite(ScenarioType.Ghost);
+                Assert(maniacPortrait != null && ghostPortrait != null && maniacPortrait != ghostPortrait,
+                    "Wave3_BossCodex_StandalonePortraitsLoadedFromResources",
+                    $"maniac={maniacPortrait != null}, ghost={ghostPortrait != null}");
+
+                // 5. VictoryBossModalView 2-Step Flow (Celebration -> BossDossier -> Back -> HideAll)
+                Canvas cv = host.AddComponent<Canvas>();
+                cv.renderMode = RenderMode.ScreenSpaceOverlay;
+                VictoryBossModalView vbm = host.AddComponent<VictoryBossModalView>();
+                vbm.Initialize(host.transform, null, null, null);
+                vbm.ShowForScenario(ScenarioType.Maniac, "Hạ Kẻ Sát Nhân!");
+                bool mStep1 = vbm.CurrentStep == VictoryStep.Celebration &&
+                              vbm.IsCelebrationStepVisible &&
+                              !vbm.IsBossDossierStepVisible &&
+                              vbm.ActiveDisplayedDossierText.Contains("ĐIỀU KIỆN THẮNG CỦA BOSS");
+                vbm.ShowBossDossierStep();
+                bool mStep2 = vbm.CurrentStep == VictoryStep.BossDossier &&
+                              vbm.IsBossDossierStepVisible &&
+                              !vbm.IsCelebrationStepVisible &&
+                              vbm.ActiveDisplayedDossierText.Contains("Sát Khí Gầm Rú");
+                vbm.ReturnToCelebrationStep();
+                bool mBack1 = vbm.CurrentStep == VictoryStep.Celebration && vbm.IsCelebrationStepVisible;
+
+                vbm.ShowForScenario(ScenarioType.Ghost, "Phong ấn Ác Linh!");
+                vbm.ShowBossDossierStep();
+                bool gStep2 = vbm.IsGhostVictoryVisible &&
+                              vbm.IsBossDossierStepVisible &&
+                              vbm.ActiveDisplayedDossierText.Contains("5/5 Sức Mạnh Linh Hồn") &&
+                              vbm.ActiveDisplayedDossierText.Contains("Tắt Lửa");
+                vbm.HideAll();
+                bool allHidden = vbm.CurrentStep == VictoryStep.None && !vbm.IsAnyBossVictoryVisible;
+                Assert(mStep1 && mStep2 && mBack1 && gStep2 && allHidden,
+                    "Wave3_VictoryBossModal_TwoStepCelebrationAndDossierReveal",
+                    $"m1={mStep1}, m2={mStep2}, mBack={mBack1}, g2={gStep2}, hide={allHidden}");
+
+                // 6. DuelResult Spatial & Combat Snapshot
+                DiceCombatSystem.SetInstance(null);
+                DiceCombatSystem dcs = host.AddComponent<DiceCombatSystem>();
+                DiceCombatSystem.SetInstance(dcs);
+                MansionGraph graph = host.AddComponent<MansionGraph>();
+                MansionGraph.SetInstance(graph);
+
+                GameObject rA = new GameObject("SnapRoomA"); rA.transform.SetParent(host.transform, false);
+                rA.transform.position = new Vector3(0f, 0f, 0f);
+                RoomZone zA = rA.AddComponent<RoomZone>(); zA.roomName = "Foyer";
+                GameObject rB = new GameObject("SnapRoomB"); rB.transform.SetParent(host.transform, false);
+                rB.transform.position = new Vector3(14f, 0f, 0f);
+                RoomZone zB = rB.AddComponent<RoomZone>(); zB.roomName = "Library";
+                GameObject rC = new GameObject("SnapRoomC"); rC.transform.SetParent(host.transform, false);
+                rC.transform.position = new Vector3(28f, 0f, 0f);
+                RoomZone zC = rC.AddComponent<RoomZone>(); zC.roomName = "Study";
+                graph.RegisterRoom(zA); graph.RegisterRoom(zB); graph.RegisterRoom(zC);
+                graph.AddConnection(zA, zB); graph.AddConnection(zB, zC);
+
+                GameObject pObj = new GameObject("SnapPlayer"); pObj.transform.SetParent(host.transform, false);
+                PlayerStats ps = pObj.AddComponent<PlayerStats>(); ps.ResetStats();
+                PlayerRoomTracker pt = pObj.AddComponent<PlayerRoomTracker>(); pt.SetCurrentRoom(zA);
+                pObj.transform.position = new Vector3(1f, 2f, 0f);
+
+                GameObject mObj = new GameObject("SnapManiac"); mObj.transform.SetParent(host.transform, false);
+                MonsterStats maniacStats = mObj.AddComponent<MonsterStats>();
+                maniacStats.Configure(MonsterType.Maniac, 5, 2, 0, true, 10);
+                maniacStats.SetCurrentRoom(zB);
+
+                DuelResult gunWinManiac = dcs.ExecuteDuelWithRolls(ps, maniacStats, pt, null,
+                    playerRoll: 5, monsterRoll: 2, inventory: null, graph: graph, usingGun: true, isRanged: true);
+                bool snapGunOk = Vector2.Distance(gunWinManiac.playerWorldPos, new Vector2(1f, 2f)) < 0.05f &&
+                                 Vector2.Distance(gunWinManiac.monsterWorldPosBeforeMove, zB.GetCenterPosition()) < 0.05f &&
+                                 gunWinManiac.usedGun &&
+                                 gunWinManiac.gunWasImmune &&
+                                 !gunWinManiac.monsterDefeated;
+
+                maniacStats.Configure(MonsterType.Ghost, 4, 2, 0, false, 3);
+                maniacStats.SetCurrentRoom(zB);
+                DuelResult lethalGhost = dcs.ExecuteDuelWithRolls(ps, maniacStats, pt, null,
+                    playerRoll: 5, monsterRoll: 2, inventory: null, graph: graph, usingGun: true, isRanged: true);
+                bool snapLethalOk = lethalGhost.usedGun && !lethalGhost.gunWasImmune && lethalGhost.monsterDefeated;
+
+                Assert(snapGunOk && snapLethalOk,
+                    "Wave3_DuelResult_SpatialAndOutcomeSnapshot",
+                    $"gunSnap={snapGunOk}, lethalSnap={snapLethalOk}");
+
+                // 7. GameBootstrap.IsGameplayScene guard
+                GameObject mmObj = new GameObject("MockMainMenu"); mmObj.transform.SetParent(host.transform, false);
+                mmObj.AddComponent<MainMenuController>();
+                bool nonGameplayWhenMenuPresent = !GameBootstrap.IsGameplayScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
+                DestroyImmediate(mmObj);
+                bool gameplayWhenNoMenu = GameBootstrap.IsGameplayScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
+                Assert(nonGameplayWhenMenuPresent && gameplayWhenNoMenu,
+                    "Wave3_GameBootstrap_IsGameplaySceneGuard",
+                    $"withMenuFalse={nonGameplayWhenMenuPresent}, withoutMenuTrue={gameplayWhenNoMenu}");
+
+                // 8. ToxicFlowerHazard restores initial flower color on ResetHazardCooldown (not stuck red!)
+                GameObject tfObj = new GameObject("TestToxicFlower"); tfObj.transform.SetParent(host.transform, false);
+                BoxCollider2D tfCol = tfObj.AddComponent<BoxCollider2D>(); tfCol.isTrigger = true;
+                SpriteRenderer tfSr = tfObj.AddComponent<SpriteRenderer>();
+                Color origFlowerCol = new Color(0.92f, 0.88f, 0.96f, 1f);
+                tfSr.color = origFlowerCol;
+                ToxicFlowerHazard tf = tfObj.AddComponent<ToxicFlowerHazard>();
+                tf.TryApplyHazard(pt, turnOverride: 1, forcedDodgeRollTotal: 4);
+                bool tintedOnTrigger = tf.IsLureConsumed;
+                tf.ResetHazardCooldown();
+                bool restoredColor = Vector4.Distance(tf.CurrentFlowerColor, origFlowerCol) < 0.02f && !tf.IsLureConsumed;
+                Assert(tintedOnTrigger && restoredColor,
+                    "Wave3_ToxicFlowerHazard_RestoresOriginalColorOnReset",
+                    $"triggered={tintedOnTrigger}, restored={restoredColor}, col={tf.CurrentFlowerColor}");
+
+                // 9. MainMenu.unity & BuildSettings verification
+                var buildScenes = UnityEditor.EditorBuildSettings.scenes;
+                bool buildOrderOk = buildScenes != null && buildScenes.Length >= 2 &&
+                                    buildScenes[0].enabled && buildScenes[0].path == "Assets/_Game/Scenes/MainMenu.unity" &&
+                                    buildScenes[1].enabled && buildScenes[1].path == "Assets/_Game/Scenes/Game.unity";
+                string menuYaml = System.IO.File.Exists("Assets/_Game/Scenes/MainMenu.unity")
+                    ? System.IO.File.ReadAllText("Assets/_Game/Scenes/MainMenu.unity")
+                    : "";
+                bool menuSceneHasControllerAndInput = !string.IsNullOrEmpty(menuYaml) &&
+                                                      menuYaml.Contains("MainMenuController") &&
+                                                      menuYaml.Contains("InputSystemUIInputModule");
+                Assert(buildOrderOk && menuSceneHasControllerAndInput,
+                    "Wave3_MainMenuScene_BuildSettingsAndInputModule",
+                    $"buildOk={buildOrderOk}, menuAssets={menuSceneHasControllerAndInput}");
+            }
+            finally
+            {
+                ModalInputLock.ReleaseAll();
+                DestroyImmediate(host);
+                AudioManager.SetInstance(prevAudio);
+                DiceCombatSystem.SetInstance(prevCombat);
+                MansionGraph.SetInstance(prevGraph);
+
+                // Restore PlayerPrefs exactly
+                PlayerPrefs.SetInt(BossCodexProgress.PrefManiacUnlocked, prevManiacUnlock);
+                PlayerPrefs.SetInt(BossCodexProgress.PrefManiacWins, prevManiacWins);
+                PlayerPrefs.SetInt(BossCodexProgress.PrefGhostUnlocked, prevGhostUnlock);
+                PlayerPrefs.SetInt(BossCodexProgress.PrefGhostWins, prevGhostWins);
+                PlayerPrefs.SetInt(BossCodexProgress.PrefSeenIntroQuestBook, prevSeenIntro);
+                PlayerPrefs.SetFloat(AudioManager.PrefMasterVolume, prevMaster);
+                PlayerPrefs.SetFloat(AudioManager.PrefBgmVolume, prevBgm);
+                PlayerPrefs.SetFloat(AudioManager.PrefSfxVolume, prevSfx);
+                PlayerPrefs.SetInt(AudioManager.PrefMuted, prevMuted);
+                PlayerPrefs.Save();
             }
         }
 #endif

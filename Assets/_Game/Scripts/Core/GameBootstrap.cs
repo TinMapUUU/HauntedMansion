@@ -33,8 +33,28 @@ namespace HauntedMansion.Core
 
         private static void InitializeScene()
         {
+            HauntedMansion.Audio.AudioManager.EnsureInstance();
+            if (!IsGameplayScene(SceneManager.GetActiveScene()))
+                return;
+
             EnsureManagers();
             EnsurePlayerComponents();
+        }
+
+        public static bool IsGameplayScene(Scene scene)
+        {
+            if (scene.IsValid() &&
+                string.Equals(scene.name, GameManager.MainMenuSceneName, System.StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            if (Object.FindAnyObjectByType<MainMenuController>() != null)
+            {
+                return false;
+            }
+
+            return true;
         }
 
         public static void EnsureManagers()
@@ -133,6 +153,27 @@ namespace HauntedMansion.Core
                 GameObject obj = new GameObject("MansionLightingManager");
                 obj.transform.SetParent(managersRoot.transform);
                 obj.AddComponent<HauntedMansion.Effects.MansionLightingManager>();
+            }
+
+            if (HauntedMansion.Audio.GameAudioDirector.Instance == null)
+            {
+                GameObject obj = new GameObject("GameAudioDirector");
+                obj.transform.SetParent(managersRoot.transform);
+                obj.AddComponent<HauntedMansion.Audio.GameAudioDirector>();
+            }
+
+            if (HauntedMansion.Effects.CombatFeedbackController.Instance == null)
+            {
+                GameObject obj = new GameObject("CombatFeedbackController");
+                obj.transform.SetParent(managersRoot.transform);
+                obj.AddComponent<HauntedMansion.Effects.CombatFeedbackController>();
+            }
+
+            if (HauntedMansion.Effects.GameFeedbackDirector.Instance == null)
+            {
+                GameObject obj = new GameObject("GameFeedbackDirector");
+                obj.transform.SetParent(managersRoot.transform);
+                obj.AddComponent<HauntedMansion.Effects.GameFeedbackDirector>();
             }
 
             Debug.Log("[GameBootstrap] All Haunted Mansion core systems and runtime HUD bootstrapped successfully.");

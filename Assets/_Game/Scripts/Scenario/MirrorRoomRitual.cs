@@ -445,6 +445,7 @@ namespace HauntedMansion.Scenario
                                 : (!hasClue
                                     ? "Cần giải mã Manh Mối Hồn Ma tại Thư Viện trước khi làm Nghi Lễ Trừ Tà!"
                                     : $"Cần mang đủ {requiredItemCount} vật phẩm (hiện có {count}/{requiredItemCount})!");
+                            HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Mirror_Fail);
                             UIManager.Instance?.ShowLoreToast("CHƯA ĐỦ ĐIỀU KIỆN NGHI LỄ", missing, 4.0f);
                         }
                     }
@@ -455,6 +456,7 @@ namespace HauntedMansion.Scenario
             if (Application.isPlaying) LastInteractedFrame = Time.frameCount;
             IsRitualCompleted = true;
             RefreshRitualCueVisual(player, inventory);
+            HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Mirror_RitualBanish);
             Debug.Log("[MirrorRoomRitual] Player completed the Mirror Room Ritual with LibraryClue + >= 3 items! Ghost Haunt banished!");
             OnRitualTriggered?.Invoke();
 

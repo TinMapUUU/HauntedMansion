@@ -47,6 +47,8 @@ namespace HauntedMansion.Map
 
         public void PlayTriggerSequence(float holdExtendedSeconds = 0.6f)
         {
+            if (Application.isPlaying)
+                HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Hazard_SpikeTrap);
             if (stageSprites == null || stageSprites.Length == 0)
                 return;
 

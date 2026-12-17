@@ -44,6 +44,7 @@ namespace HauntedMansion.Effects
         private Light2D playerLanternLight;
         private int lanternDimTurnsRemaining = 0;
         private float activeDimmedOuterRadius = 8.0f;
+        private Coroutine lanternAnimCoroutine;
 
         public Light2D SceneGlobalLight => sceneGlobalLight;
         public Light2D PlayerLanternLight => playerLanternLight;
@@ -62,8 +63,16 @@ namespace HauntedMansion.Effects
                 SetupPlayerLantern();
             if (playerLanternLight != null)
             {
-                playerLanternLight.pointLightOuterRadius = activeDimmedOuterRadius;
-                playerLanternLight.pointLightInnerRadius = Mathf.Min(playerLanternInnerRadius, activeDimmedOuterRadius * 0.35f);
+                if (Application.isPlaying && gameObject.activeInHierarchy)
+                {
+                    if (lanternAnimCoroutine != null) StopCoroutine(lanternAnimCoroutine);
+                    lanternAnimCoroutine = StartCoroutine(AnimateLanternFlickerDim(activeDimmedOuterRadius));
+                }
+                else
+                {
+                    playerLanternLight.pointLightOuterRadius = activeDimmedOuterRadius;
+                    playerLanternLight.pointLightInnerRadius = Mathf.Min(playerLanternInnerRadius, activeDimmedOuterRadius * 0.35f);
+                }
             }
             Debug.LogWarning($"[MansionLightingManager] Player lantern dimmed to {activeDimmedOuterRadius:F1}m for {lanternDimTurnsRemaining} turn(s)!");
         }
@@ -86,9 +95,63 @@ namespace HauntedMansion.Effects
             activeDimmedOuterRadius = playerLanternOuterRadius;
             if (playerLanternLight != null)
             {
+                if (Application.isPlaying && gameObject.activeInHierarchy)
+                {
+                    if (lanternAnimCoroutine != null) StopCoroutine(lanternAnimCoroutine);
+                    lanternAnimCoroutine = StartCoroutine(AnimateLanternRestore());
+                }
+                else
+                {
+                    playerLanternLight.pointLightOuterRadius = playerLanternOuterRadius;
+                    playerLanternLight.pointLightInnerRadius = playerLanternInnerRadius;
+                }
+            }
+        }
+
+        private System.Collections.IEnumerator AnimateLanternFlickerDim(float targetOuter)
+        {
+            float startOuter = playerLanternLight != null ? playerLanternLight.pointLightOuterRadius : playerLanternOuterRadius;
+            float targetInner = Mathf.Min(playerLanternInnerRadius, targetOuter * 0.35f);
+            const float dur = 0.65f;
+            float t = 0f;
+            while (t < dur && playerLanternLight != null)
+            {
+                t += Time.unscaledDeltaTime;
+                float u = Mathf.Clamp01(t / dur);
+                float flicker = Mathf.Sin(u * Mathf.PI * 6f) * (1f - u) * 0.65f;
+                float curOuter = Mathf.Clamp(Mathf.Lerp(startOuter, targetOuter, u) + flicker, 2.0f, playerLanternOuterRadius);
+                playerLanternLight.pointLightOuterRadius = curOuter;
+                playerLanternLight.pointLightInnerRadius = Mathf.Lerp(playerLanternInnerRadius, targetInner, u);
+                yield return null;
+            }
+            if (playerLanternLight != null)
+            {
+                playerLanternLight.pointLightOuterRadius = targetOuter;
+                playerLanternLight.pointLightInnerRadius = targetInner;
+            }
+            lanternAnimCoroutine = null;
+        }
+
+        private System.Collections.IEnumerator AnimateLanternRestore()
+        {
+            float startOuter = playerLanternLight != null ? playerLanternLight.pointLightOuterRadius : activeDimmedOuterRadius;
+            float startInner = playerLanternLight != null ? playerLanternLight.pointLightInnerRadius : playerLanternInnerRadius;
+            const float dur = 0.45f;
+            float t = 0f;
+            while (t < dur && playerLanternLight != null)
+            {
+                t += Time.unscaledDeltaTime;
+                float u = Mathf.Clamp01(t / dur);
+                playerLanternLight.pointLightOuterRadius = Mathf.Lerp(startOuter, playerLanternOuterRadius, u);
+                playerLanternLight.pointLightInnerRadius = Mathf.Lerp(startInner, playerLanternInnerRadius, u);
+                yield return null;
+            }
+            if (playerLanternLight != null)
+            {
                 playerLanternLight.pointLightOuterRadius = playerLanternOuterRadius;
                 playerLanternLight.pointLightInnerRadius = playerLanternInnerRadius;
             }
+            lanternAnimCoroutine = null;
         }
 
         private void Awake()

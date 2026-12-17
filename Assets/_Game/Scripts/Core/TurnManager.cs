@@ -271,6 +271,11 @@ namespace HauntedMansion.Core
                 }
 
                 Debug.LogWarning($"[TurnManager] Maniac Active Power 'Sát Khí Gầm Rú' (dist={roomDist}, roll={total}, panicked={panicked}).");
+                if (Application.isPlaying)
+                {
+                    HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Boss_ManiacRoar);
+                    HauntedMansion.Effects.GameFeedbackDirector.Instance?.PlayBossRoarShockwave(boss.transform.position);
+                }
 
                 if (Application.isPlaying && UIManager.Instance != null && !forcedSanityRollTotal.HasValue)
                 {
@@ -320,6 +325,11 @@ namespace HauntedMansion.Core
                     didAction = true;
                 }
 
+                if (didAction && Application.isPlaying)
+                {
+                    HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(
+                        dimmed ? HauntedMansion.Audio.SoundId.Sfx_Boss_GhostSnuff : HauntedMansion.Audio.SoundId.Sfx_Minion_Spawn);
+                }
                 if (didAction && UIManager.Instance != null)
                 {
                     string msg = dimmed
@@ -365,7 +375,19 @@ namespace HauntedMansion.Core
                 if (bossCtrl != null)
                 {
                     bool wasStunned = boss.IsStunned;
+                    Vector3 bossStartPos = boss.transform.position;
                     bossCtrl.ExecuteTurn(playerTracker, playerStats);
+                    if (Application.isPlaying && !wasStunned && bossCtrl.LastAmbushResult == null && boss.CurrentRoom != null)
+                    {
+                        HauntedMansion.Effects.GameFeedbackDirector.Instance?.GlideMonsterToPosition(boss, bossStartPos, boss.CurrentRoom.GetCenterPosition(), 0.35f);
+                        if (bossCtrl.LastMovementSteps > 0)
+                        {
+                            HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(
+                                boss.Type == MonsterType.Maniac
+                                    ? HauntedMansion.Audio.SoundId.Sfx_Boss_ManiacStep
+                                    : HauntedMansion.Audio.SoundId.Sfx_Boss_GhostWhisper);
+                        }
+                    }
 
                     if (!wasStunned && bossCtrl.LastAmbushResult == null &&
                         Application.isPlaying && UIManager.Instance != null && !StopIfHauntEnded())
@@ -408,7 +430,12 @@ namespace HauntedMansion.Core
                 if (minion != null && minion.Stats.Health > 0)
                 {
                     bool wasStunned = minion.Stats.IsStunned;
+                    Vector3 minionStartPos = minion.transform.position;
                     minion.ExecuteTurn(playerTracker, playerStats);
+                    if (Application.isPlaying && !wasStunned && minion != null && minion.Stats.Health > 0 && minion.Stats.CurrentRoom != null)
+                    {
+                        HauntedMansion.Effects.GameFeedbackDirector.Instance?.GlideMonsterToPosition(minion.Stats, minionStartPos, minion.Stats.CurrentRoom.GetCenterPosition(), 0.28f);
+                    }
                     if (!wasStunned && Application.isPlaying && UIManager.Instance != null && !StopIfHauntEnded())
                     {
                         UIManager.Instance.ShowSingleRollDiceTray(

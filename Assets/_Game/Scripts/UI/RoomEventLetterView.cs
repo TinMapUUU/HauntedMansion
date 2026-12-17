@@ -164,6 +164,7 @@ namespace HauntedMansion.UI
             }
             else if (!isMandatoryAmbush && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
+                ModalInputLock.MarkEscapeConsumedThisFrame();
                 Hide();
             }
         }
@@ -197,6 +198,8 @@ namespace HauntedMansion.UI
             isShowing = true;
             openedFrame = Time.frameCount;
             ModalInputLock.Acquire(ModalInputLock.RoomEventLetter);
+            if (Application.isPlaying)
+                HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Event_LetterOpen);
         }
 
         public void ShowAmbushCard(RandomMansionCardDefinition def, int diceCount, Action onRollConfirmed)
@@ -226,6 +229,8 @@ namespace HauntedMansion.UI
             isShowing = true;
             openedFrame = Time.frameCount;
             ModalInputLock.Acquire(ModalInputLock.RoomEventLetter);
+            if (Application.isPlaying)
+                HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Boss_Ambush);
         }
 
         public void Hide()

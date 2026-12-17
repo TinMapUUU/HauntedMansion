@@ -1,21 +1,30 @@
 using System;
+using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using HauntedMansion.Audio;
 using HauntedMansion.Core;
 using HauntedMansion.Events;
 using HauntedMansion.Player;
 
 namespace HauntedMansion.UI
 {
+    public enum VictoryStep
+    {
+        None = 0,
+        Celebration = 1,
+        BossDossier = 2
+    }
+
     /// <summary>
-    /// Boss-Specific Victory Artwork Modal (enlarged 920x680):
-    /// - Maniac Victory: Dedicated Crimson-Brass panel with Shattered Wine Cellar Chandelier pixel art,
-    ///   "VỤ ÁN KHÉP LẠI" stamp, epilogue, AND unlocked Secret Boss Win-Condition Dossier!
-    /// - Ghost Victory: Dedicated Arcane Violet-Moonlight panel with Sealed Void Portal pixel art,
-    ///   "TRỪ TÀ HOÀN TẤT" stamp, epilogue, AND unlocked Secret Boss Win-Condition Dossier!
-    /// - STRICT SECRET RULE: On Game Over (Loss) and during gameplay, the Boss Win-Condition Dossier
-    ///   and Boss Victory panels are STRICTLY HIDDEN — revealed ONLY when Player WINS!
+    /// Boss-Specific 2-Step Victory Flow:
+    /// - Step 1 (Celebration): Stamp ribbon, Victory Header, Boss Pixel-Art Illustration, Reason, Epilogue,
+    ///   Run Stats Summary, and prominent "GIẢI MÃ HỒ SƠ MẬT CỦA BOSS ->" button.
+    /// - Step 2 (Boss Dossier Reveal): Spacious 2-column dossier showing Boss Portrait, Codex-unlocked badge,
+    ///   and 3 structured cards (Điều Kiện Thắng của Boss, Chỉ Số & Điểm Yếu, Kỹ Năng Ẩn),
+    ///   plus "Xem Lại Chiến Thắng", "Chơi Lại Từ Đầu", and "Về Màn Hình Chính".
+    /// - STRICT SECRET RULE: Strictly hidden during gameplay and on Game Over (Loss); unlocked ONLY on Victory!
     /// </summary>
     public class VictoryBossModalView : MonoBehaviour
     {
@@ -29,81 +38,87 @@ namespace HauntedMansion.UI
             "• Điều kiện thắng của Ác Linh: Gom đủ 5/5 Sức Mạnh Linh Hồn hoặc kéo Tinh Thần bạn về 0 (Sức Mạnh Tinh Thần 4, di chuyển 3 xúc xắc).\n" +
             "• Kỹ năng ẩn: Tái sinh Tay Sai mỗi 2 lượt (hiến tế khi bạn cầm >= 2 đồ rương), hút +1 Linh Hồn khi tập kích thắng và 'Tắt Lửa' thu hẹp đèn pin.";
 
-        private GameObject maniacVictoryPanel;
-        private TMP_Text maniacReasonText;
-        private TMP_Text maniacSummaryText;
-        private TMP_Text maniacBossDossierText;
-        private Image maniacArtImage;
-        private Button maniacPlayAgainBtn;
+        private class BossVictoryModalRefs
+        {
+            public ScenarioType scenario;
+            public GameObject overlayRoot;
+            public GameObject celebrationRoot;
+            public GameObject dossierRoot;
+            public RectTransform dossierFrameRect;
+            public Image artImage;
+            public Image portraitImage;
+            public TMP_Text reasonText;
+            public TMP_Text summaryText;
+            public TMP_Text winConditionCardText;
+            public TMP_Text statsWeaknessCardText;
+            public TMP_Text hiddenSkillsCardText;
+            public string combinedDossierText;
+            public Button openDossierBtn;
+            public Button backToCelebrationBtn;
+            public Button playAgainBtn;
+            public Button returnMenuBtn;
+        }
 
-        private GameObject ghostVictoryPanel;
-        private TMP_Text ghostReasonText;
-        private TMP_Text ghostSummaryText;
-        private TMP_Text ghostBossDossierText;
-        private Image ghostArtImage;
-        private Button ghostPlayAgainBtn;
+        private BossVictoryModalRefs maniacRefs;
+        private BossVictoryModalRefs ghostRefs;
+        private BossVictoryModalRefs activeRefs;
+        private VictoryStep currentStep = VictoryStep.None;
+        private Coroutine unsealAnimCoroutine;
 
-        public GameObject ManiacVictoryPanel => maniacVictoryPanel;
-        public GameObject GhostVictoryPanel => ghostVictoryPanel;
-        public bool IsManiacVictoryVisible => maniacVictoryPanel != null && maniacVictoryPanel.activeSelf;
-        public bool IsGhostVictoryVisible => ghostVictoryPanel != null && ghostVictoryPanel.activeSelf;
+        public GameObject ManiacVictoryPanel => maniacRefs != null ? maniacRefs.overlayRoot : null;
+        public GameObject GhostVictoryPanel => ghostRefs != null ? ghostRefs.overlayRoot : null;
+        public VictoryStep CurrentStep => currentStep;
+        public bool IsManiacVictoryVisible => maniacRefs != null && maniacRefs.overlayRoot != null && maniacRefs.overlayRoot.activeSelf;
+        public bool IsGhostVictoryVisible => ghostRefs != null && ghostRefs.overlayRoot != null && ghostRefs.overlayRoot.activeSelf;
         public bool IsAnyBossVictoryVisible => IsManiacVictoryVisible || IsGhostVictoryVisible;
-        public Sprite ManiacArtworkSprite => maniacArtImage != null ? maniacArtImage.sprite : null;
-        public Sprite GhostArtworkSprite => ghostArtImage != null ? ghostArtImage.sprite : null;
-        public string ManiacDisplayedDossierText => maniacBossDossierText != null ? maniacBossDossierText.text : "";
-        public string GhostDisplayedDossierText => ghostBossDossierText != null ? ghostBossDossierText.text : "";
+        public bool IsCelebrationStepVisible => IsAnyBossVictoryVisible && currentStep == VictoryStep.Celebration;
+        public bool IsBossDossierStepVisible => IsAnyBossVictoryVisible && currentStep == VictoryStep.BossDossier;
+        public Sprite ManiacArtworkSprite => maniacRefs != null && maniacRefs.artImage != null ? maniacRefs.artImage.sprite : null;
+        public Sprite GhostArtworkSprite => ghostRefs != null && ghostRefs.artImage != null ? ghostRefs.artImage.sprite : null;
+        public string ManiacDisplayedDossierText => maniacRefs != null ? (maniacRefs.combinedDossierText ?? "") : "";
+        public string GhostDisplayedDossierText => ghostRefs != null ? (ghostRefs.combinedDossierText ?? "") : "";
         public string ActiveDisplayedDossierText =>
             IsGhostVictoryVisible ? GhostDisplayedDossierText :
             (IsManiacVictoryVisible ? ManiacDisplayedDossierText : "");
 
-        public void Initialize(Transform canvasParent, TMP_FontAsset font, Action onPlayAgain)
+        public void Initialize(Transform canvasParent, TMP_FontAsset font, Action onPlayAgain, Action onReturnToMainMenu = null)
         {
-            if (maniacVictoryPanel != null && ghostVictoryPanel != null)
+            if (maniacRefs != null && ghostRefs != null)
                 return;
 
             TMP_FontAsset activeFont = font != null ? font : TMP_Settings.defaultFontAsset;
 
-            // 1. Maniac Victory Panel (Crimson & Aged Brass theme)
-            maniacVictoryPanel = BuildBossVictoryPanel(
+            maniacRefs = BuildBossVictoryModal(
                 canvasParent,
                 "VictoryPanel_ManiacBoss",
+                ScenarioType.Maniac,
                 activeFont,
-                frameColor: new Color(0.76f, 0.56f, 0.24f, 1f),
-                bgColor: new Color(0.22f, 0.05f, 0.08f, 0.96f),
-                stampBgColor: new Color(0.68f, 0.12f, 0.18f, 1f),
-                dossierBgColor: new Color(0.14f, 0.03f, 0.05f, 0.96f),
+                frameColor: new Color(0.78f, 0.56f, 0.24f, 1f),
+                bgColor: new Color(0.20f, 0.05f, 0.08f, 0.97f),
+                accentBgColor: new Color(0.68f, 0.14f, 0.18f, 1f),
+                cardBgColor: new Color(0.12f, 0.03f, 0.05f, 0.96f),
                 headerTitle: "CHIẾN THẮNG — KẺ SÁT NHÂN BỊ HẠ GỤC",
                 stampLabel: "HỒ SƠ MẬT: VỤ ÁN KHÉP LẠI",
                 artworkSprite: PixelArtUIGenerator.GetManiacVictoryArtworkSprite(),
                 epilogueText: "Chiếc đèn chùm sắt ngàn cân đổ sập giữa Hầm Rượu đã chấm dứt cơn ác mộng đẫm máu của gia tộc Blackford.",
-                bossDossierBody: $"{SecretDossierHeader}\n{ManiacSecretWinConditionText}",
-                out maniacArtImage,
-                out maniacReasonText,
-                out maniacBossDossierText,
-                out maniacSummaryText,
-                out maniacPlayAgainBtn,
-                onPlayAgain);
+                onPlayAgain,
+                onReturnToMainMenu);
 
-            // 2. Ghost Victory Panel (Arcane Violet & Moonlight Cyan theme)
-            ghostVictoryPanel = BuildBossVictoryPanel(
+            ghostRefs = BuildBossVictoryModal(
                 canvasParent,
                 "VictoryPanel_GhostBoss",
+                ScenarioType.Ghost,
                 activeFont,
                 frameColor: new Color(0.32f, 0.84f, 0.96f, 1f),
-                bgColor: new Color(0.11f, 0.06f, 0.22f, 0.96f),
-                stampBgColor: new Color(0.45f, 0.18f, 0.72f, 1f),
-                dossierBgColor: new Color(0.06f, 0.03f, 0.14f, 0.96f),
+                bgColor: new Color(0.10f, 0.06f, 0.21f, 0.97f),
+                accentBgColor: new Color(0.42f, 0.18f, 0.72f, 1f),
+                cardBgColor: new Color(0.06f, 0.03f, 0.13f, 0.96f),
                 headerTitle: "CHIẾN THẮNG — ÁC LINH BỊ PHONG ẤN",
                 stampLabel: "BÍ TÍCH HOÀN TẤT: TRỪ TÀ THÀNH CÔNG",
                 artworkSprite: PixelArtUIGenerator.GetGhostVictoryArtworkSprite(),
                 epilogueText: "Ánh sáng tím từ Cổng Hư Không và làn khói đạn muối đã xé tan lời nguyền trăm năm, trả lại sự tĩnh lặng cho dinh thự.",
-                bossDossierBody: $"{SecretDossierHeader}\n{GhostSecretWinConditionText}",
-                out ghostArtImage,
-                out ghostReasonText,
-                out ghostBossDossierText,
-                out ghostSummaryText,
-                out ghostPlayAgainBtn,
-                onPlayAgain);
+                onPlayAgain,
+                onReturnToMainMenu);
 
             HideAll();
         }
@@ -113,38 +128,126 @@ namespace HauntedMansion.UI
             HideAll();
 
             string statsSummary = BuildRunStatsSummary();
+            ScenarioType resolvedScenario = scenario == ScenarioType.Ghost ? ScenarioType.Ghost : ScenarioType.Maniac;
+            activeRefs = resolvedScenario == ScenarioType.Ghost ? ghostRefs : maniacRefs;
 
-            if (scenario == ScenarioType.Ghost)
+            if (Application.isPlaying)
             {
-                if (ghostVictoryPanel != null)
-                {
-                    ghostReasonText.text = !string.IsNullOrEmpty(victoryReason)
-                        ? victoryReason
-                        : "Bạn đã phong ấn Ác Linh và giải thoát dinh thự!";
-                    ghostSummaryText.text = statsSummary;
-                    ghostVictoryPanel.SetActive(true);
-                    ghostVictoryPanel.transform.SetAsLastSibling();
-                }
+                BossCodexProgress.UnlockBoss(resolvedScenario);
             }
-            else
+
+            if (activeRefs == null || activeRefs.overlayRoot == null)
+                return;
+
+            string defaultReason = resolvedScenario == ScenarioType.Ghost
+                ? "Bạn đã phong ấn Ác Linh và giải thoát dinh thự!"
+                : "Bạn đã tiêu diệt Kẻ Sát Nhân và sống sót thoát khỏi dinh thự!";
+            activeRefs.reasonText.text = !string.IsNullOrEmpty(victoryReason) ? victoryReason : defaultReason;
+            activeRefs.summaryText.text = statsSummary;
+
+            RefreshDossierCards(activeRefs);
+            activeRefs.overlayRoot.SetActive(true);
+            activeRefs.overlayRoot.transform.SetAsLastSibling();
+            SetStepInternal(VictoryStep.Celebration, animateUnseal: false);
+        }
+
+        public void ShowBossDossierStep()
+        {
+            if (activeRefs == null || activeRefs.overlayRoot == null || !activeRefs.overlayRoot.activeSelf)
+                return;
+
+            if (Application.isPlaying)
             {
-                // Maniac victory (also fallback if scenario wasn't explicitly set in a direct victory test)
-                if (maniacVictoryPanel != null)
-                {
-                    maniacReasonText.text = !string.IsNullOrEmpty(victoryReason)
-                        ? victoryReason
-                        : "Bạn đã tiêu diệt Kẻ Sát Nhân và sống sót thoát khỏi dinh thự!";
-                    maniacSummaryText.text = statsSummary;
-                    maniacVictoryPanel.SetActive(true);
-                    maniacVictoryPanel.transform.SetAsLastSibling();
-                }
+                AudioManager.Instance?.PlaySfx(SoundId.Sfx_Dossier_Unseal);
             }
+            SetStepInternal(VictoryStep.BossDossier, animateUnseal: true);
+        }
+
+        public void ReturnToCelebrationStep()
+        {
+            if (activeRefs == null || activeRefs.overlayRoot == null || !activeRefs.overlayRoot.activeSelf)
+                return;
+
+            if (Application.isPlaying)
+            {
+                AudioManager.Instance?.PlaySfx(SoundId.Sfx_Ui_Click);
+            }
+            SetStepInternal(VictoryStep.Celebration, animateUnseal: false);
         }
 
         public void HideAll()
         {
-            if (maniacVictoryPanel != null) maniacVictoryPanel.SetActive(false);
-            if (ghostVictoryPanel != null) ghostVictoryPanel.SetActive(false);
+            if (unsealAnimCoroutine != null)
+            {
+                StopCoroutine(unsealAnimCoroutine);
+                unsealAnimCoroutine = null;
+            }
+            currentStep = VictoryStep.None;
+            activeRefs = null;
+            if (maniacRefs != null && maniacRefs.overlayRoot != null) maniacRefs.overlayRoot.SetActive(false);
+            if (ghostRefs != null && ghostRefs.overlayRoot != null) ghostRefs.overlayRoot.SetActive(false);
+        }
+
+        private void SetStepInternal(VictoryStep step, bool animateUnseal)
+        {
+            currentStep = step;
+            if (activeRefs == null)
+                return;
+
+            if (activeRefs.celebrationRoot != null)
+                activeRefs.celebrationRoot.SetActive(step == VictoryStep.Celebration);
+            if (activeRefs.dossierRoot != null)
+                activeRefs.dossierRoot.SetActive(step == VictoryStep.BossDossier);
+
+            if (step == VictoryStep.BossDossier && animateUnseal && Application.isPlaying &&
+                gameObject.activeInHierarchy && activeRefs.dossierFrameRect != null)
+            {
+                if (unsealAnimCoroutine != null)
+                    StopCoroutine(unsealAnimCoroutine);
+                unsealAnimCoroutine = StartCoroutine(PlayUnsealPunchRoutine(activeRefs.dossierFrameRect));
+            }
+            else if (activeRefs.dossierFrameRect != null)
+            {
+                activeRefs.dossierFrameRect.localScale = Vector3.one;
+            }
+        }
+
+        private IEnumerator PlayUnsealPunchRoutine(RectTransform target)
+        {
+            const float dur = 0.28f;
+            float t = 0f;
+            while (t < dur && target != null)
+            {
+                t += Time.unscaledDeltaTime;
+                float u = Mathf.Clamp01(t / dur);
+                float scale = u < 0.55f
+                    ? Mathf.Lerp(0.88f, 1.03f, u / 0.55f)
+                    : Mathf.Lerp(1.03f, 1.0f, (u - 0.55f) / 0.45f);
+                target.localScale = new Vector3(scale, scale, 1f);
+                yield return null;
+            }
+            if (target != null)
+                target.localScale = Vector3.one;
+            unsealAnimCoroutine = null;
+        }
+
+        private static void RefreshDossierCards(BossVictoryModalRefs refs)
+        {
+            BossDossierProfile profile = BossCodexProgress.GetProfile(refs.scenario);
+            if (refs.winConditionCardText != null) refs.winConditionCardText.text = profile.WinConditionVn;
+            if (refs.statsWeaknessCardText != null) refs.statsWeaknessCardText.text = profile.StatsAndWeaknessVn;
+            if (refs.hiddenSkillsCardText != null) refs.hiddenSkillsCardText.text = profile.HiddenSkillsVn;
+            refs.combinedDossierText = profile.CombinedDossierText;
+
+            if (refs.portraitImage != null && refs.portraitImage.sprite == null)
+            {
+                Sprite portrait = BossCodexProgress.LoadPortraitSprite(refs.scenario);
+                if (portrait != null)
+                {
+                    refs.portraitImage.sprite = portrait;
+                    refs.portraitImage.color = Color.white;
+                }
+            }
         }
 
         private static string BuildRunStatsSummary()
@@ -161,25 +264,21 @@ namespace HauntedMansion.UI
             return $"Số lượt Ám Ảnh: {turns}  |  Phòng đã khám phá: {rooms}/11  |  Sự kiện hoàn thành: {eventsDone}/7\n{statsLine}";
         }
 
-        private static GameObject BuildBossVictoryPanel(
+        private BossVictoryModalRefs BuildBossVictoryModal(
             Transform parent,
             string name,
+            ScenarioType scenario,
             TMP_FontAsset font,
             Color frameColor,
             Color bgColor,
-            Color stampBgColor,
-            Color dossierBgColor,
+            Color accentBgColor,
+            Color cardBgColor,
             string headerTitle,
             string stampLabel,
             Sprite artworkSprite,
             string epilogueText,
-            string bossDossierBody,
-            out Image artImg,
-            out TMP_Text reasonTxt,
-            out TMP_Text dossierTxt,
-            out TMP_Text summaryTxt,
-            out Button playAgainBtn,
-            Action onPlayAgain)
+            Action onPlayAgain,
+            Action onReturnToMainMenu)
         {
             GameObject overlay = new GameObject(name);
             overlay.transform.SetParent(parent, false);
@@ -188,117 +287,284 @@ namespace HauntedMansion.UI
             ovRt.anchorMax = Vector2.one;
             ovRt.offsetMin = Vector2.zero;
             ovRt.offsetMax = Vector2.zero;
-            overlay.AddComponent<Image>().color = new Color(0.02f, 0.01f, 0.04f, 0.86f);
+            overlay.AddComponent<Image>().color = new Color(0.02f, 0.01f, 0.04f, 0.88f);
 
-            // Outer frame (enlarged 920x680)
-            GameObject frame = new GameObject("Frame");
-            frame.transform.SetParent(overlay.transform, false);
-            RectTransform frRt = frame.AddComponent<RectTransform>();
-            frRt.anchorMin = new Vector2(0.5f, 0.5f);
-            frRt.anchorMax = new Vector2(0.5f, 0.5f);
-            frRt.sizeDelta = new Vector2(920f, 680f);
-            frame.AddComponent<Image>().color = frameColor;
+            BossVictoryModalRefs refs = new BossVictoryModalRefs
+            {
+                scenario = scenario,
+                overlayRoot = overlay
+            };
 
-            // Inner card
-            GameObject card = new GameObject("Card");
-            card.transform.SetParent(frame.transform, false);
-            RectTransform cardRt = card.AddComponent<RectTransform>();
-            cardRt.anchorMin = Vector2.zero;
-            cardRt.anchorMax = Vector2.one;
-            cardRt.offsetMin = new Vector2(6f, 6f);
-            cardRt.offsetMax = new Vector2(-6f, -6f);
-            card.AddComponent<Image>().color = bgColor;
+            // ==================== STEP 1: CELEBRATION ====================
+            GameObject celebRoot = new GameObject("Step1_Celebration");
+            celebRoot.transform.SetParent(overlay.transform, false);
+            RectTransform cRt = celebRoot.AddComponent<RectTransform>();
+            cRt.anchorMin = new Vector2(0.5f, 0.5f);
+            cRt.anchorMax = new Vector2(0.5f, 0.5f);
+            cRt.sizeDelta = new Vector2(900f, 650f);
+            celebRoot.AddComponent<Image>().color = frameColor;
+            refs.celebrationRoot = celebRoot;
 
-            // Stamp ribbon at top
+            GameObject celebCard = CreateInsetPanel(celebRoot.transform, "Card", bgColor, 6f);
+
             GameObject stamp = new GameObject("BossStamp");
-            stamp.transform.SetParent(card.transform, false);
+            stamp.transform.SetParent(celebCard.transform, false);
             RectTransform stRt = stamp.AddComponent<RectTransform>();
             stRt.anchorMin = new Vector2(0.5f, 1f);
             stRt.anchorMax = new Vector2(0.5f, 1f);
             stRt.pivot = new Vector2(0.5f, 1f);
-            stRt.anchoredPosition = new Vector2(0f, -14f);
-            stRt.sizeDelta = new Vector2(520f, 36f);
-            stamp.AddComponent<Image>().color = stampBgColor;
-            CreateText(stamp.transform, "StampText", font, 22, Color.white, Vector2.zero, new Vector2(500f, 32f)).text = stampLabel;
+            stRt.anchoredPosition = new Vector2(0f, -16f);
+            stRt.sizeDelta = new Vector2(540f, 38f);
+            stamp.AddComponent<Image>().color = accentBgColor;
+            CreateText(stamp.transform, "StampText", font, 23, Color.white, Vector2.zero, new Vector2(520f, 34f)).text = stampLabel;
 
-            // Header
-            CreateText(card.transform, "HeaderText", font, 34, frameColor,
-                new Vector2(0f, 256f), new Vector2(860f, 44f)).text = headerTitle;
+            CreateText(celebCard.transform, "HeaderText", font, 36, frameColor,
+                new Vector2(0f, 232f), new Vector2(840f, 48f)).text = headerTitle;
 
-            // Dedicated Boss Pixel-Art Illustration
             GameObject artObj = new GameObject("BossVictoryArtwork");
-            artObj.transform.SetParent(card.transform, false);
+            artObj.transform.SetParent(celebCard.transform, false);
             RectTransform artRt = artObj.AddComponent<RectTransform>();
             artRt.anchorMin = new Vector2(0.5f, 0.5f);
             artRt.anchorMax = new Vector2(0.5f, 0.5f);
-            artRt.anchoredPosition = new Vector2(0f, 134f);
-            artRt.sizeDelta = new Vector2(360f, 196f);
-            artImg = artObj.AddComponent<Image>();
-            artImg.sprite = artworkSprite;
-            artImg.preserveAspect = true;
-            artImg.raycastTarget = false;
+            artRt.anchoredPosition = new Vector2(0f, 92f);
+            artRt.sizeDelta = new Vector2(400f, 212f);
+            refs.artImage = artObj.AddComponent<Image>();
+            refs.artImage.sprite = artworkSprite;
+            refs.artImage.preserveAspect = true;
+            refs.artImage.raycastTarget = false;
 
-            // Victory Reason & Epilogue
-            reasonTxt = CreateText(card.transform, "ReasonText", font, 24, new Color(1f, 0.95f, 0.80f),
-                new Vector2(0f, 8f), new Vector2(840f, 46f));
-            reasonTxt.textWrappingMode = TextWrappingModes.Normal;
-            reasonTxt.enableAutoSizing = true;
-            reasonTxt.fontSizeMin = 18;
-            reasonTxt.fontSizeMax = 24;
+            refs.reasonText = CreateText(celebCard.transform, "ReasonText", font, 26, new Color(1f, 0.95f, 0.80f),
+                new Vector2(0f, -48f), new Vector2(820f, 52f));
+            refs.reasonText.textWrappingMode = TextWrappingModes.Normal;
+            refs.reasonText.enableAutoSizing = true;
+            refs.reasonText.fontSizeMin = 20;
+            refs.reasonText.fontSizeMax = 26;
 
-            TMP_Text epilogue = CreateText(card.transform, "EpilogueText", font, 21, new Color(0.86f, 0.88f, 0.94f),
-                new Vector2(0f, -38f), new Vector2(840f, 42f));
+            TMP_Text epilogue = CreateText(celebCard.transform, "EpilogueText", font, 22, new Color(0.86f, 0.88f, 0.94f),
+                new Vector2(0f, -108f), new Vector2(820f, 54f));
             epilogue.textWrappingMode = TextWrappingModes.Normal;
+            epilogue.enableAutoSizing = true;
+            epilogue.fontSizeMin = 18;
+            epilogue.fontSizeMax = 22;
             epilogue.text = epilogueText;
 
-            // Secret Boss Win-Condition Dossier Box (UNLOCKED ONLY ON VICTORY!)
-            GameObject dossierFrame = new GameObject("BossWinConditionDossierFrame");
-            dossierFrame.transform.SetParent(card.transform, false);
-            RectTransform dfRt = dossierFrame.AddComponent<RectTransform>();
-            dfRt.anchorMin = new Vector2(0.5f, 0.5f);
-            dfRt.anchorMax = new Vector2(0.5f, 0.5f);
-            dfRt.anchoredPosition = new Vector2(0f, -138f);
-            dfRt.sizeDelta = new Vector2(850f, 146f);
-            dossierFrame.AddComponent<Image>().color = frameColor;
+            refs.summaryText = CreateText(celebCard.transform, "SummaryText", font, 22, new Color(0.78f, 0.86f, 0.94f),
+                new Vector2(0f, -172f), new Vector2(820f, 54f));
+            refs.summaryText.textWrappingMode = TextWrappingModes.Normal;
 
-            GameObject dossierInner = new GameObject("BossWinConditionDossierInner");
-            dossierInner.transform.SetParent(dossierFrame.transform, false);
-            RectTransform diRt = dossierInner.AddComponent<RectTransform>();
-            diRt.anchorMin = Vector2.zero;
-            diRt.anchorMax = Vector2.one;
-            diRt.offsetMin = new Vector2(3f, 3f);
-            diRt.offsetMax = new Vector2(-3f, -3f);
-            dossierInner.AddComponent<Image>().color = dossierBgColor;
+            refs.openDossierBtn = CreateActionButton(celebCard.transform, "OpenBossDossierBtn", font,
+                "GIẢI MÃ HỒ SƠ MẬT CỦA BOSS  →", accentBgColor, Color.white,
+                new Vector2(0f, -246f), new Vector2(430f, 58f), 26);
+            refs.openDossierBtn.onClick.AddListener(ShowBossDossierStep);
 
-            dossierTxt = CreateText(dossierInner.transform, "BossWinConditionText", font, 21, new Color(1.0f, 0.93f, 0.72f),
-                Vector2.zero, new Vector2(816f, 132f));
-            dossierTxt.alignment = TextAlignmentOptions.TopLeft;
-            dossierTxt.textWrappingMode = TextWrappingModes.Normal;
-            dossierTxt.enableAutoSizing = true;
-            dossierTxt.fontSizeMin = 16;
-            dossierTxt.fontSizeMax = 21;
-            dossierTxt.text = bossDossierBody;
+            // ==================== STEP 2: BOSS WIN-CONDITION DOSSIER ====================
+            GameObject dossierRoot = new GameObject("Step2_BossDossier");
+            dossierRoot.transform.SetParent(overlay.transform, false);
+            RectTransform dRt = dossierRoot.AddComponent<RectTransform>();
+            dRt.anchorMin = new Vector2(0.5f, 0.5f);
+            dRt.anchorMax = new Vector2(0.5f, 0.5f);
+            dRt.sizeDelta = new Vector2(1020f, 660f);
+            dossierRoot.AddComponent<Image>().color = frameColor;
+            refs.dossierRoot = dossierRoot;
+            refs.dossierFrameRect = dRt;
 
-            summaryTxt = CreateText(card.transform, "SummaryText", font, 20, new Color(0.78f, 0.84f, 0.92f),
-                new Vector2(0f, -234f), new Vector2(840f, 44f));
-            summaryTxt.textWrappingMode = TextWrappingModes.Normal;
+            GameObject dCard = CreateInsetPanel(dossierRoot.transform, "Card", bgColor, 6f);
 
-            // Play Again Button
-            GameObject btnObj = new GameObject("PlayAgainBtn");
-            btnObj.transform.SetParent(card.transform, false);
+            GameObject dBanner = new GameObject("DossierHeaderBanner");
+            dBanner.transform.SetParent(dCard.transform, false);
+            RectTransform dbRt = dBanner.AddComponent<RectTransform>();
+            dbRt.anchorMin = new Vector2(0.5f, 1f);
+            dbRt.anchorMax = new Vector2(0.5f, 1f);
+            dbRt.pivot = new Vector2(0.5f, 1f);
+            dbRt.anchoredPosition = new Vector2(0f, -14f);
+            dbRt.sizeDelta = new Vector2(960f, 48f);
+            dBanner.AddComponent<Image>().color = accentBgColor;
+            TMP_Text hdrTxt = CreateText(dBanner.transform, "Header", font, 27, Color.white, Vector2.zero, new Vector2(940f, 42f));
+            hdrTxt.enableAutoSizing = true;
+            hdrTxt.fontSizeMin = 20;
+            hdrTxt.fontSizeMax = 27;
+            hdrTxt.text = SecretDossierHeader;
+
+            BossDossierProfile profile = BossCodexProgress.GetProfile(scenario);
+
+            // Left column: Framed Boss Portrait + Name + Saved Codex Badge
+            GameObject leftCol = new GameObject("BossPortraitColumn");
+            leftCol.transform.SetParent(dCard.transform, false);
+            RectTransform lcRt = leftCol.AddComponent<RectTransform>();
+            lcRt.anchorMin = new Vector2(0.5f, 0.5f);
+            lcRt.anchorMax = new Vector2(0.5f, 0.5f);
+            lcRt.anchoredPosition = new Vector2(-335f, 6f);
+            lcRt.sizeDelta = new Vector2(290f, 444f);
+            leftCol.AddComponent<Image>().color = cardBgColor;
+
+            GameObject pFrame = new GameObject("PortraitFrame");
+            pFrame.transform.SetParent(leftCol.transform, false);
+            RectTransform pfRt = pFrame.AddComponent<RectTransform>();
+            pfRt.anchorMin = new Vector2(0.5f, 0.5f);
+            pfRt.anchorMax = new Vector2(0.5f, 0.5f);
+            pfRt.anchoredPosition = new Vector2(0f, 88f);
+            pfRt.sizeDelta = new Vector2(210f, 210f);
+            pFrame.AddComponent<Image>().color = new Color(0.03f, 0.03f, 0.06f, 1f);
+
+            GameObject pImgObj = new GameObject("BossPortrait");
+            pImgObj.transform.SetParent(pFrame.transform, false);
+            RectTransform piRt = pImgObj.AddComponent<RectTransform>();
+            piRt.anchorMin = Vector2.zero;
+            piRt.anchorMax = Vector2.one;
+            piRt.offsetMin = new Vector2(12f, 12f);
+            piRt.offsetMax = new Vector2(-12f, -12f);
+            refs.portraitImage = pImgObj.AddComponent<Image>();
+            refs.portraitImage.preserveAspect = true;
+            refs.portraitImage.raycastTarget = false;
+            Sprite loadedPortrait = BossCodexProgress.LoadPortraitSprite(scenario);
+            if (loadedPortrait != null)
+            {
+                refs.portraitImage.sprite = loadedPortrait;
+            }
+            else if (artworkSprite != null)
+            {
+                refs.portraitImage.sprite = artworkSprite;
+            }
+
+            TMP_Text bossName = CreateText(leftCol.transform, "BossName", font, 26, frameColor,
+                new Vector2(0f, -54f), new Vector2(268f, 48f));
+            bossName.textWrappingMode = TextWrappingModes.Normal;
+            bossName.enableAutoSizing = true;
+            bossName.fontSizeMin = 19;
+            bossName.fontSizeMax = 26;
+            bossName.text = profile.BossNameVn;
+
+            TMP_Text bossSub = CreateText(leftCol.transform, "BossSubtitle", font, 20, new Color(0.84f, 0.86f, 0.94f),
+                new Vector2(0f, -104f), new Vector2(264f, 40f));
+            bossSub.textWrappingMode = TextWrappingModes.Normal;
+            bossSub.text = profile.BossTitleVn;
+
+            GameObject codexBadge = new GameObject("CodexSavedBadge");
+            codexBadge.transform.SetParent(leftCol.transform, false);
+            RectTransform cbRt = codexBadge.AddComponent<RectTransform>();
+            cbRt.anchorMin = new Vector2(0.5f, 0.5f);
+            cbRt.anchorMax = new Vector2(0.5f, 0.5f);
+            cbRt.anchoredPosition = new Vector2(0f, -172f);
+            cbRt.sizeDelta = new Vector2(260f, 54f);
+            codexBadge.AddComponent<Image>().color = new Color(0.12f, 0.34f, 0.22f, 0.95f);
+            TMP_Text cbText = CreateText(codexBadge.transform, "BadgeTxt", font, 19, new Color(0.62f, 1.0f, 0.74f),
+                Vector2.zero, new Vector2(246f, 48f));
+            cbText.textWrappingMode = TextWrappingModes.Normal;
+            cbText.text = "✓ ĐÃ LƯU VÀO HỒ SƠ BOSS\n(MỤC MENU CHÍNH)";
+
+            // Right column: 3 Spacious Dossier Cards
+            refs.winConditionCardText = CreateDossierCard(
+                dCard.transform, font, "Card_WinCondition",
+                new Vector2(158f, 148f), new Vector2(660f, 152f),
+                new Color(0.95f, 0.28f, 0.32f, 1f), cardBgColor,
+                "1. ĐIỀU KIỆN THẮNG CỦA BOSS", new Color(1.0f, 0.92f, 0.65f),
+                profile.WinConditionVn);
+
+            refs.statsWeaknessCardText = CreateDossierCard(
+                dCard.transform, font, "Card_StatsWeakness",
+                new Vector2(158f, 0f), new Vector2(660f, 128f),
+                frameColor, cardBgColor,
+                "2. CHỈ SỐ & ĐIỂM YẾU CHÍ MẠNG", new Color(0.86f, 0.94f, 1.0f),
+                profile.StatsAndWeaknessVn);
+
+            refs.hiddenSkillsCardText = CreateDossierCard(
+                dCard.transform, font, "Card_HiddenSkills",
+                new Vector2(158f, -142f), new Vector2(660f, 136f),
+                new Color(0.74f, 0.48f, 0.96f, 1f), cardBgColor,
+                "3. KỸ NĂNG ẨN ĐÃ GIẢI MÃ", new Color(0.94f, 0.86f, 1.0f),
+                profile.HiddenSkillsVn);
+
+            refs.combinedDossierText = profile.CombinedDossierText;
+
+            // Bottom Action Row
+            refs.backToCelebrationBtn = CreateActionButton(dCard.transform, "BackToCelebrationBtn", font,
+                "← XEM LẠI CHIẾN THẮNG", new Color(0.24f, 0.22f, 0.30f, 1f), Color.white,
+                new Vector2(-315f, -264f), new Vector2(270f, 52f), 22);
+            refs.backToCelebrationBtn.onClick.AddListener(ReturnToCelebrationStep);
+
+            refs.playAgainBtn = CreateActionButton(dCard.transform, "PlayAgainBtn", font,
+                "CHƠI LẠI TỪ ĐẦU", accentBgColor, Color.white,
+                new Vector2(0f, -264f), new Vector2(290f, 54f), 25);
+            if (onPlayAgain != null)
+                refs.playAgainBtn.onClick.AddListener(() => onPlayAgain());
+
+            refs.returnMenuBtn = CreateActionButton(dCard.transform, "ReturnMainMenuBtn", font,
+                "VỀ MÀN HÌNH CHÍNH", new Color(0.18f, 0.26f, 0.38f, 1f), Color.white,
+                new Vector2(315f, -264f), new Vector2(270f, 52f), 22);
+            if (onReturnToMainMenu != null)
+                refs.returnMenuBtn.onClick.AddListener(() => onReturnToMainMenu());
+
+            overlay.SetActive(false);
+            return refs;
+        }
+
+        private static GameObject CreateInsetPanel(Transform parent, string name, Color bgColor, float inset)
+        {
+            GameObject card = new GameObject(name);
+            card.transform.SetParent(parent, false);
+            RectTransform cardRt = card.AddComponent<RectTransform>();
+            cardRt.anchorMin = Vector2.zero;
+            cardRt.anchorMax = Vector2.one;
+            cardRt.offsetMin = new Vector2(inset, inset);
+            cardRt.offsetMax = new Vector2(-inset, -inset);
+            card.AddComponent<Image>().color = bgColor;
+            return card;
+        }
+
+        private static TMP_Text CreateDossierCard(
+            Transform parent,
+            TMP_FontAsset font,
+            string name,
+            Vector2 pos,
+            Vector2 size,
+            Color borderColor,
+            Color innerColor,
+            string title,
+            Color bodyColor,
+            string bodyText)
+        {
+            GameObject outer = new GameObject(name);
+            outer.transform.SetParent(parent, false);
+            RectTransform oRt = outer.AddComponent<RectTransform>();
+            oRt.anchorMin = new Vector2(0.5f, 0.5f);
+            oRt.anchorMax = new Vector2(0.5f, 0.5f);
+            oRt.anchoredPosition = pos;
+            oRt.sizeDelta = size;
+            outer.AddComponent<Image>().color = borderColor;
+
+            GameObject inner = CreateInsetPanel(outer.transform, "Inner", innerColor, 3f);
+
+            TMP_Text titleTmp = CreateText(inner.transform, "Title", font, 22, borderColor,
+                new Vector2(0f, size.y * 0.5f - 20f), new Vector2(size.x - 28f, 28f));
+            titleTmp.alignment = TextAlignmentOptions.Left;
+            titleTmp.text = title;
+
+            TMP_Text bodyTmp = CreateText(inner.transform, "Body", font, 21, bodyColor,
+                new Vector2(0f, -12f), new Vector2(size.x - 28f, size.y - 42f));
+            bodyTmp.alignment = TextAlignmentOptions.TopLeft;
+            bodyTmp.textWrappingMode = TextWrappingModes.Normal;
+            bodyTmp.enableAutoSizing = true;
+            bodyTmp.fontSizeMin = 16;
+            bodyTmp.fontSizeMax = 21;
+            bodyTmp.text = bodyText;
+            return bodyTmp;
+        }
+
+        private static Button CreateActionButton(
+            Transform parent, string name, TMP_FontAsset font, string label,
+            Color bgColor, Color textColor, Vector2 pos, Vector2 size, float fontSize)
+        {
+            GameObject btnObj = new GameObject(name);
+            btnObj.transform.SetParent(parent, false);
             RectTransform btnRt = btnObj.AddComponent<RectTransform>();
             btnRt.anchorMin = new Vector2(0.5f, 0.5f);
             btnRt.anchorMax = new Vector2(0.5f, 0.5f);
-            btnRt.anchoredPosition = new Vector2(0f, -292f);
-            btnRt.sizeDelta = new Vector2(280f, 50f);
-            btnObj.AddComponent<Image>().color = stampBgColor;
-            playAgainBtn = btnObj.AddComponent<Button>();
-            CreateText(btnObj.transform, "Label", font, 26, Color.white, Vector2.zero, new Vector2(268f, 44f)).text = "CHƠI LẠI TỪ ĐẦU";
-            if (onPlayAgain != null)
-                playAgainBtn.onClick.AddListener(() => onPlayAgain());
-
-            overlay.SetActive(false);
-            return overlay;
+            btnRt.anchoredPosition = pos;
+            btnRt.sizeDelta = size;
+            btnObj.AddComponent<Image>().color = bgColor;
+            Button btn = btnObj.AddComponent<Button>();
+            CreateText(btnObj.transform, "Label", font, fontSize, textColor, Vector2.zero, new Vector2(size.x - 16f, size.y - 8f)).text = label;
+            return btn;
         }
 
         private static TMP_Text CreateText(
@@ -312,6 +578,7 @@ namespace HauntedMansion.UI
             rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = pos;
             rt.sizeDelta = sizeDelta;
+
             TextMeshProUGUI tmp = go.AddComponent<TextMeshProUGUI>();
             if (font != null) tmp.font = font;
             tmp.fontSize = size;

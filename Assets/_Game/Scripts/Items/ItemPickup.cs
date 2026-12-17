@@ -310,6 +310,10 @@ namespace HauntedMansion.Items
             {
                 InventoryManager.Instance.AddItem(itemData.Clone());
             }
+            if (chestRenderer == null || chestFrames == null || chestFrames.Length == 0)
+            {
+                HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Item_Pickup);
+            }
 
             string vnName = VietnameseLocalization.GetItemDisplayName(itemData);
             string vnDetail = VietnameseLocalization.GetItemDescription(itemData);
@@ -327,6 +331,7 @@ namespace HauntedMansion.Items
             bool hasChestAnimation = chestRenderer != null && chestFrames != null && chestFrames.Length > 0;
             if (hasChestAnimation)
             {
+                HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Item_ChestOpen);
                 Collider2D col = GetComponent<Collider2D>();
                 if (col != null)
                     col.enabled = false;

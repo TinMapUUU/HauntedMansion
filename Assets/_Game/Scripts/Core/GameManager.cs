@@ -1,10 +1,13 @@
 using System;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using HauntedMansion.Combat;
+using HauntedMansion.Effects;
 using HauntedMansion.Enemy;
 using HauntedMansion.Items;
 using HauntedMansion.Player;
 using HauntedMansion.Scenario;
+using HauntedMansion.UI;
 
 namespace HauntedMansion.Core
 {
@@ -35,6 +38,9 @@ namespace HauntedMansion.Core
 
     public class GameManager : MonoBehaviour
     {
+        public const string MainMenuSceneName = "MainMenu";
+        public const string GameSceneName = "Game";
+
         public static GameManager Instance { get; private set; }
 
         public static void SetInstance(GameManager instance)
@@ -165,6 +171,8 @@ namespace HauntedMansion.Core
 
             Debug.LogWarning("[GameManager] Restoring Setpoint Snapshot (Respawn at Setpoint)...");
             ModalInputLock.ReleaseAll();
+            if (Application.isPlaying)
+                HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Setpoint_Rewind);
             FindAnyObjectByType<HauntedMansion.Combat.PlayerGunCombat>()?.ResetRangedPromptSuppression();
             ItemPickup.ClearAllDroppedItems();
             ItemPickup.ResetStaticInteractState();
@@ -232,12 +240,29 @@ namespace HauntedMansion.Core
             }
         }
 
+        private static bool ShouldDeferModalReleaseForCombat()
+        {
+            if (!Application.isPlaying)
+                return false;
+
+            if (DiceCombatSystem.Instance != null && DiceCombatSystem.Instance.IsExecutingPlayModeDuel)
+                return true;
+
+            if (UIManager.Instance != null && UIManager.Instance.IsCombatEndDeferred)
+                return true;
+
+            return false;
+        }
+
         public void TriggerGameOver(StatType cause, string message = "")
         {
             if (currentPhase == GamePhase.GameOver || currentPhase == GamePhase.Victory)
                 return;
 
-            ModalInputLock.ReleaseAll();
+            if (!ShouldDeferModalReleaseForCombat())
+            {
+                ModalInputLock.ReleaseAll();
+            }
             SetGamePhase(GamePhase.GameOver);
 
             PlayerMovement movement = FindAnyObjectByType<PlayerMovement>();
@@ -257,7 +282,10 @@ namespace HauntedMansion.Core
             if (currentPhase == GamePhase.GameOver || currentPhase == GamePhase.Victory)
                 return;
 
-            ModalInputLock.ReleaseAll();
+            if (!ShouldDeferModalReleaseForCombat())
+            {
+                ModalInputLock.ReleaseAll();
+            }
             VictoryUiDelaySeconds = Mathf.Max(0f, uiDelaySeconds);
             SetGamePhase(GamePhase.Victory);
 
@@ -270,6 +298,38 @@ namespace HauntedMansion.Core
             string fullMessage = string.IsNullOrEmpty(message) ? "CHIẾN THẮNG! Bạn đã sống sót thoát khỏi Dinh Thự Ma Ám!" : message;
             Debug.LogWarning($"[GameManager] VICTORY: {fullMessage}");
             OnVictoryTriggered?.Invoke(fullMessage);
+        }
+
+        public void ReturnToMainMenu()
+        {
+            Debug.Log("[GameManager] Returning to Main Menu...");
+            ModalInputLock.ReleaseAll();
+            if (HauntedMansion.Audio.AudioManager.Instance != null)
+            {
+                HauntedMansion.Audio.AudioManager.Instance.StopHeartbeat();
+                HauntedMansion.Audio.AudioManager.Instance.StopLoopSfx();
+            }
+
+            if (Application.isPlaying && ScreenFlashOverlay.Instance != null)
+            {
+                ScreenFlashOverlay.Instance.FadeToBlack(0.32f, LoadMainMenuSceneImmediate);
+            }
+            else
+            {
+                LoadMainMenuSceneImmediate();
+            }
+        }
+
+        private static void LoadMainMenuSceneImmediate()
+        {
+            if (Application.CanStreamedLevelBeLoaded(MainMenuSceneName))
+            {
+                SceneManager.LoadScene(MainMenuSceneName);
+            }
+            else
+            {
+                SceneManager.LoadScene(0);
+            }
         }
 
         public void RestartGame()

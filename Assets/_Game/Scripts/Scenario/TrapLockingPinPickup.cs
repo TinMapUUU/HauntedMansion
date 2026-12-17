@@ -193,6 +193,10 @@ namespace HauntedMansion.Scenario
             {
                 ScenarioManager.Instance.MarkManiacTrapPinCollected();
             }
+            else
+            {
+                HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Item_Pickup);
+            }
 
             if (UIManager.Instance != null)
             {

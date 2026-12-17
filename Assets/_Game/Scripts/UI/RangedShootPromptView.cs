@@ -101,6 +101,7 @@ namespace HauntedMansion.UI
             }
             else if (Keyboard.current.escapeKey.wasPressedThisFrame)
             {
+                ModalInputLock.MarkEscapeConsumedThisFrame();
                 Dismiss();
             }
         }
@@ -124,6 +125,8 @@ namespace HauntedMansion.UI
             isShowing = true;
             openedFrame = Time.frameCount;
             ModalInputLock.Acquire(ModalInputLock.RangedShootPrompt);
+            if (Application.isPlaying)
+                HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Gun_LockOn);
         }
 
         public void HideSilently()

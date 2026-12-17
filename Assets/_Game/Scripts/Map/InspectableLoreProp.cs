@@ -178,6 +178,7 @@ namespace HauntedMansion.Map
                 lastInspectedFrame = Time.frameCount;
 
             hasBeenInspected = true;
+            HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Clue_Found);
             Debug.Log($"[InspectableLoreProp] {loreTitle}: {loreText}");
 
             if (UIManager.Instance != null)

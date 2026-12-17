@@ -1,0 +1,470 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff076be9fd6a6e64a815f7e6bc124fe3, type: 3}
+  m_Name: SoundLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::HauntedMansion.Audio.SoundLibrarySO
+  entries:
+  - id: 1
+    clip: {fileID: 8300000, guid: 8f11d18c9ff243f46a031c7423ab423b, type: 3}
+    baseVolume: 0.55
+    pitchMin: 1
+    pitchMax: 1
+    minCooldownSeconds: 0
+    loop: 1
+  - id: 2
+    clip: {fileID: 8300000, guid: 7a3213d31a514fd4eb0b0cbd71c50bb8, type: 3}
+    baseVolume: 0.48
+    pitchMin: 1
+    pitchMax: 1
+    minCooldownSeconds: 0
+    loop: 1
+  - id: 3
+    clip: {fileID: 8300000, guid: c88cf1767bf6b56478b865809eaf4fa5, type: 3}
+    baseVolume: 0.58
+    pitchMin: 1
+    pitchMax: 1
+    minCooldownSeconds: 0
+    loop: 1
+  - id: 4
+    clip: {fileID: 8300000, guid: 0306f297c5fa50b49a2a0816c017b74f, type: 3}
+    baseVolume: 0.56
+    pitchMin: 1
+    pitchMax: 1
+    minCooldownSeconds: 0
+    loop: 1
+  - id: 5
+    clip: {fileID: 8300000, guid: 26d4ca36ce687cb408481e8694f8c481, type: 3}
+    baseVolume: 0.34
+    pitchMin: 1
+    pitchMax: 1
+    minCooldownSeconds: 0
+    loop: 1
+  - id: 6
+    clip: {fileID: 8300000, guid: ba04442348d835e458910b0dffd583f5, type: 3}
+    baseVolume: 0.75
+    pitchMin: 1
+    pitchMax: 1
+    minCooldownSeconds: 0
+    loop: 1
+  - id: 7
+    clip: {fileID: 8300000, guid: 39edae61ac560574aae2a8d0e9d96e0f, type: 3}
+    baseVolume: 0.9
+    pitchMin: 1
+    pitchMax: 1
+    minCooldownSeconds: 0
+    loop: 1
+  - id: 100
+    clip: {fileID: 8300000, guid: 498f2d527887d0b4e818a0aca5a4344d, type: 3}
+    baseVolume: 0.45
+    pitchMin: 0.9
+    pitchMax: 1.12
+    minCooldownSeconds: 0.18
+    loop: 0
+  - id: 101
+    clip: {fileID: 8300000, guid: 992f620d7df39cb4287a0906cc767724, type: 3}
+    baseVolume: 0.48
+    pitchMin: 0.9
+    pitchMax: 1.12
+    minCooldownSeconds: 0.18
+    loop: 0
+  - id: 102
+    clip: {fileID: 8300000, guid: 1f51ad9b989d4a841ae98fbbb3c2a486, type: 3}
+    baseVolume: 0.8
+    pitchMin: 0.94
+    pitchMax: 1.06
+    minCooldownSeconds: 0.08
+    loop: 0
+  - id: 103
+    clip: {fileID: 8300000, guid: 5d8a1953d460c9845ab9b7525987c5dd, type: 3}
+    baseVolume: 0.9
+    pitchMin: 0.97
+    pitchMax: 1.03
+    minCooldownSeconds: 0.25
+    loop: 0
+  - id: 104
+    clip: {fileID: 8300000, guid: 8c59295c443c6d64e820b36f770a95a1, type: 3}
+    baseVolume: 0.65
+    pitchMin: 0.96
+    pitchMax: 1.05
+    minCooldownSeconds: 0.05
+    loop: 0
+  - id: 105
+    clip: {fileID: 8300000, guid: bcd12cc8a9cbaa24b90c75a63986916b, type: 3}
+    baseVolume: 0.82
+    pitchMin: 0.95
+    pitchMax: 1.04
+    minCooldownSeconds: 0.08
+    loop: 0
+  - id: 106
+    clip: {fileID: 8300000, guid: 7b9d666dc2c133e438ba3bcee9939c56, type: 3}
+    baseVolume: 0.72
+    pitchMin: 0.98
+    pitchMax: 1.04
+    minCooldownSeconds: 0.06
+    loop: 0
+  - id: 107
+    clip: {fileID: 8300000, guid: 78da7cad0e156db4393ee5a65556b94b, type: 3}
+    baseVolume: 0.72
+    pitchMin: 0.97
+    pitchMax: 1.03
+    minCooldownSeconds: 0.12
+    loop: 0
+  - id: 108
+    clip: {fileID: 8300000, guid: 00c0c822ad0e84946a64ca5432ba8468, type: 3}
+    baseVolume: 0.68
+    pitchMin: 0.92
+    pitchMax: 1.05
+    minCooldownSeconds: 0.25
+    loop: 0
+  - id: 109
+    clip: {fileID: 8300000, guid: f1f1fef336b98454091eebd8fed58253, type: 3}
+    baseVolume: 0.95
+    pitchMin: 0.98
+    pitchMax: 1.02
+    minCooldownSeconds: 0.4
+    loop: 0
+  - id: 110
+    clip: {fileID: 8300000, guid: 66f181b114fc9c34187620d5fa10268e, type: 3}
+    baseVolume: 0.72
+    pitchMin: 0.98
+    pitchMax: 1.02
+    minCooldownSeconds: 0.2
+    loop: 0
+  - id: 200
+    clip: {fileID: 8300000, guid: e1548240ad7e6f646bd07c090e37884f, type: 3}
+    baseVolume: 0.98
+    pitchMin: 0.98
+    pitchMax: 1.02
+    minCooldownSeconds: 0.5
+    loop: 0
+  - id: 201
+    clip: {fileID: 8300000, guid: 7d9cc441ef6eb324d861a9616e320902, type: 3}
+    baseVolume: 0.68
+    pitchMin: 0.9
+    pitchMax: 1.06
+    minCooldownSeconds: 0.14
+    loop: 0
+  - id: 202
+    clip: {fileID: 8300000, guid: 0127b1d128da21d468a703f36d4b3015, type: 3}
+    baseVolume: 0.92
+    pitchMin: 0.95
+    pitchMax: 1.05
+    minCooldownSeconds: 0.2
+    loop: 0
+  - id: 203
+    clip: {fileID: 8300000, guid: f6f162da835fc1a4696ff8da1a4b3534, type: 3}
+    baseVolume: 0.68
+    pitchMin: 0.94
+    pitchMax: 1.08
+    minCooldownSeconds: 0.15
+    loop: 0
+  - id: 204
+    clip: {fileID: 8300000, guid: 3ad69725ca035644084a7fcaefb5b5f9, type: 3}
+    baseVolume: 0.88
+    pitchMin: 0.96
+    pitchMax: 1.04
+    minCooldownSeconds: 0.2
+    loop: 0
+  - id: 205
+    clip: {fileID: 8300000, guid: faa1a6773e1e25141b4249bcfd2a5661, type: 3}
+    baseVolume: 0.92
+    pitchMin: 0.97
+    pitchMax: 1.03
+    minCooldownSeconds: 0.25
+    loop: 0
+  - id: 206
+    clip: {fileID: 8300000, guid: c60c2467de182ba41b0b9124ca2cd2e7, type: 3}
+    baseVolume: 0.75
+    pitchMin: 0.93
+    pitchMax: 1.07
+    minCooldownSeconds: 0.15
+    loop: 0
+  - id: 207
+    clip: {fileID: 8300000, guid: 7951096428b29ab45a7c33b1b12b08b5, type: 3}
+    baseVolume: 0.88
+    pitchMin: 0.96
+    pitchMax: 1.04
+    minCooldownSeconds: 0.15
+    loop: 0
+  - id: 208
+    clip: {fileID: 8300000, guid: 436c96ba26551ea44b4aaa4205999b16, type: 3}
+    baseVolume: 0.78
+    pitchMin: 0.95
+    pitchMax: 1.05
+    minCooldownSeconds: 0.15
+    loop: 0
+  - id: 209
+    clip: {fileID: 8300000, guid: ba4ea1231a511ea40a307498ee3a1cf5, type: 3}
+    baseVolume: 0.86
+    pitchMin: 0.97
+    pitchMax: 1.03
+    minCooldownSeconds: 0.15
+    loop: 0
+  - id: 210
+    clip: {fileID: 8300000, guid: a342ec09d0794d6409b27e0abad39e74, type: 3}
+    baseVolume: 0.86
+    pitchMin: 0.98
+    pitchMax: 1.02
+    minCooldownSeconds: 0.15
+    loop: 0
+  - id: 211
+    clip: {fileID: 8300000, guid: 39ff6d4f6c99a854b93408c4300a6af7, type: 3}
+    baseVolume: 0.98
+    pitchMin: 0.98
+    pitchMax: 1.02
+    minCooldownSeconds: 0.2
+    loop: 0
+  - id: 212
+    clip: {fileID: 8300000, guid: 0e539cf4b9671ae4382937d65f596773, type: 3}
+    baseVolume: 0.78
+    pitchMin: 0.97
+    pitchMax: 1.03
+    minCooldownSeconds: 0.15
+    loop: 0
+  - id: 213
+    clip: {fileID: 8300000, guid: 0bed81b6f9df4e742b5140fd2aa9f2f0, type: 3}
+    baseVolume: 0.96
+    pitchMin: 0.98
+    pitchMax: 1.02
+    minCooldownSeconds: 0.3
+    loop: 0
+  - id: 300
+    clip: {fileID: 8300000, guid: cdaf211476ec47544943e8f8ba4666fa, type: 3}
+    baseVolume: 0.72
+    pitchMin: 0.96
+    pitchMax: 1.04
+    minCooldownSeconds: 0
+    loop: 1
+  - id: 301
+    clip: {fileID: 8300000, guid: 11c186a05827f6246879e5c331b44719, type: 3}
+    baseVolume: 0.78
+    pitchMin: 0.94
+    pitchMax: 1.06
+    minCooldownSeconds: 0.05
+    loop: 0
+  - id: 302
+    clip: {fileID: 8300000, guid: cb0cb436133ee954db9a495b510b3456, type: 3}
+    baseVolume: 0.74
+    pitchMin: 0.88
+    pitchMax: 1.14
+    minCooldownSeconds: 0.04
+    loop: 0
+  - id: 303
+    clip: {fileID: 8300000, guid: d06b8bbf78e7faf4bb932327228a7c65, type: 3}
+    baseVolume: 0.82
+    pitchMin: 0.98
+    pitchMax: 1.03
+    minCooldownSeconds: 0.08
+    loop: 0
+  - id: 304
+    clip: {fileID: 8300000, guid: 613cdbd5a0ee8654dbc0714458ba0465, type: 3}
+    baseVolume: 0.82
+    pitchMin: 0.96
+    pitchMax: 1.02
+    minCooldownSeconds: 0.08
+    loop: 0
+  - id: 305
+    clip: {fileID: 8300000, guid: 6b982b55722468d47830a1c530605ed6, type: 3}
+    baseVolume: 0.76
+    pitchMin: 0.96
+    pitchMax: 1.04
+    minCooldownSeconds: 0.08
+    loop: 0
+  - id: 306
+    clip: {fileID: 8300000, guid: 5af7f7a1e5606ce4bab35d273d0725a0, type: 3}
+    baseVolume: 0.92
+    pitchMin: 0.95
+    pitchMax: 1.05
+    minCooldownSeconds: 0.06
+    loop: 0
+  - id: 307
+    clip: {fileID: 8300000, guid: 43deefdf5aadda749b52e4b2d86523c9, type: 3}
+    baseVolume: 0.88
+    pitchMin: 0.95
+    pitchMax: 1.05
+    minCooldownSeconds: 0.05
+    loop: 0
+  - id: 308
+    clip: {fileID: 8300000, guid: 957284b6e23efdf4a9a2a748202f92b8, type: 3}
+    baseVolume: 0.88
+    pitchMin: 0.94
+    pitchMax: 1.08
+    minCooldownSeconds: 0.05
+    loop: 0
+  - id: 309
+    clip: {fileID: 8300000, guid: d01d851d6bbd09845ad3362388ed3232, type: 3}
+    baseVolume: 0.84
+    pitchMin: 0.96
+    pitchMax: 1.04
+    minCooldownSeconds: 0.05
+    loop: 0
+  - id: 310
+    clip: {fileID: 8300000, guid: 55c714620200e434ea052b390a9e6a15, type: 3}
+    baseVolume: 0.92
+    pitchMin: 0.94
+    pitchMax: 1.06
+    minCooldownSeconds: 0.06
+    loop: 0
+  - id: 311
+    clip: {fileID: 8300000, guid: 668a669ad7cdb584689f74c98c048843, type: 3}
+    baseVolume: 0.9
+    pitchMin: 0.94
+    pitchMax: 1.06
+    minCooldownSeconds: 0.06
+    loop: 0
+  - id: 312
+    clip: {fileID: 8300000, guid: a2b99332d370f60408709e2e96c0a3c2, type: 3}
+    baseVolume: 0.85
+    pitchMin: 0.95
+    pitchMax: 1.06
+    minCooldownSeconds: 0.06
+    loop: 0
+  - id: 313
+    clip: {fileID: 8300000, guid: 05671e1e3fbc5884a89b606b875114d5, type: 3}
+    baseVolume: 0.78
+    pitchMin: 0.92
+    pitchMax: 1.08
+    minCooldownSeconds: 0.08
+    loop: 0
+  - id: 314
+    clip: {fileID: 8300000, guid: 5365ac5c658dcbf4894c8331b331bff3, type: 3}
+    baseVolume: 0.8
+    pitchMin: 0.96
+    pitchMax: 1.04
+    minCooldownSeconds: 0.08
+    loop: 0
+  - id: 315
+    clip: {fileID: 8300000, guid: 8508e542891affa48a930cd8d5c79545, type: 3}
+    baseVolume: 0.88
+    pitchMin: 0.97
+    pitchMax: 1.03
+    minCooldownSeconds: 0.1
+    loop: 0
+  - id: 400
+    clip: {fileID: 8300000, guid: 6d4b6a24edd11df46873c041f65f60fe, type: 3}
+    baseVolume: 0.76
+    pitchMin: 0.95
+    pitchMax: 1.05
+    minCooldownSeconds: 0.08
+    loop: 0
+  - id: 401
+    clip: {fileID: 8300000, guid: 661baf43d47549346b6a16c7da9db53d, type: 3}
+    baseVolume: 0.84
+    pitchMin: 0.98
+    pitchMax: 1.03
+    minCooldownSeconds: 0.1
+    loop: 0
+  - id: 402
+    clip: {fileID: 8300000, guid: eb4ca6ffecc6e1549ad8c1a938f20744, type: 3}
+    baseVolume: 0.86
+    pitchMin: 0.96
+    pitchMax: 1.03
+    minCooldownSeconds: 0.1
+    loop: 0
+  - id: 403
+    clip: {fileID: 8300000, guid: 156b17b4d4def564d9b94475187d944e, type: 3}
+    baseVolume: 0.88
+    pitchMin: 0.95
+    pitchMax: 1.05
+    minCooldownSeconds: 0.12
+    loop: 0
+  - id: 404
+    clip: {fileID: 8300000, guid: baaadd21bb73346428ef5cd5727b4e82, type: 3}
+    baseVolume: 0.84
+    pitchMin: 0.95
+    pitchMax: 1.05
+    minCooldownSeconds: 0.12
+    loop: 0
+  - id: 405
+    clip: {fileID: 8300000, guid: 7f3cc7f1649783c46a79e8a8a58e4834, type: 3}
+    baseVolume: 0.86
+    pitchMin: 0.94
+    pitchMax: 1.06
+    minCooldownSeconds: 0.12
+    loop: 0
+  - id: 406
+    clip: {fileID: 8300000, guid: 3196605ec2a34704f905e2a128e07418, type: 3}
+    baseVolume: 0.82
+    pitchMin: 0.95
+    pitchMax: 1.05
+    minCooldownSeconds: 0.08
+    loop: 0
+  - id: 407
+    clip: {fileID: 8300000, guid: 0c8886565c9906444917ef05c6f30317, type: 3}
+    baseVolume: 0.8
+    pitchMin: 0.96
+    pitchMax: 1.05
+    minCooldownSeconds: 0.08
+    loop: 0
+  - id: 408
+    clip: {fileID: 8300000, guid: dd143e5996244fa4cb927e8d51755751, type: 3}
+    baseVolume: 0.86
+    pitchMin: 0.98
+    pitchMax: 1.02
+    minCooldownSeconds: 0.15
+    loop: 0
+  - id: 409
+    clip: {fileID: 8300000, guid: 0c057fd7322130948b9d557b8cd25b73, type: 3}
+    baseVolume: 0.78
+    pitchMin: 0.96
+    pitchMax: 1.04
+    minCooldownSeconds: 0.08
+    loop: 0
+  - id: 410
+    clip: {fileID: 8300000, guid: 0116a8c912af60341b668a1d69a859ad, type: 3}
+    baseVolume: 0.72
+    pitchMin: 0.93
+    pitchMax: 1.07
+    minCooldownSeconds: 0.06
+    loop: 0
+  - id: 411
+    clip: {fileID: 8300000, guid: d88a7220a13fd544ab5973e0ada153de, type: 3}
+    baseVolume: 0.7
+    pitchMin: 0.96
+    pitchMax: 1.04
+    minCooldownSeconds: 0.03
+    loop: 0
+  - id: 412
+    clip: {fileID: 8300000, guid: 101a16138bee98842ad088ab48ff9da8, type: 3}
+    baseVolume: 0.38
+    pitchMin: 0.98
+    pitchMax: 1.03
+    minCooldownSeconds: 0.05
+    loop: 0
+  - id: 413
+    clip: {fileID: 8300000, guid: b47c78fbe34e1314aaba517a84e5b412, type: 3}
+    baseVolume: 0.94
+    pitchMin: 1
+    pitchMax: 1
+    minCooldownSeconds: 0.4
+    loop: 0
+  - id: 414
+    clip: {fileID: 8300000, guid: 86ddae3558b6dbe428ff74b34706d7b9, type: 3}
+    baseVolume: 0.88
+    pitchMin: 0.98
+    pitchMax: 1.02
+    minCooldownSeconds: 0.15
+    loop: 0
+  - id: 415
+    clip: {fileID: 8300000, guid: b6a1c6ea68c1fb444997294c459a1500, type: 3}
+    baseVolume: 0.92
+    pitchMin: 1
+    pitchMax: 1
+    minCooldownSeconds: 0.4
+    loop: 0
+  - id: 416
+    clip: {fileID: 8300000, guid: 6646cca1c652f914fbe3584735d51bbc, type: 3}
+    baseVolume: 0.86
+    pitchMin: 1
+    pitchMax: 1
+    minCooldownSeconds: 0.2
+    loop: 0

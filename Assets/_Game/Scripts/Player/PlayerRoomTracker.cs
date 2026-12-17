@@ -298,6 +298,7 @@ public class PlayerRoomTracker : MonoBehaviour
             return false;
 
         Debug.LogWarning($"[PlayerRoomTracker] Player walked into {boss.Type}'s room '{enteredRoom.roomName}'! Triggering immediate Boss Ambush Dice Duel!");
+        HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Boss_Ambush);
         combat.ExecuteBossAmbushDuel(
             stats,
             boss,

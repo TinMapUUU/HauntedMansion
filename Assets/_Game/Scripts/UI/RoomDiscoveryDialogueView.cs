@@ -110,6 +110,8 @@ namespace HauntedMansion.UI
             boxRoot.SetActive(true);
             if (canvasGroup != null)
                 canvasGroup.alpha = 1f;
+            if (Application.isPlaying)
+                HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Room_Discover);
         }
 
         public void Hide()

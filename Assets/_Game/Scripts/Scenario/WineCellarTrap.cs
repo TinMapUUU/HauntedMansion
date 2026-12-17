@@ -941,6 +941,7 @@ namespace HauntedMansion.Scenario
             if (!HasRequiredTrapPin())
             {
                 if (Application.isPlaying) LastInteractedFrame = Time.frameCount;
+                HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Trap_LeverLocked);
                 string pinRoomVn = ScenarioManager.Instance != null ? ScenarioManager.Instance.ManiacTrapPinRoomNameVn : "Kho Vũ Khí / Nhà Bếp";
                 string pinWarn = $"Cần gạt bị kẹt! Hãy tìm Chốt Khóa Mồi Bẫy đang nhấp nháy tại phòng {pinRoomVn} trước!";
                 LastInteractionFeedback = pinWarn;
@@ -1029,6 +1030,9 @@ namespace HauntedMansion.Scenario
             trapTriggered = true;
             LastInteractionFeedback = trapSuccessMessage;
             RefreshLeverCueVisual(player, maniac);
+            HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Trap_LeverPull);
+            if (!immediateImpact)
+                HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Chandelier_Fall);
 
             if (HasLeverFrames)
             {
@@ -1337,6 +1341,7 @@ namespace HauntedMansion.Scenario
             Vector3 impactWorldPos = explicitImpactWorldPos ?? ResolveImpactWorldPosition(maniac, currentPos);
 
             ApplyCrushedVisualState(impactWorldPos);
+            HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Chandelier_Crash);
 
             if (Application.isPlaying && HasVisualChandelier && impactShakeDuration > 0f && impactShakeMagnitude > 0f)
             {

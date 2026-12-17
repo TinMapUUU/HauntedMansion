@@ -194,6 +194,7 @@ namespace HauntedMansion.UI
                 else if (isExpanded && Keyboard.current.escapeKey.wasPressedThisFrame &&
                          (!Application.isPlaying || openedFrame != Time.frameCount))
                 {
+                    ModalInputLock.MarkEscapeConsumedThisFrame();
                     CloseExpanded();
                 }
             }

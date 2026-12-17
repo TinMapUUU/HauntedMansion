@@ -3,9 +3,11 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
+using HauntedMansion.Audio;
 using HauntedMansion.Combat;
 using HauntedMansion.Core;
 using HauntedMansion.Dice;
+using HauntedMansion.Effects;
 using HauntedMansion.Enemy;
 using HauntedMansion.Events;
 using HauntedMansion.Items;
@@ -44,6 +46,7 @@ namespace HauntedMansion.UI
         private VictoryBossModalView victoryBossModalView;
         private RoomDiscoveryDialogueView roomDiscoveryDialogueView;
         private MinimapUIView minimapView;
+        private PauseMenuView pauseMenuView;
         private Transform initializedOverlaysCanvas;
 
         private string lastBannerMessage = "";
@@ -60,6 +63,9 @@ namespace HauntedMansion.UI
         private string victoryReason = "";
         private bool victoryOverlayReady = false;
         private Coroutine victoryRevealCoroutine;
+        private bool deferEndModalForCombatBeat = false;
+        private bool pendingVictoryRevealAfterCombat = false;
+        private bool pendingGameOverRevealAfterCombat = false;
         private bool managersSubscribed = false;
         private PlayerStats boundPlayerStats = null;
         private PlayerRoomTracker boundRoomTracker = null;
@@ -92,6 +98,11 @@ namespace HauntedMansion.UI
         public VictoryBossModalView VictoryBossModalView => victoryBossModalView;
         public RoomDiscoveryDialogueView RoomDiscoveryDialogueView => roomDiscoveryDialogueView;
         public MinimapUIView MinimapView => minimapView;
+        public PauseMenuView PauseMenuView => pauseMenuView;
+        public bool IsCombatEndDeferred =>
+            deferEndModalForCombatBeat ||
+            (diceTrayView != null && diceTrayView.IsShowing) ||
+            (CombatFeedbackController.Instance != null && CombatFeedbackController.Instance.IsPlayingBeat);
         public string LastLoreToastTitle => lastLoreToastTitle;
         public string LastLoreToastBody => lastLoreToastBody;
         public int VisitedLoreRoomsCount => visitedLoreRooms.Count;
@@ -127,9 +138,19 @@ namespace HauntedMansion.UI
             else if (Application.isPlaying && !hasAutoOpenedStartQuest && questBookView != null &&
                      (GameManager.Instance == null || GameManager.Instance.CurrentPhase == GamePhase.Exploration))
             {
-                // Auto-open Quest Book once at game start to brief the player on Exploration objectives
+                ScreenFlashOverlay.EnsureInstance().FadeFromBlack(0.55f);
                 hasAutoOpenedStartQuest = true;
-                questBookView.Show(QuestBookTab.MainQuest, animateFlip: false);
+                if (!BossCodexProgress.HasSeenIntroQuestBook)
+                {
+                    // Auto-open Quest Book once on the very first run to brief the player
+                    BossCodexProgress.MarkIntroQuestBookSeen();
+                    questBookView.Show(QuestBookTab.MainQuest, animateFlip: false);
+                }
+                else
+                {
+                    ShowBanner("Bước vào Dinh Thự Blackford — Mở cửa khám phá phòng & tìm manh mối! Nhấn [Tab] xem Sổ Nhiệm Vụ.", 4.8f);
+                    questBookView.PulseOpenButton(3.2f);
+                }
             }
         }
 
@@ -172,12 +193,16 @@ namespace HauntedMansion.UI
             gameOverReason = "";
             victoryReason = "";
             victoryOverlayReady = false;
+            deferEndModalForCombatBeat = false;
+            pendingVictoryRevealAfterCombat = false;
+            pendingGameOverRevealAfterCombat = false;
             hasAutoOpenedStartQuest = false;
             hasAutoOpenedHauntQuest = false;
             pendingTurnMovementRoll = default;
 
             EnsureUIViews();
             CloseAllInteractiveModals();
+            if (pauseMenuView != null) pauseMenuView.Close();
 
             if (gameOverPanel != null) gameOverPanel.SetActive(false);
             if (victoryPanel != null) victoryPanel.SetActive(false);
@@ -283,7 +308,15 @@ namespace HauntedMansion.UI
             questBookView.OnClosed += HandleQuestBookClosed;
 
             victoryBossModalView = GetOrAddView<VictoryBossModalView>(canvasRoot.gameObject);
-            victoryBossModalView.Initialize(canvasRoot, font, OnRestartClicked);
+            victoryBossModalView.Initialize(canvasRoot, font, OnRestartClicked, OnReturnToMainMenuClicked);
+
+            pauseMenuView = GetOrAddView<PauseMenuView>(canvasRoot.gameObject);
+            pauseMenuView.Initialize(canvasRoot, font, OnRestartClicked, OnReturnToMainMenuClicked);
+
+            if (hudView != null)
+            {
+                hudView.EnsureGameOverMainMenuButton(font, OnReturnToMainMenuClicked);
+            }
         }
 
         private static T GetOrAddView<T>(GameObject host) where T : Component
@@ -321,6 +354,11 @@ namespace HauntedMansion.UI
         private void OnRestartClicked()
         {
             GameManager.Instance?.RestartGame();
+        }
+
+        private void OnReturnToMainMenuClicked()
+        {
+            GameManager.Instance?.ReturnToMainMenu();
         }
 
         private void SubscribeEvents()
@@ -818,16 +856,55 @@ namespace HauntedMansion.UI
             QuestJournalManager.Instance?.RecordLibraryClue(clue);
         }
 
+        private bool ShouldDeferEndRevealForCombat()
+        {
+            if (!Application.isPlaying)
+                return false;
+
+            if (DiceCombatSystem.Instance != null && DiceCombatSystem.Instance.IsExecutingPlayModeDuel)
+                return true;
+
+            if (deferEndModalForCombatBeat)
+                return true;
+
+            if (diceTrayView != null && diceTrayView.IsShowing)
+                return true;
+
+            if (CombatFeedbackController.Instance != null && CombatFeedbackController.Instance.IsPlayingBeat)
+                return true;
+
+            return false;
+        }
+
         private void HandleGameOverTriggered(string msg)
         {
             pendingTurnMovementRoll = default;
+            gameOverReason = msg;
+
+            if (ShouldDeferEndRevealForCombat())
+            {
+                pendingGameOverRevealAfterCombat = true;
+                return;
+            }
+
+            RevealGameOverOverlayNow();
+        }
+
+        private void RevealGameOverOverlayNow()
+        {
+            pendingGameOverRevealAfterCombat = false;
             CloseAllInteractiveModals();
+            if (pauseMenuView != null) pauseMenuView.Close();
             if (bossProximityView != null) bossProximityView.HideAll();
 
             // STRICT RULE: On Game Over (Loss), NEVER show Boss Victory artwork panels!
             if (victoryBossModalView != null) victoryBossModalView.HideAll();
 
-            gameOverReason = msg;
+            if (Application.isPlaying)
+            {
+                AudioManager.Instance?.PlaySfx(SoundId.Sfx_GameOver_Sting);
+            }
+
             if (gameOverPanel != null) gameOverPanel.SetActive(true);
             if (hudView != null)
             {
@@ -882,13 +959,20 @@ namespace HauntedMansion.UI
         private void HandleVictoryTriggered(string msg)
         {
             pendingTurnMovementRoll = default;
-            CloseAllInteractiveModals();
-            if (bossProximityView != null) bossProximityView.HideAll();
-
             if (!string.IsNullOrEmpty(msg))
             {
                 victoryReason = msg;
             }
+
+            if (ShouldDeferEndRevealForCombat())
+            {
+                pendingVictoryRevealAfterCombat = true;
+                return;
+            }
+
+            CloseAllInteractiveModals();
+            if (pauseMenuView != null) pauseMenuView.Close();
+            if (bossProximityView != null) bossProximityView.HideAll();
 
             float delay = GameManager.Instance != null ? GameManager.Instance.VictoryUiDelaySeconds : 0f;
 
@@ -925,8 +1009,14 @@ namespace HauntedMansion.UI
 
         private void RevealVictoryOverlayNow()
         {
+            pendingVictoryRevealAfterCombat = false;
             victoryOverlayReady = true;
             ScenarioType activeScenario = ResolveVictoryScenario();
+
+            if (Application.isPlaying)
+            {
+                AudioManager.Instance?.PlaySfx(SoundId.Sfx_Victory_Sting);
+            }
 
             if (victoryBossModalView != null)
             {
@@ -1040,26 +1130,64 @@ namespace HauntedMansion.UI
             showDuelResult = true;
             duelResultTimer = 4.0f;
 
+            bool lethalOutcome = result.monsterDefeated || result.playerDefeated;
             bool gameEnded = GameManager.Instance != null &&
                              (GameManager.Instance.CurrentPhase == GamePhase.GameOver ||
                               GameManager.Instance.CurrentPhase == GamePhase.Victory);
 
-            if (!gameEnded)
+            if (!gameEnded || lethalOutcome)
             {
                 ShowBanner(result.message, 4.0f);
             }
 
-            // Show the 3/4 Isometric Pixel-Art Dice Tray for duels during live play — NEVER on top of Game Over / Victory!
-            if (!gameEnded && diceTrayView != null && Application.isPlaying)
+            // 2-Beat Combat Flow:
+            // Beat 1: Show 3/4 Isometric Dice Tray (even on lethal kills so final roll is never cut off!)
+            // Beat 2: When Dice Tray closes, run Action Beat on the map (bullet tracer/slash/knockback/dissolve), then reveal Victory/Game Over if lethal!
+            if (diceTrayView != null && Application.isPlaying && (!gameEnded || lethalOutcome))
             {
-                float autoDismiss = result.isAmbush ? 1.8f : 0f;
-                diceTrayView.ShowDuelRoll(result, autoDismissSeconds: autoDismiss, onFinished: null, interactivePlayerThrow: true);
+                deferEndModalForCombatBeat = lethalOutcome;
+                float autoDismiss = (result.isAmbush || lethalOutcome) ? 1.45f : 0f;
+                diceTrayView.ShowDuelRoll(
+                    result,
+                    autoDismissSeconds: autoDismiss,
+                    onFinished: () => OnDuelTrayClosedPlayActionBeat(result),
+                    interactivePlayerThrow: true);
+                return;
             }
 
-            // Keep DiceDuelModalView synchronized as well (and for unit tests that wire DiceDuelModalView directly)
             if (!gameEnded && diceDuelModalView != null && (!Application.isPlaying || diceTrayView == null))
             {
                 diceDuelModalView.ShowDuel(result);
+            }
+        }
+
+        private void OnDuelTrayClosedPlayActionBeat(DuelResult result)
+        {
+            if (CombatFeedbackController.Instance != null && Application.isPlaying)
+            {
+                CombatFeedbackController.Instance.PlayDuelActionBeat(result, () => FinishDuelPresentation(result));
+            }
+            else
+            {
+                FinishDuelPresentation(result);
+            }
+        }
+
+        private void FinishDuelPresentation(DuelResult result)
+        {
+            deferEndModalForCombatBeat = false;
+            GamePhase curPhase = GameManager.Instance != null ? GameManager.Instance.CurrentPhase : GamePhase.Exploration;
+
+            if (pendingVictoryRevealAfterCombat || (curPhase == GamePhase.Victory && !victoryOverlayReady))
+            {
+                CloseAllInteractiveModals();
+                if (pauseMenuView != null) pauseMenuView.Close();
+                if (bossProximityView != null) bossProximityView.HideAll();
+                RevealVictoryOverlayNow();
+            }
+            else if (pendingGameOverRevealAfterCombat || curPhase == GamePhase.GameOver)
+            {
+                RevealGameOverOverlayNow();
             }
         }
 
@@ -1304,11 +1432,16 @@ namespace HauntedMansion.UI
                 {
                     gm.RestartGame();
                 }
+
+                if (GUI.Button(new Rect(Screen.width * 0.5f - 120, Screen.height * 0.5f + 92, 240, 34), "Về Màn Hình Chính"))
+                {
+                    gm.ReturnToMainMenu();
+                }
             }
 
             if (hudView == null && gm != null && gm.CurrentPhase == GamePhase.Victory && victoryOverlayReady)
             {
-                GUI.Box(new Rect(Screen.width * 0.5f - 200, Screen.height * 0.5f - 90, 400, 180), "");
+                GUI.Box(new Rect(Screen.width * 0.5f - 200, Screen.height * 0.5f - 90, 400, 215), "");
 
                 GUIStyle vicTitleStyle = new GUIStyle(GUI.skin.label)
                 {
@@ -1324,6 +1457,11 @@ namespace HauntedMansion.UI
                 if (GUI.Button(new Rect(Screen.width * 0.5f - 120, Screen.height * 0.5f + 15, 240, 38), "Chơi Lại"))
                 {
                     gm.RestartGame();
+                }
+
+                if (GUI.Button(new Rect(Screen.width * 0.5f - 120, Screen.height * 0.5f + 60, 240, 34), "Về Màn Hình Chính"))
+                {
+                    gm.ReturnToMainMenu();
                 }
             }
         }

@@ -51,6 +51,9 @@ namespace HauntedMansion.UI
         private bool isShowing = false;
         private bool isTurningPage = false;
         private int openedFrame = -1;
+        private Button hudQuickButton;
+        private Image hudQuickButtonBg;
+        private Coroutine pulseButtonCoroutine;
 
         public event System.Action OnClosed;
 
@@ -203,15 +206,80 @@ namespace HauntedMansion.UI
             closeButton.onClick.AddListener(Hide);
 
             overlayRoot.SetActive(false);
+
+            EnsureHudQuickButton(canvasParent, activeFont);
+        }
+
+        private void EnsureHudQuickButton(Transform canvasParent, TMP_FontAsset font)
+        {
+            if (hudQuickButton != null || canvasParent == null)
+                return;
+
+            GameObject go = new GameObject("QuestBook_HudQuickBtn");
+            go.transform.SetParent(canvasParent, false);
+            RectTransform rt = go.AddComponent<RectTransform>();
+            rt.anchorMin = new Vector2(1f, 1f);
+            rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot = new Vector2(1f, 1f);
+            rt.anchoredPosition = new Vector2(-16f, -294f);
+            rt.sizeDelta = new Vector2(260f, 36f);
+
+            hudQuickButtonBg = go.AddComponent<Image>();
+            hudQuickButtonBg.color = new Color(0.24f, 0.16f, 0.11f, 0.94f);
+            hudQuickButton = go.AddComponent<Button>();
+            hudQuickButton.onClick.AddListener(() =>
+            {
+                if (!ModalInputLock.IsInputBlocked && !isShowing)
+                    Show(activeTab, animateFlip: false);
+            });
+
+            TMP_Text lbl = CreateText(go.transform, "Label", font, 20, TextAlignmentOptions.Center,
+                new Color(0.98f, 0.88f, 0.58f), Vector2.zero, new Vector2(248f, 32f));
+            lbl.text = "[Tab / Q] SỔ NHIỆM VỤ";
+        }
+
+        public void PulseOpenButton(float durationSeconds = 3.2f)
+        {
+            if (hudQuickButtonBg == null || !Application.isPlaying || !gameObject.activeInHierarchy)
+                return;
+
+            if (pulseButtonCoroutine != null)
+                StopCoroutine(pulseButtonCoroutine);
+            pulseButtonCoroutine = StartCoroutine(PulseHudButtonRoutine(durationSeconds));
+        }
+
+        private IEnumerator PulseHudButtonRoutine(float duration)
+        {
+            Color normal = new Color(0.24f, 0.16f, 0.11f, 0.94f);
+            Color glow = new Color(0.84f, 0.62f, 0.18f, 1f);
+            float t = 0f;
+            while (t < duration && hudQuickButtonBg != null)
+            {
+                t += Time.unscaledDeltaTime;
+                float p = 0.5f + 0.5f * Mathf.Sin(t * 7f);
+                hudQuickButtonBg.color = Color.Lerp(normal, glow, p);
+                yield return null;
+            }
+            if (hudQuickButtonBg != null)
+                hudQuickButtonBg.color = normal;
+            pulseButtonCoroutine = null;
         }
 
         private void Update()
         {
+            if (hudQuickButton != null && GameManager.Instance != null)
+            {
+                bool showQuick = GameManager.Instance.CurrentPhase != GamePhase.Victory &&
+                                 GameManager.Instance.CurrentPhase != GamePhase.GameOver;
+                if (hudQuickButton.gameObject.activeSelf != showQuick)
+                    hudQuickButton.gameObject.SetActive(showQuick);
+            }
+
             if (overlayRoot == null || Keyboard.current == null)
                 return;
 
-            // [Tab] toggles Quest Book open/close anytime unless blocked by another modal or end screen
-            if (Keyboard.current.tabKey.wasPressedThisFrame)
+            // [Tab] or [Q] toggles Quest Book open/close anytime unless blocked by another modal or end screen
+            if (Keyboard.current.tabKey.wasPressedThisFrame || Keyboard.current.qKey.wasPressedThisFrame)
             {
                 if (isShowing)
                 {
@@ -236,6 +304,7 @@ namespace HauntedMansion.UI
 
             if (Keyboard.current.escapeKey.wasPressedThisFrame)
             {
+                ModalInputLock.MarkEscapeConsumedThisFrame();
                 Hide();
             }
             else if (Keyboard.current.rightArrowKey.wasPressedThisFrame || Keyboard.current.dKey.wasPressedThisFrame)
@@ -265,6 +334,8 @@ namespace HauntedMansion.UI
             isShowing = true;
             openedFrame = Time.frameCount;
             ModalInputLock.Acquire(ModalInputLock.QuestBook);
+            if (Application.isPlaying)
+                HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Book_Open);
 
             if (animateFlip && Application.isPlaying && gameObject.activeInHierarchy)
             {
@@ -307,6 +378,8 @@ namespace HauntedMansion.UI
 
             bool forward = newTab == QuestBookTab.StoryArchive;
             activeTab = newTab;
+            if (Application.isPlaying)
+                HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Book_PageTurn);
 
             if (animate && Application.isPlaying && gameObject.activeInHierarchy && isShowing)
             {
@@ -334,6 +407,8 @@ namespace HauntedMansion.UI
                 return;
 
             storySpreadIndex++;
+            if (Application.isPlaying)
+                HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Book_PageTurn);
             if (Application.isPlaying && gameObject.activeInHierarchy && isShowing)
             {
                 StartPageTurnAnimation(forward: true, onMidpoint: RefreshCurrentPages);
@@ -350,6 +425,8 @@ namespace HauntedMansion.UI
                 return;
 
             storySpreadIndex--;
+            if (Application.isPlaying)
+                HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Book_PageTurn);
             if (Application.isPlaying && gameObject.activeInHierarchy && isShowing)
             {
                 StartPageTurnAnimation(forward: false, onMidpoint: RefreshCurrentPages);

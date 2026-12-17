@@ -203,6 +203,7 @@ namespace HauntedMansion.Enemy
                 if (ghostReference != null && stats.CurrentRoom == ghostReference.CurrentRoom)
                 {
                     Debug.LogWarning("[MinionController] Minion returned to Ghost! Ghost gains +1 Soul Power (Sacrifice).");
+                    HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Minion_Sacrifice);
                     ghostReference.AddSoulPower(1);
                     OnSacrificedToGhost?.Invoke();
 

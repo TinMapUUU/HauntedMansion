@@ -29,11 +29,23 @@ namespace HauntedMansion.Combat
         public bool isRanged;
         public bool isAmbush;
         public string message;
+        public Vector3 playerWorldPos;
+        public Vector3 monsterWorldPosBeforeMove;
+        public Vector3 monsterWorldPosAfterMove;
+        public MonsterStats monsterRef;
+        public bool usedGun;
+        public bool gunWasImmune;
+        public int armorBlocked;
+        public StatType playerDamagedStat;
+        public bool monsterDefeated;
+        public bool playerDefeated;
     }
 
     public class DiceCombatSystem : MonoBehaviour
     {
         public static DiceCombatSystem Instance { get; private set; }
+
+        public bool IsExecutingPlayModeDuel { get; private set; }
 
         public event Action<DuelResult> OnDuelCompleted;
 
@@ -200,6 +212,28 @@ namespace HauntedMansion.Combat
             bool isGunImmune = monster != null && monster.ImmuneToGun;
             bool gunUsed = usingGun ?? (activeInv != null && activeInv.HasGun);
 
+            // Capture spatial snapshot BEFORE any SetCurrentRoom / TakeDamage mutation!
+            result.playerWorldPos = playerTracker != null
+                ? playerTracker.transform.position
+                : (player != null ? player.transform.position : (playerRoom != null ? (Vector3)playerRoom.GetCenterPosition() : Vector3.zero));
+            result.monsterWorldPosBeforeMove = monster != null
+                ? monster.transform.position
+                : (playerRoom != null ? (Vector3)playerRoom.GetCenterPosition() : Vector3.zero);
+            result.monsterWorldPosAfterMove = result.monsterWorldPosBeforeMove;
+            result.monsterRef = monster;
+            result.usedGun = gunUsed;
+            result.gunWasImmune = gunUsed && isGunImmune;
+
+            bool deferredVisuals = Application.isPlaying && monster != null;
+            if (deferredVisuals)
+            {
+                monster.SetDeferVisualUpdates(true);
+                IsExecutingPlayModeDuel = true;
+            }
+
+            try
+            {
+
             if (playerRoll > monsterRoll)
             {
                 // PLAYER WINS
@@ -311,6 +345,8 @@ namespace HauntedMansion.Combat
                     : Mathf.Max(0, result.delta - armorReduction);
 
                 StatType damageStat = isGhost ? StatType.Sanity : StatType.Might;
+                result.playerDamagedStat = damageStat;
+                result.armorBlocked = Mathf.Max(0, armorReduction);
                 string statVn = VietnameseLocalization.GetStatDisplayName(damageStat);
                 if (player != null)
                 {
@@ -366,6 +402,13 @@ namespace HauntedMansion.Combat
                 result.message = $"HÒA XÚC XẮC! ({playerRoll} vs {monsterRoll}). Cả hai bên cầm chân nhau, không ai chịu sát thương.";
             }
 
+            result.monsterDefeated = monster != null && monster.Health <= 0;
+            result.playerDefeated = (player != null && player.IsDead) || (isGhost && monster != null && monster.SoulPower >= 5);
+            if (monster != null && monster.CurrentRoom != null)
+            {
+                result.monsterWorldPosAfterMove = monster.CurrentRoom.GetCenterPosition();
+            }
+
             Debug.Log($"[DiceCombatSystem] {result.message}");
 
             OnDuelCompleted?.Invoke(result);
@@ -376,6 +419,15 @@ namespace HauntedMansion.Combat
             }
 
             return result;
+            }
+            finally
+            {
+                if (deferredVisuals && monster != null)
+                {
+                    monster.SetDeferVisualUpdates(false);
+                }
+                IsExecutingPlayModeDuel = false;
+            }
         }
 
         private static bool HasArmedWineCellarTrapInRoom(RoomZone room)

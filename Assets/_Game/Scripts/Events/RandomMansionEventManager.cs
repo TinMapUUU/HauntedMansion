@@ -380,6 +380,8 @@ namespace HauntedMansion.Events
                     res.outcomeTextVn = "Sàn gỗ mục sập xuống khiến bạn chấn thương: -1 Sức Mạnh!";
                     if (applySideEffects)
                     {
+                        if (Application.isPlaying)
+                            HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Hazard_RottenFloor);
                         stats?.TakeDamage(StatType.Might, 1);
                     }
                     break;

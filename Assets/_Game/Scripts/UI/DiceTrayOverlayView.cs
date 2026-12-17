@@ -321,6 +321,8 @@ namespace HauntedMansion.UI
                  Keyboard.current.enterKey.wasPressedThisFrame ||
                  Keyboard.current.escapeKey.wasPressedThisFrame))
             {
+                if (Keyboard.current.escapeKey.wasPressedThisFrame)
+                    ModalInputLock.MarkEscapeConsumedThisFrame();
                 HandleSkipOrDismissClick();
             }
         }
@@ -342,6 +344,7 @@ namespace HauntedMansion.UI
             if (spacePressedThisFrame || mousePressedThisFrame)
             {
                 isHoldingThrowInput = true;
+                HauntedMansion.Audio.AudioManager.Instance?.StartLoopSfx(HauntedMansion.Audio.SoundId.Sfx_Dice_ShakeLoop);
             }
 
             if (isHoldingThrowInput && (spaceHeld || mouseHeld))
@@ -437,6 +440,9 @@ namespace HauntedMansion.UI
             isWaitingForPlayerThrow = false;
             isHoldingThrowInput = false;
             throwReleasedFrame = Time.frameCount;
+            HauntedMansion.Audio.AudioManager.Instance?.StopLoopSfx();
+            if (Application.isPlaying)
+                HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Dice_Throw);
             if (chargeBarRoot != null)
                 chargeBarRoot.SetActive(false);
 
@@ -626,6 +632,7 @@ namespace HauntedMansion.UI
 
         public void Hide(bool invokePendingCallback = false)
         {
+            HauntedMansion.Audio.AudioManager.Instance?.StopLoopSfx();
             StopCurrentAnimation(invokePendingCallback);
             isShowing = false;
             isWaitingForPlayerThrow = false;
@@ -705,12 +712,24 @@ namespace HauntedMansion.UI
             float peakHeight = Mathf.Lerp(95f, 140f, throwPower);
             float secondBounce = Mathf.Lerp(26f, 44f, throwPower);
             float elapsed = 0f;
+            bool playedBounce1 = false;
+            bool playedBounce2 = false;
 
             // Phase 1: Simultaneous 3/4 parabolic toss + 8-frame 3D tumbling + ground shadows + landing squash & dust
             while (elapsed < tossDuration && !fastSkipRequested)
             {
                 elapsed += Time.unscaledDeltaTime;
                 float t = Mathf.Clamp01(elapsed / tossDuration);
+                if (!playedBounce1 && t >= 0.63f)
+                {
+                    playedBounce1 = true;
+                    HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Dice_Bounce, 0.92f);
+                }
+                if (!playedBounce2 && t >= 0.96f)
+                {
+                    playedBounce2 = true;
+                    HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Dice_Bounce, 0.72f);
+                }
 
                 float bounceH;
                 bool inImpact1 = t >= 0.60f && t <= 0.69f;
@@ -800,6 +819,13 @@ namespace HauntedMansion.UI
 
             ResolveVisualsImmediately();
             animationSettled = true;
+            if (isDuelMode && Application.isPlaying)
+            {
+                if (activeFinalPlayerTotal > activeFinalMonsterTotal)
+                    HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Dice_Win);
+                else
+                    HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Dice_Lose);
+            }
 
             if (autoDismissSeconds > 0f)
             {

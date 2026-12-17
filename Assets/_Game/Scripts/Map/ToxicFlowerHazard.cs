@@ -34,11 +34,45 @@ namespace HauntedMansion.Map
         private SpriteRenderer lureSpriteRenderer;
         private Light2D lureGlowLight;
         private Vector3 lureBaseLocalPos = new Vector3(0f, 0.35f, 0f);
+        private SpriteRenderer flowerBodyRenderer;
+        private Color initialFlowerColor = Color.white;
+        private bool initialFlowerColorCached = false;
+        private Coroutine flowerFlashCoroutine;
 
         public int SpeedPenalty => speedPenalty;
         public int LastTriggeredTurn => lastTriggeredTurn;
         public bool HasActiveGoldenLure => !lureConsumed && goldenLureObject != null && goldenLureObject.activeSelf;
         public bool IsLureConsumed => lureConsumed;
+        public Color CurrentFlowerColor
+        {
+            get
+            {
+                SpriteRenderer sr = ResolveFlowerBodyRenderer();
+                return sr != null ? sr.color : initialFlowerColor;
+            }
+        }
+
+        private SpriteRenderer ResolveFlowerBodyRenderer()
+        {
+            if (flowerBodyRenderer == null)
+            {
+                SpriteRenderer[] renderers = GetComponentsInChildren<SpriteRenderer>(true);
+                for (int i = 0; i < renderers.Length; i++)
+                {
+                    if (renderers[i] != null && renderers[i] != lureSpriteRenderer)
+                    {
+                        flowerBodyRenderer = renderers[i];
+                        break;
+                    }
+                }
+            }
+            if (flowerBodyRenderer != null && !initialFlowerColorCached)
+            {
+                initialFlowerColor = flowerBodyRenderer.color;
+                initialFlowerColorCached = true;
+            }
+            return flowerBodyRenderer;
+        }
 
         private void Awake()
         {
@@ -48,6 +82,7 @@ namespace HauntedMansion.Map
                 col.isTrigger = true;
             }
             EnsureGoldenLureVisual();
+            ResolveFlowerBodyRenderer();
         }
 
         public void EnsureGoldenLureVisual()
@@ -262,12 +297,39 @@ namespace HauntedMansion.Map
                 goldenLureObject.SetActive(false);
             }
 
-            // Brief crimson pollen tint flash on flower sprite
-            SpriteRenderer flowerSr = GetComponentInChildren<SpriteRenderer>();
-            if (flowerSr != null && flowerSr != lureSpriteRenderer)
+            if (Application.isPlaying)
+            {
+                HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Hazard_ToxicFlower);
+                HauntedMansion.Effects.GameFeedbackDirector.Instance?.PlayToxicFlowerBurst(transform.position);
+            }
+
+            // Brief crimson pollen tint flash on flower sprite (restored smoothly so it never sticks permanently)
+            SpriteRenderer flowerSr = ResolveFlowerBodyRenderer();
+            if (flowerSr != null)
             {
                 flowerSr.color = new Color(1.0f, 0.35f, 0.35f, 1.0f);
+                if (Application.isPlaying && gameObject.activeInHierarchy)
+                {
+                    if (flowerFlashCoroutine != null) StopCoroutine(flowerFlashCoroutine);
+                    flowerFlashCoroutine = StartCoroutine(RestoreFlowerTintRoutine(flowerSr));
+                }
             }
+        }
+
+        private System.Collections.IEnumerator RestoreFlowerTintRoutine(SpriteRenderer flowerSr)
+        {
+            const float dur = 0.45f;
+            float t = 0f;
+            Color flashCol = new Color(1.0f, 0.35f, 0.35f, 1.0f);
+            while (t < dur && flowerSr != null)
+            {
+                t += Time.unscaledDeltaTime;
+                flowerSr.color = Color.Lerp(flashCol, initialFlowerColor, Mathf.Clamp01(t / dur));
+                yield return null;
+            }
+            if (flowerSr != null)
+                flowerSr.color = initialFlowerColor;
+            flowerFlashCoroutine = null;
         }
 
         public void ResetHazardCooldown()
@@ -276,6 +338,16 @@ namespace HauntedMansion.Map
             lastTriggerTime = -999f;
             playerCurrentlyInside = false;
             lureConsumed = false;
+            if (flowerFlashCoroutine != null)
+            {
+                StopCoroutine(flowerFlashCoroutine);
+                flowerFlashCoroutine = null;
+            }
+            SpriteRenderer flowerSr = ResolveFlowerBodyRenderer();
+            if (flowerSr != null)
+            {
+                flowerSr.color = initialFlowerColor;
+            }
             if (goldenLureObject != null)
                 goldenLureObject.SetActive(true);
         }

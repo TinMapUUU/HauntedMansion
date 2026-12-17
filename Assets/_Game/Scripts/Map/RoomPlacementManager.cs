@@ -58,6 +58,7 @@ public class RoomPlacementManager : MonoBehaviour
     private ExplorationDoor activeDoor;
     private bool isPlacing = false;
     private bool isLockdownTriggered = false;
+    private bool isLockdownInProgress = false;
 
     public int PlacedRoomsCount => placedRoomsCount;
     public int MaxTotalRooms => maxTotalRooms;
@@ -346,6 +347,7 @@ public class RoomPlacementManager : MonoBehaviour
             previewRoom.Rotate90Clockwise();
             SnapPreviewToDoor();
             UpdatePreviewVisualFeedback();
+            HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Room_Rotate);
             Debug.Log(IsRotationValid() ? "VALID - Door connects properly" : "INVALID - Rotate again (R)");
         }
 
@@ -358,6 +360,7 @@ public class RoomPlacementManager : MonoBehaviour
         // Escape = Cancel placement
         if (Keyboard.current.escapeKey.wasPressedThisFrame)
         {
+            ModalInputLock.MarkEscapeConsumedThisFrame();
             CancelPlacement();
         }
     }
@@ -405,6 +408,7 @@ public class RoomPlacementManager : MonoBehaviour
         UpdatePreviewVisualFeedback();
 
         isPlacing = true;
+        HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Door_CreakOpen);
 
         // Lock player WASD movement while previewing room
         PlayerMovement playerMovement = FindAnyObjectByType<PlayerMovement>();
@@ -500,6 +504,7 @@ public class RoomPlacementManager : MonoBehaviour
     {
         if (!IsPlacementValid())
         {
+            HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Room_Invalid);
             Debug.LogWarning("[RoomPlacementManager] Cannot place room: door alignment invalid or overlapping an existing room!");
             return;
         }
@@ -886,6 +891,8 @@ public class RoomPlacementManager : MonoBehaviour
                     Debug.Log($"[RoomPlacementManager] Dead-end detected: Door '{door.name}' faces solid wall of '{adjacentZone.roomName}'. Sealing into solid wall.");
                     ReleaseReservedRoom(door);
                     door.SealAsDeadEnd();
+                    if (!isLockdownInProgress)
+                        HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Wall_Seal);
                 }
             }
         }
@@ -922,6 +929,8 @@ public class RoomPlacementManager : MonoBehaviour
                     Debug.Log($"[RoomPlacementManager] Dead-end detected: Existing door '{door.name}' faces solid wall of new room '{newZone.roomName}'. Sealing into solid wall.");
                     ReleaseReservedRoom(door);
                     door.SealAsDeadEnd();
+                    if (!isLockdownInProgress)
+                        HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Wall_Seal);
                 }
             }
         }
@@ -963,6 +972,7 @@ public class RoomPlacementManager : MonoBehaviour
             return;
 
         isLockdownTriggered = true;
+        isLockdownInProgress = true;
         Debug.LogWarning("[RoomPlacementManager] *** MANSION LOCKDOWN TRIGGERED *** All open doors are now sealed into solid brick walls.");
 
         ExplorationDoor[] allDoors = FindObjectsByType<ExplorationDoor>();
@@ -977,6 +987,7 @@ public class RoomPlacementManager : MonoBehaviour
             }
         }
 
+        isLockdownInProgress = false;
         Debug.Log($"[RoomPlacementManager] Mansion Lockdown: Sealed {sealedCount} open exploration doors.");
         OnMansionLockdown?.Invoke();
     }
@@ -1042,6 +1053,7 @@ public class RoomPlacementManager : MonoBehaviour
                 }
 
                 Debug.Log($"[RoomPlacementManager] Door connected to existing room: {room.roomName}");
+                HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Room_Connect);
                 return true;
             }
             else
@@ -1049,6 +1061,7 @@ public class RoomPlacementManager : MonoBehaviour
                 // Faces solid wall -> dead end
                 ReleaseReservedRoom(door);
                 door.SealAsDeadEnd();
+                HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Wall_Seal);
                 return true;
             }
         }

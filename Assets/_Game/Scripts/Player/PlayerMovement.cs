@@ -27,6 +27,7 @@ public class PlayerMovement : MonoBehaviour
     private bool spritesExplicitlyConfigured = false;
     private FacingDirection currentFacing = FacingDirection.Down;
     private bool facingFlipX = false;
+    private float footstepDistanceAccum = 0.85f;
 
     public bool IsMovementLocked => isMovementLocked;
     public FacingDirection CurrentFacing => currentFacing;
@@ -159,6 +160,25 @@ public class PlayerMovement : MonoBehaviour
         }
 
         rb.linearVelocity = velocity;
+
+        if (Application.isPlaying && velocity.sqrMagnitude > 0.05f)
+        {
+            footstepDistanceAccum += velocity.magnitude * Time.fixedDeltaTime;
+            if (footstepDistanceAccum >= 1.45f)
+            {
+                footstepDistanceAccum = 0f;
+                string roomNorm = roomTracker != null && roomTracker.CurrentRoom != null
+                    ? HauntedMansion.Core.VietnameseLocalization.NormalizeRoomKey(roomTracker.CurrentRoom.roomName)
+                    : "";
+                bool isStone = roomNorm == "winecellar" || roomNorm == "crypt" || roomNorm == "basement" || roomNorm == "mirrorroom";
+                HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(
+                    isStone ? HauntedMansion.Audio.SoundId.Sfx_Footstep_Stone : HauntedMansion.Audio.SoundId.Sfx_Footstep_Wood);
+            }
+        }
+        else if (velocity.sqrMagnitude <= 0.05f)
+        {
+            footstepDistanceAccum = 0.85f;
+        }
     }
 
     private static bool IsValidMoveInput(Vector2 rawInput)

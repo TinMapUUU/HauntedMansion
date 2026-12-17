@@ -20,10 +20,18 @@ namespace HauntedMansion.Core
 
         private static readonly HashSet<string> activeModals = new HashSet<string>(StringComparer.Ordinal);
         private static int lastReleaseFrame = -1;
+        private static int lastEscapeConsumedFrame = -1;
 
         public static bool IsAnyModalOpen => activeModals.Count > 0;
         public static bool IsInputBlocked => IsAnyModalOpen || (Application.isPlaying && lastReleaseFrame == Time.frameCount);
         public static int ActiveModalCount => activeModals.Count;
+        public static bool WasEscapeConsumedThisFrame => Application.isPlaying && lastEscapeConsumedFrame == Time.frameCount;
+
+        public static void MarkEscapeConsumedThisFrame()
+        {
+            if (Application.isPlaying)
+                lastEscapeConsumedFrame = Time.frameCount;
+        }
 
         public static event Action<bool> OnLockStateChanged;
 

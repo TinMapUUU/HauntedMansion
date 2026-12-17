@@ -271,5 +271,73 @@ namespace HauntedMansion.UI
             if (victoryPanel != null) victoryPanel.SetActive(visible);
             if (victoryReasonText != null && visible) victoryReasonText.text = reason;
         }
+
+        private Button gameOverMainMenuButton;
+        public Button GameOverMainMenuButton => gameOverMainMenuButton;
+
+        public Button EnsureGameOverMainMenuButton(TMP_FontAsset font, System.Action onReturnToMainMenu)
+        {
+            if (gameOverPanel == null)
+                return null;
+
+            if (gameOverMainMenuButton == null)
+            {
+                Transform existing = gameOverPanel.transform.Find("ReturnMainMenuBtn");
+                if (existing != null)
+                {
+                    gameOverMainMenuButton = existing.GetComponent<Button>();
+                }
+            }
+
+            if (gameOverMainMenuButton == null)
+            {
+                TMP_FontAsset activeFont = font != null ? font : TMP_Settings.defaultFontAsset;
+                Transform container = restartButton != null && restartButton.transform.parent != null
+                    ? restartButton.transform.parent
+                    : gameOverPanel.transform;
+
+                RectTransform containerRt = container.GetComponent<RectTransform>();
+                if (container != gameOverPanel.transform && containerRt != null && containerRt.sizeDelta.y < 380f)
+                {
+                    containerRt.sizeDelta = new Vector2(containerRt.sizeDelta.x, 380f);
+                }
+
+                GameObject btnObj = new GameObject("ReturnMainMenuBtn");
+                btnObj.transform.SetParent(container, false);
+                RectTransform rt = btnObj.AddComponent<RectTransform>();
+                rt.anchorMin = new Vector2(0.5f, 0.5f);
+                rt.anchorMax = new Vector2(0.5f, 0.5f);
+                rt.sizeDelta = new Vector2(280f, 44f);
+                rt.anchoredPosition = restartButton != null
+                    ? new Vector2(0f, restartButton.GetComponent<RectTransform>().anchoredPosition.y - 58f)
+                    : new Vector2(0f, -146f);
+
+                Image img = btnObj.AddComponent<Image>();
+                img.color = new Color(0.18f, 0.24f, 0.36f, 0.96f);
+                gameOverMainMenuButton = btnObj.AddComponent<Button>();
+
+                GameObject lblObj = new GameObject("Label");
+                lblObj.transform.SetParent(btnObj.transform, false);
+                RectTransform lblRt = lblObj.AddComponent<RectTransform>();
+                lblRt.anchorMin = Vector2.zero;
+                lblRt.anchorMax = Vector2.one;
+                lblRt.offsetMin = Vector2.zero;
+                lblRt.offsetMax = Vector2.zero;
+                TextMeshProUGUI tmp = lblObj.AddComponent<TextMeshProUGUI>();
+                if (activeFont != null) tmp.font = activeFont;
+                tmp.text = "VỀ MÀN HÌNH CHÍNH";
+                tmp.fontSize = 22;
+                tmp.alignment = TextAlignmentOptions.Center;
+                tmp.color = Color.white;
+                tmp.raycastTarget = false;
+            }
+
+            gameOverMainMenuButton.onClick.RemoveAllListeners();
+            if (onReturnToMainMenu != null)
+            {
+                gameOverMainMenuButton.onClick.AddListener(() => onReturnToMainMenu());
+            }
+            return gameOverMainMenuButton;
+        }
     }
 }

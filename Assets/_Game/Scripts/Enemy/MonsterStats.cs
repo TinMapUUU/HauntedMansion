@@ -26,6 +26,8 @@ namespace HauntedMansion.Enemy
         private int stunTurnsRemaining = 0;
         private RoomZone currentRoom;
         private bool isInitialized = false;
+        private bool deferVisualMoveAndDeath = false;
+        private bool hasPendingDeathVisualCleanup = false;
 
         public MonsterType Type => monsterType;
         public int Might => might;
@@ -37,6 +39,40 @@ namespace HauntedMansion.Enemy
         public bool IsStunned => isStunned;
         public int StunTurnsRemaining => stunTurnsRemaining;
         public RoomZone CurrentRoom => currentRoom;
+        public bool HasPendingDeathVisualCleanup => hasPendingDeathVisualCleanup;
+
+        public void SetDeferVisualUpdates(bool defer)
+        {
+            deferVisualMoveAndDeath = defer;
+        }
+
+        public void SyncVisualToCurrentRoom()
+        {
+            if (currentRoom != null)
+            {
+                transform.position = currentRoom.GetCenterPosition();
+            }
+        }
+
+        public void FinalizeDeferredDeathVisuals()
+        {
+            hasPendingDeathVisualCleanup = false;
+            if (currentHealth > 0)
+                return;
+
+            if (monsterType == MonsterType.Minion)
+            {
+                if (Application.isPlaying) Destroy(gameObject);
+                else DestroyImmediate(gameObject);
+            }
+            else
+            {
+                Collider2D col = GetComponent<Collider2D>();
+                if (col != null) col.enabled = false;
+                Renderer rend = GetComponent<Renderer>();
+                if (rend != null) rend.enabled = false;
+            }
+        }
 
         public event Action<int> OnHealthChanged;
         public event Action<int> OnSoulPowerChanged;
@@ -92,7 +128,7 @@ namespace HauntedMansion.Enemy
         {
             RoomZone previous = currentRoom;
             currentRoom = room;
-            if (room != null)
+            if (room != null && (!Application.isPlaying || !deferVisualMoveAndDeath))
             {
                 transform.position = room.GetCenterPosition();
             }
@@ -131,15 +167,19 @@ namespace HauntedMansion.Enemy
                 Debug.Log($"[MonsterStats] {monsterType} has been DEFEATED!");
                 OnMonsterDied?.Invoke();
 
-                if (monsterType == MonsterType.Minion)
+                Collider2D col = GetComponent<Collider2D>();
+                if (col != null) col.enabled = false;
+
+                if (Application.isPlaying && deferVisualMoveAndDeath)
+                {
+                    hasPendingDeathVisualCleanup = true;
+                }
+                else if (monsterType == MonsterType.Minion)
                 {
                     Destroy(gameObject);
                 }
                 else
                 {
-                    // For boss, deactivate collider and visual so it doesn't block player
-                    Collider2D col = GetComponent<Collider2D>();
-                    if (col != null) col.enabled = false;
                     Renderer rend = GetComponent<Renderer>();
                     if (rend != null) rend.enabled = false;
                 }
