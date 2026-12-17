@@ -6423,7 +6423,7 @@ namespace HauntedMansion.Tests
                     "Wave3_ToxicFlowerHazard_RestoresOriginalColorOnReset",
                     $"triggered={tintedOnTrigger}, restored={restoredColor}, col={tf.CurrentFlowerColor}");
 
-                // 9. MainMenu.unity & BuildSettings verification
+                // 9. MainMenu.unity, BuildSettings & Editor playModeStartScene verification
                 var buildScenes = UnityEditor.EditorBuildSettings.scenes;
                 bool buildOrderOk = buildScenes != null && buildScenes.Length >= 2 &&
                                     buildScenes[0].enabled && buildScenes[0].path == "Assets/_Game/Scenes/MainMenu.unity" &&
@@ -6434,9 +6434,12 @@ namespace HauntedMansion.Tests
                 bool menuSceneHasControllerAndInput = !string.IsNullOrEmpty(menuYaml) &&
                                                       menuYaml.Contains("MainMenuController") &&
                                                       menuYaml.Contains("InputSystemUIInputModule");
-                Assert(buildOrderOk && menuSceneHasControllerAndInput,
+                bool playModeStartOk = !UnityEditor.EditorPrefs.GetBool("HauntedMansion.AlwaysPlayFromMainMenu", true) ||
+                                       (UnityEditor.SceneManagement.EditorSceneManager.playModeStartScene != null &&
+                                        UnityEditor.AssetDatabase.GetAssetPath(UnityEditor.SceneManagement.EditorSceneManager.playModeStartScene) == "Assets/_Game/Scenes/MainMenu.unity");
+                Assert(buildOrderOk && menuSceneHasControllerAndInput && playModeStartOk,
                     "Wave3_MainMenuScene_BuildSettingsAndInputModule",
-                    $"buildOk={buildOrderOk}, menuAssets={menuSceneHasControllerAndInput}");
+                    $"buildOk={buildOrderOk}, menuAssets={menuSceneHasControllerAndInput}, playModeStartOk={playModeStartOk}");
             }
             finally
             {

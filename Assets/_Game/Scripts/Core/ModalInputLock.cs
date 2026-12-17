@@ -84,6 +84,7 @@ namespace HauntedMansion.Core
 
         public static void ReleaseAll()
         {
+            lastEscapeConsumedFrame = -1;
             if (activeModals.Count == 0)
             {
                 lastReleaseFrame = -1;

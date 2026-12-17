@@ -33,6 +33,7 @@ namespace HauntedMansion.Core
 
         private static void InitializeScene()
         {
+            ModalInputLock.ReleaseAll();
             HauntedMansion.Audio.AudioManager.EnsureInstance();
             if (!IsGameplayScene(SceneManager.GetActiveScene()))
                 return;

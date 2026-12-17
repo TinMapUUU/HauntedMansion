@@ -95,6 +95,8 @@ namespace HauntedMansion.Editor
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
+            PlayModeStartSceneConfigurator.ApplyConfiguration();
+
             // Reopen Game.unity if that was active before running in GUI editor
             if (!string.IsNullOrEmpty(prevScenePath) && File.Exists(prevScenePath) && prevScenePath != MainMenuScenePath)
             {

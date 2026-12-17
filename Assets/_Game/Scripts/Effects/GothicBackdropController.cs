@@ -98,17 +98,17 @@ namespace HauntedMansion.Effects
             unlitMaterial = ResolveUnlitMaterial();
 
             skyTex = BuildSkyTexture(64, 64);
-            skySprite = Sprite.Create(skyTex, new Rect(0, 0, skyTex.width, skyTex.height), new Vector2(0.5f, 0.5f), 1f);
+            skySprite = Sprite.Create(skyTex, new Rect(0, 0, skyTex.width, skyTex.height), new Vector2(0.5f, 0.5f), 1f, 0, SpriteMeshType.FullRect);
             skyRenderer = CreateLayer("Backdrop_ObsidianSky", skySprite, Color.white, -100, SpriteDrawMode.Simple);
 
             mistTex = BuildMistTexture(128, 128);
-            mistSprite = Sprite.Create(mistTex, new Rect(0, 0, mistTex.width, mistTex.height), new Vector2(0.5f, 0.5f), 12.8f);
+            mistSprite = Sprite.Create(mistTex, new Rect(0, 0, mistTex.width, mistTex.height), new Vector2(0.5f, 0.5f), 12.8f, 0, SpriteMeshType.FullRect);
             mistRenderer = CreateLayer("Backdrop_StormMist", mistSprite, mistColor, -95, SpriteDrawMode.Tiled);
 
             gridTex = BuildBlueprintGridTexture(128, 128);
             // 128 pixels at PPU = 128 / 14 -> exactly 14m x 14m per tile!
             float gridPpu = 128f / Mathf.Max(1f, roomGridSpacing);
-            gridSprite = Sprite.Create(gridTex, new Rect(0, 0, gridTex.width, gridTex.height), new Vector2(0.5f, 0.5f), gridPpu);
+            gridSprite = Sprite.Create(gridTex, new Rect(0, 0, gridTex.width, gridTex.height), new Vector2(0.5f, 0.5f), gridPpu, 0, SpriteMeshType.FullRect);
             gridRenderer = CreateLayer("Backdrop_GothicGrid", gridSprite, blueprintGridColor, -90, SpriteDrawMode.Tiled);
         }
 

@@ -20,6 +20,7 @@ namespace HauntedMansion.Tests
     {
         private const string GameScenePath = "Assets/_Game/Scenes/Game.unity";
         private const string PendingKey = "HauntedMansion.TurnRegression.Pending";
+        private const string PlayModeBypassKey = "HauntedMansion.PlayModeStartScene.Bypass";
         private static int exitCode = 1;
 
         [MenuItem("Tools/Haunted Mansion/Run Turn Regression")]
@@ -32,6 +33,8 @@ namespace HauntedMansion.Tests
                 return;
 
             EditorSceneManager.OpenScene(GameScenePath);
+            SessionState.SetBool(PlayModeBypassKey, true);
+            EditorSceneManager.playModeStartScene = null;
             SessionState.SetBool(PendingKey, true);
             EditorApplication.EnterPlaymode();
         }
@@ -58,6 +61,7 @@ namespace HauntedMansion.Tests
                 return;
 
             EditorApplication.playModeStateChanged -= ExitBatchMode;
+            SessionState.EraseBool(PlayModeBypassKey);
             if (Application.isBatchMode)
                 EditorApplication.Exit(exitCode);
         }
