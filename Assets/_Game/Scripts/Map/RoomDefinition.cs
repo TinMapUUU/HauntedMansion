@@ -1,9 +1,13 @@
 using UnityEngine;
 
+// Phân loại kịch bản Boss gắn liền với phòng hoặc lượt chơi hiện tại
 public enum ScenarioType
 {
+    // Không thuộc riêng kịch bản Boss nào (phòng trung lập)
     None,
+    // Liên quan đến kịch bản Ác Linh (Ghost)
     Ghost,
+    // Liên quan đến kịch bản Kẻ Sát Nhân (Maniac)
     Maniac
 }
 

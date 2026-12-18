@@ -5,6 +5,7 @@ using HauntedMansion.Combat;
 
 namespace HauntedMansion.UI
 {
+    // Điều khiển hộp thoại UI hiển thị kết quả tung xúc xắc khi người chơi và quái giao tranh.
     public class DiceDuelModalView : MonoBehaviour
     {
         [Header("Modal Root")]
@@ -34,8 +35,10 @@ namespace HauntedMansion.UI
         public TMP_Text HeaderText => headerText;
         public TMP_Text OutcomeText => outcomeText;
 
+        // Ẩn thẻ modal mặc định khi khởi tạo và đảm bảo áp dụng đúng font Gothic.
         private void Awake()
         {
+            // Tắt khung modal lúc đầu để chỉ hiện khi có trận giao tranh.
             if (modalCard != null)
             {
                 modalCard.SetActive(false);
@@ -43,6 +46,7 @@ namespace HauntedMansion.UI
             EnsureGothicFont();
         }
 
+        // Tìm hoặc thêm GothicFontReplacer rồi áp dụng font thống nhất cho toàn bộ nhãn văn bản.
         public void EnsureGothicFont()
         {
             var replacer = GetComponent<GothicFontReplacer>();
@@ -53,13 +57,16 @@ namespace HauntedMansion.UI
             replacer.ApplyGothicFont();
         }
 
+        // Mở modal và đổ toàn bộ thông tin kết quả giao tranh (tiêu đề, tổng điểm, sát thương, từng mặt xúc xắc).
         public void ShowDuel(DuelResult result)
         {
+            // Hiển thị thẻ modal kết quả giao tranh.
             if (modalCard != null)
             {
                 modalCard.SetActive(true);
             }
 
+            // Đổi tiêu đề và màu chữ theo kết quả: Thắng (xanh lá), Hòa (vàng), Thua (đỏ).
             if (headerText != null)
             {
                 if (result.isPlayerWinner)
@@ -79,22 +86,26 @@ namespace HauntedMansion.UI
                 }
             }
 
+            // Cập nhật tổng điểm tung xúc xắc của người chơi và quái.
             if (playerTotalText != null)
                 playerTotalText.text = $"BẠN: {result.playerRoll}";
 
             if (monsterTotalText != null)
                 monsterTotalText.text = $"QUÁI: {result.monsterRoll}";
 
+            // Hiển thị chênh lệch điểm, sát thương và ghi chú choáng nếu quái bị đánh choáng.
             if (outcomeText != null)
             {
                 string extra = result.monsterStunned ? " | QUÁI BỊ CHOÁNG!" : "";
                 outcomeText.text = $"Chênh lệch: {result.delta} | Sát thương: {result.damage}{extra}";
             }
 
+            // Hiển thị từng sprite mặt xúc xắc của cả hai bên lên các ô Image tương ứng.
             ApplyDiceSlots(playerDiceSlots, result.playerRolls);
             ApplyDiceSlots(monsterDiceSlots, result.monsterRolls);
         }
 
+        // Ẩn hộp thoại kết quả giao tranh xúc xắc.
         public void Hide()
         {
             if (modalCard != null)
@@ -103,6 +114,7 @@ namespace HauntedMansion.UI
             }
         }
 
+        // Trả về sprite mặt xúc xắc tương ứng với giá trị điểm 0, 1 hoặc 2 (mặc định mặt 0).
         public Sprite GetSpriteForFace(int face)
         {
             switch (face)
@@ -114,11 +126,14 @@ namespace HauntedMansion.UI
             }
         }
 
+        // Cập nhật danh sách ô ảnh xúc xắc theo mảng kết quả tung: ô có dữ liệu thì bật và gán sprite, ô thừa thì ẩn.
         private void ApplyDiceSlots(Image[] slots, int[] rolls)
         {
+            // Bỏ qua nếu chưa gán mảng ô Image trong Inspector.
             if (slots == null)
                 return;
 
+            // Xác định số viên xúc xắc thực tế đã tung để bật đúng bấy nhiêu ô.
             int count = rolls != null ? rolls.Length : 0;
             for (int i = 0; i < slots.Length; i++)
             {
@@ -126,6 +141,7 @@ namespace HauntedMansion.UI
                 if (slot == null)
                     continue;
 
+                // Nếu còn dữ liệu viên xúc xắc tại chỉ số i thì bật ô và gán mặt tương ứng.
                 if (i < count)
                 {
                     slot.gameObject.SetActive(true);
@@ -134,6 +150,7 @@ namespace HauntedMansion.UI
                 }
                 else
                 {
+                    // Ẩn các ô xúc xắc dư không dùng tới trong lượt tung này.
                     slot.gameObject.SetActive(false);
                 }
             }

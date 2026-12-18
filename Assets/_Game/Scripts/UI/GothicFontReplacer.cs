@@ -3,10 +3,8 @@ using TMPro;
 
 namespace HauntedMansion.UI
 {
-    /// <summary>
-    /// Enforces the Gothic Pixel font across all TMP_Text components in this hierarchy.
-    /// Replaces default Arial/LiberationSans with Pixel Gothic.
-    /// </summary>
+    // Tự động ép sử dụng font Pixel Gothic cho toàn bộ thành phần TMP_Text trong nhánh hierarchy này.
+    // Thay thế font Arial/LiberationSans mặc định bằng font Gothic đã cấu hình.
     public class GothicFontReplacer : MonoBehaviour // Lớp tự động thay thế toàn bộ font chữ giao diện sang phong cách Gothic.
     {
         [SerializeField] private TMP_FontAsset gothicFontAsset; // Tài nguyên font TextMeshPro phong cách Gothic được gắn từ Inspector.
@@ -24,13 +22,18 @@ namespace HauntedMansion.UI
                 gothicFontAsset = TMP_Settings.defaultFontAsset; // Dùng tạm font mặc định của TextMeshPro nếu chưa tìm thấy font Gothic riêng.
             }
 
+            // Nếu vẫn không có font hợp lệ thì thoát sớm để tránh gán null cho chữ.
             if (gothicFontAsset == null) return;
 
+            // Quét toàn bộ component TMP_Text con bên dưới object này (kể cả object đang ẩn).
             TMP_Text[] allTexts = GetComponentsInChildren<TMP_Text>(true);
+            // Duyệt qua từng nhãn văn bản để gán lại font Gothic.
             foreach (var t in allTexts)
             {
+                // Bỏ qua tham chiếu rỗng để an toàn.
                 if (t != null)
                 {
+                    // Thay thế font hiện tại của văn bản bằng gothicFontAsset.
                     t.font = gothicFontAsset;
                 }
             }

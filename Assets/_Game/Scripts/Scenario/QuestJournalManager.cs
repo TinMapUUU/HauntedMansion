@@ -7,105 +7,111 @@ using HauntedMansion.Items;
 
 namespace HauntedMansion.Scenario
 {
+    // Một bản ghi cốt truyện/manh mối được lưu trong tab Hồ Sơ của Sổ Tay Nhiệm Vụ.
     [Serializable]
     public class StoryJournalEntry
     {
-        public string roomKey;
-        public string roomDisplayNameVn;
-        public string titleVn;
-        public string storyBodyVn;
-        public string diceSummaryVn;
-        public string outcomeTextVn;
+        public string roomKey; // Khóa phòng nội bộ để đối chiếu tránh ghi trùng
+        public string roomDisplayNameVn; // Tên phòng tiếng Việt hiển thị trên trang nhật ký
+        public string titleVn; // Tiêu đề tiếng Việt của sự kiện hoặc manh mối
+        public string storyBodyVn; // Nội dung câu chuyện hoặc manh mối đã mở khóa
+        public string diceSummaryVn; // Tóm tắt kết quả tung xúc xắc (hoặc nguồn ghi chép)
+        public string outcomeTextVn; // Hậu quả/phần thưởng cuối cùng của sự kiện
     }
 
+    // Dữ liệu 4 phần của mục tiêu nhiệm vụ chính hiển thị trên Sổ Tay Nhiệm Vụ.
     [Serializable]
     public struct MainQuestContent
     {
-        public string headerTitleVn;
-        public string whatToDoVn;
-        public string whereToGoVn;
-        public string whatToFindVn;
-        public string howToDoItVn;
+        public string headerTitleVn; // Tiêu đề lớn tương ứng với pha hiện tại
+        public string whatToDoVn; // Mục "Cần làm gì"
+        public string whereToGoVn; // Mục "Đi đâu"
+        public string whatToFindVn; // Mục "Cần tìm gì" kèm dấu [X]/[ ]
+        public string howToDoItVn; // Mục "Cách thực hiện" và phím tắt liên quan
     }
 
-    /// <summary>
-    /// Stores live Main Quest 4-section objectives (adapting to Exploration / Maniac Haunt / Ghost Haunt)
-    /// and the paginated Story Archive from the 7 Betrayal-style Room Events & Library Clues.
-    /// </summary>
+    // Lưu trữ mục tiêu nhiệm vụ chính 4 phần theo thời gian thực (thích ứng Khám Phá / Ám Ảnh Kẻ Sát Nhân / Ám Ảnh Ác Linh)
+    // cùng kho lưu trữ câu chuyện phân trang từ 7 Sự Kiện Phòng kiểu Betrayal và Manh Mối Thư Viện.
     public class QuestJournalManager : MonoBehaviour
     {
-        public static QuestJournalManager Instance { get; private set; }
+        public static QuestJournalManager Instance { get; private set; } // Singleton quản lý sổ tay nhiệm vụ trong scene
 
-        private readonly List<StoryJournalEntry> storyEntries = new List<StoryJournalEntry>();
-        private bool hasLibraryClue = false;
+        private readonly List<StoryJournalEntry> storyEntries = new List<StoryJournalEntry>(); // Danh sách các trang nhật ký cốt truyện đã mở
+        private bool hasLibraryClue = false; // Cờ đánh dấu đã ghi nhận manh mối Thư Viện hay chưa
 
-        public IReadOnlyList<StoryJournalEntry> StoryEntries => storyEntries;
-        public bool HasLibraryClue => hasLibraryClue;
+        public IReadOnlyList<StoryJournalEntry> StoryEntries => storyEntries; // Cung cấp danh sách chỉ đọc cho giao diện sổ tay
+        public bool HasLibraryClue => hasLibraryClue; // Cho biết người chơi đã lưu manh mối Thư Viện chưa
 
-        public event Action OnJournalUpdated;
+        public event Action OnJournalUpdated; // Sự kiện phát ra mỗi khi nội dung sổ tay thay đổi để UI tự làm mới
 
+        // Gán thủ công singleton QuestJournalManager (phục vụ kiểm thử hoặc khởi tạo sớm).
         public static void SetInstance(QuestJournalManager instance)
         {
-            Instance = instance;
+            Instance = instance; // Cập nhật tham chiếu Instance toàn cục
         }
 
+        // Khởi tạo singleton khi GameObject thức dậy và tiêu hủy bản sao trùng lặp.
         private void Awake()
         {
-            if (Instance == null)
+            if (Instance == null) // Nếu chưa có instance nào tồn tại
             {
-                Instance = this;
+                Instance = this; // Đăng ký chính đối tượng này làm singleton
             }
-            else if (Instance != this)
+            else if (Instance != this) // Nếu đã có một instance khác trong scene
             {
-                Destroy(gameObject);
+                Destroy(gameObject); // Hủy đối tượng thừa để tránh lệch dữ liệu sổ tay
             }
         }
 
+        // Giải phóng tham chiếu singleton nếu chính đối tượng này bị hủy.
         private void OnDestroy()
         {
-            if (Instance == this)
+            if (Instance == this) // Chỉ xóa khi Instance hiện tại trỏ về chính đối tượng này
             {
-                Instance = null;
+                Instance = null; // Đặt lại về null để tránh tham chiếu rác
             }
         }
 
+        // Xóa sạch toàn bộ ghi chép khi bắt đầu một lượt chơi mới và thông báo UI cập nhật.
         public void ResetForNewRun()
         {
-            storyEntries.Clear();
-            hasLibraryClue = false;
-            OnJournalUpdated?.Invoke();
+            storyEntries.Clear(); // Xóa danh sách các trang nhật ký của ván cũ
+            hasLibraryClue = false; // Đặt lại trạng thái chưa có manh mối Thư Viện
+            OnJournalUpdated?.Invoke(); // Báo cho giao diện vẽ lại sổ tay trống
         }
 
+        // Phát tín hiệu thủ công yêu cầu UI Sổ Tay làm mới (ví dụ khi nhặt đồ hoặc đổi pha).
         public void NotifyJournalStateChanged()
         {
-            OnJournalUpdated?.Invoke();
+            OnJournalUpdated?.Invoke(); // Kích hoạt sự kiện cập nhật cho các listener giao diện
         }
 
+        // Ghi lại một kết quả sự kiện phòng vừa hoàn tất vào kho lưu trữ cốt truyện của sổ tay.
         public void RecordRoomEventStory(RoomEventOutcomeResult result)
         {
-            if (string.IsNullOrWhiteSpace(result.roomKey))
-                return;
+            if (string.IsNullOrWhiteSpace(result.roomKey)) // Bỏ qua nếu kết quả thiếu khóa phòng hợp lệ
+                return; // Thoát sớm để tránh tạo trang nhật ký lỗi
 
-            if (result.grantedLibraryClue)
-                hasLibraryClue = true;
+            if (result.grantedLibraryClue) // Nếu sự kiện phòng này đồng thời trao manh mối Thư Viện
+                hasLibraryClue = true; // Bật cờ đã sở hữu manh mối Thư Viện
 
-            string faces = result.rolls != null && result.rolls.Length > 0
-                ? string.Join(" + ", result.rolls)
-                : result.totalRoll.ToString();
+            string faces = result.rolls != null && result.rolls.Length > 0 // Nối các mặt xúc xắc thành chuỗi "a + b + c"
+                ? string.Join(" + ", result.rolls) // Dùng danh sách từng viên xúc xắc nếu có
+                : result.totalRoll.ToString(); // Dự phòng chỉ hiển thị tổng điểm
 
-            string statName = VietnameseLocalization.GetStatDisplayName(result.rollStat);
+            string statName = VietnameseLocalization.GetStatDisplayName(result.rollStat); // Chuyển tên chỉ số tung xúc xắc sang tiếng Việt
 
-            storyEntries.Add(new StoryJournalEntry
+            storyEntries.Add(new StoryJournalEntry // Tạo bản ghi nhật ký mới và thêm vào cuối danh sách
             {
-                roomKey = result.roomKey,
-                roomDisplayNameVn = result.roomDisplayNameVn,
-                titleVn = result.eventTitleVn,
-                storyBodyVn = result.storyTextVn,
-                diceSummaryVn = $"Xúc xắc {statName}: [{faces}] = {result.totalRoll}",
-                outcomeTextVn = result.outcomeTextVn
+                roomKey = result.roomKey, // Lưu khóa phòng gốc
+                roomDisplayNameVn = result.roomDisplayNameVn, // Lưu tên phòng tiếng Việt
+                titleVn = result.eventTitleVn, // Lưu tiêu đề sự kiện
+                storyBodyVn = result.storyTextVn, // Lưu đoạn văn cốt truyện
+                diceSummaryVn = $"Xúc xắc {statName}: [{faces}] = {result.totalRoll}", // Định dạng dòng tóm tắt kết quả tung xúc xắc
+                outcomeTextVn = result.outcomeTextVn // Lưu dòng kết quả tác động lên người chơi
             });
 
-            OnJournalUpdated?.Invoke();
+            OnJournalUpdated?.Invoke(); // Báo giao diện cập nhật số trang và nội dung mới
         }
 
         public void RecordLibraryClue(string clueText) // Ghi lại manh mối cổ thư tìm được ở Thư Viện vào sổ nhiệm vụ.
@@ -123,44 +129,45 @@ namespace HauntedMansion.Scenario
                     roomKey = "Library", // Gán mã định danh phòng là Library để đồng bộ dữ liệu.
                     roomDisplayNameVn = "Thư Viện", // Đặt tên hiển thị tiếng Việt trên giao diện sổ là Thư Viện.
                     titleVn = "MANH MỐI CỔ THƯ", // Đặt tiêu đề tiếng Việt nổi bật cho đoạn ghi chép manh mối này.
-                    storyBodyVn = clueText,
-                    diceSummaryVn = "Ghi chép điều tra",
-                    outcomeTextVn = "Đã lưu manh mối mật mã dinh thự vào hồ sơ."
+                    storyBodyVn = clueText, // Lưu nội dung văn bản manh mối cổ thư
+                    diceSummaryVn = "Ghi chép điều tra", // Nhãn nguồn thu thập thay cho tung xúc xắc
+                    outcomeTextVn = "Đã lưu manh mối mật mã dinh thự vào hồ sơ." // Ghi chú xác nhận đã mở khóa manh mối
                 });
             }
 
-            OnJournalUpdated?.Invoke();
+            OnJournalUpdated?.Invoke(); // Thông báo cho UI làm mới danh sách hồ sơ và dấu tick nhiệm vụ
         }
 
+        // Tổng hợp nội dung 4 phần của Nhiệm Vụ Chính phù hợp với pha game, kịch bản và tiến độ vật phẩm hiện tại.
         public MainQuestContent BuildMainQuestContent()
         {
-            GamePhase phase = GameManager.Instance != null ? GameManager.Instance.CurrentPhase : GamePhase.Exploration;
-            ScenarioType scenario = ScenarioManager.Instance != null ? ScenarioManager.Instance.ActiveScenario : ScenarioType.None;
-            InventoryManager inv = InventoryManager.Instance;
-            RoomPlacementManager rpm = FindAnyObjectByType<RoomPlacementManager>();
-            int placedRooms = rpm != null ? rpm.PlacedRoomsCount : (MansionGraph.Instance != null ? MansionGraph.Instance.AllRooms.Count : 1);
-            int maxRooms = rpm != null ? rpm.MaxTotalRooms : 11;
-            int eventsDone = RoomEventManager.Instance != null ? RoomEventManager.Instance.CompletedEventsCount : 0;
+            GamePhase phase = GameManager.Instance != null ? GameManager.Instance.CurrentPhase : GamePhase.Exploration; // Lấy pha game hiện tại, mặc định là Khám Phá
+            ScenarioType scenario = ScenarioManager.Instance != null ? ScenarioManager.Instance.ActiveScenario : ScenarioType.None; // Lấy kịch bản Ám Ảnh đang kích hoạt
+            InventoryManager inv = InventoryManager.Instance; // Lấy tham chiếu túi đồ để kiểm tra trang bị
+            RoomPlacementManager rpm = FindAnyObjectByType<RoomPlacementManager>(); // Tìm bộ quản lý đặt phòng để lấy số phòng hiện tại/tối đa
+            int placedRooms = rpm != null ? rpm.PlacedRoomsCount : (MansionGraph.Instance != null ? MansionGraph.Instance.AllRooms.Count : 1); // Ưu tiên đếm từ RoomPlacementManager, dự phòng từ đồ thị phòng
+            int maxRooms = rpm != null ? rpm.MaxTotalRooms : 11; // Giới hạn tổng số phòng của dinh thự (mặc định 11)
+            int eventsDone = RoomEventManager.Instance != null ? RoomEventManager.Instance.CompletedEventsCount : 0; // Đếm số phòng sự kiện đã hoàn thành
 
-            bool hasGun = inv != null && inv.HasGun;
-            bool hasArmor = inv != null && inv.HasArmor;
-            bool hasShoes = inv != null && inv.HasShoes;
-            int itemCount = inv != null ? inv.ItemCount : 0;
+            bool hasGun = inv != null && inv.HasGun; // Người chơi có đang cầm súng không
+            bool hasArmor = inv != null && inv.HasArmor; // Người chơi có đang mặc áo giáp không
+            bool hasShoes = inv != null && inv.HasShoes; // Người chơi có đang mang giày da không
+            int itemCount = inv != null ? inv.ItemCount : 0; // Tổng số vật phẩm hiện có trong túi
 
-            string checkGun = hasGun ? "[X]" : "[ ]";
-            string checkArmor = hasArmor ? "[X]" : "[ ]";
-            string checkShoes = hasShoes ? "[X]" : "[ ]";
-            string checkClue = hasLibraryClue ? "[X]" : "[ ]";
+            string checkGun = hasGun ? "[X]" : "[ ]"; // Ô đánh dấu hoàn thành Súng Lục
+            string checkArmor = hasArmor ? "[X]" : "[ ]"; // Ô đánh dấu hoàn thành Áo Giáp
+            string checkShoes = hasShoes ? "[X]" : "[ ]"; // Ô đánh dấu hoàn thành Giày Da
+            string checkClue = hasLibraryClue ? "[X]" : "[ ]"; // Ô đánh dấu đã đọc Manh Mối Thư Viện
 
-            bool hasTrapPin = ScenarioManager.Instance != null && ScenarioManager.Instance.HasManiacTrapPin;
-            string pinRoomVn = ScenarioManager.Instance != null ? ScenarioManager.Instance.ManiacTrapPinRoomNameVn : "Kho Vũ Khí / Nhà Bếp";
-            string checkTrapPin = hasTrapPin ? "[X]" : "[ ]";
-            bool hasRitualClue = MirrorRoomRitual.HasCollectedLibraryClue();
-            string checkRitualClue = hasRitualClue ? "[X]" : "[ ]";
+            bool hasTrapPin = ScenarioManager.Instance != null && ScenarioManager.Instance.HasManiacTrapPin; // Kiểm tra đã nhặt Chốt Khóa Mồi Bẫy trong kịch bản Maniac chưa
+            string pinRoomVn = ScenarioManager.Instance != null ? ScenarioManager.Instance.ManiacTrapPinRoomNameVn : "Kho Vũ Khí / Nhà Bếp"; // Lấy tên tiếng Việt phòng chứa chốt bẫy
+            string checkTrapPin = hasTrapPin ? "[X]" : "[ ]"; // Ô đánh dấu Chốt Khóa Mồi Bẫy
+            bool hasRitualClue = MirrorRoomRitual.HasCollectedLibraryClue(); // Kiểm tra đã có manh mối phục vụ nghi lễ Phòng Gương chưa
+            string checkRitualClue = hasRitualClue ? "[X]" : "[ ]"; // Ô đánh dấu Manh Mối Hồn Ma
 
-            if (phase == GamePhase.Haunt && scenario == ScenarioType.Maniac)
+            if (phase == GamePhase.Haunt && scenario == ScenarioType.Maniac) // Trường hợp pha Ám Ảnh — kịch bản Kẻ Sát Nhân
             {
-                return new MainQuestContent
+                return new MainQuestContent // Trả bộ hướng dẫn 4 mục tập trung vào tìm chốt bẫy và dụ vào Hầm Rượu
                 {
                     headerTitleVn = "NHIỆM VỤ ÁM ẢNH — KẺ SÁT NHÂN",
                     whatToDoVn =
@@ -182,9 +189,9 @@ namespace HauntedMansion.Scenario
                 };
             }
 
-            if (phase == GamePhase.Haunt && scenario == ScenarioType.Ghost)
+            if (phase == GamePhase.Haunt && scenario == ScenarioType.Ghost) // Trường hợp pha Ám Ảnh — kịch bản Ác Linh
             {
-                return new MainQuestContent
+                return new MainQuestContent // Trả bộ hướng dẫn 4 mục cho 2 cách hạ Ác Linh (đạn muối hoặc nghi lễ Phòng Gương)
                 {
                     headerTitleVn = "NHIỆM VỤ ÁM ẢNH — ÁC LINH",
                     whatToDoVn =
@@ -207,8 +214,8 @@ namespace HauntedMansion.Scenario
                 };
             }
 
-            // Default: Exploration Phase
-            return new MainQuestContent
+            // Mặc định: pha Khám Phá ban đầu của dinh thự
+            return new MainQuestContent // Trả bộ hướng dẫn 4 mục cho giai đoạn mở rộng bản đồ và thu thập trang bị
             {
                 headerTitleVn = "NHIỆM VỤ KHÁM PHÁ DINH THỰ",
                 whatToDoVn =

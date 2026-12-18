@@ -16,12 +16,13 @@ public class RoomDataSO : ScriptableObject // ScriptableObject chứa cấu hìn
     public bool isSafeRoom = false; // Đánh dấu đây có phải phòng an toàn ngăn quái vật bước vào hay không
     public bool isGunRoom = false; // Đánh dấu phòng kho vũ khí (Armory) có tỷ lệ rơi hoặc cấp súng
     public bool isWineCellar = false; // Đánh dấu phòng Hầm Rượu nơi đặt bẫy đèn chùm hạ gục Maniac
-    public bool isLibrary = false;
-    public bool isMirrorRoom = false;
+    public bool isLibrary = false; // Đánh dấu phòng Thư Viện nơi người chơi giải mã manh mối cổ thư
+    public bool isMirrorRoom = false; // Đánh dấu Phòng Gương nơi thực hiện nghi lễ phong ấn Ác Linh
 
-    [Header("Item Spawn Settings")]
-    [Range(0f, 1f)]
-    public float itemSpawnProbability = 0f;
+    [Header("Item Spawn Settings")] // Tạo nhóm thiết lập xác suất xuất hiện vật phẩm trong phòng
+    [Range(0f, 1f)] // Giới hạn thanh trượt xác suất từ 0 (không rơi) tới 1 (chắc chắn rơi)
+    public float itemSpawnProbability = 0f; // Tỷ lệ sinh ra rương vật phẩm khi căn phòng này được đặt vào bản đồ
 
+    // Thuộc tính lấy nhanh component RoomPiece gắn trên prefab của phòng (hoặc null nếu chưa gán prefab).
     public RoomPiece RoomPiecePrefab => roomPrefab != null ? roomPrefab.GetComponent<RoomPiece>() : null;
 }

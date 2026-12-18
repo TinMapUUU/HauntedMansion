@@ -15,13 +15,13 @@ public class DoorMarker : MonoBehaviour // Component gắn ở mỗi vị trí c
 
     public DoorDirection Direction // Thuộc tính công khai cho phép đọc và cập nhật hướng cửa khi xoay phòng
     {
-        get => direction;
-        set => direction = value;
+        get => direction; // Trả về hướng cửa hiện tại
+        set => direction = value; // Cập nhật hướng cửa mới (thường sau khi xoay phòng)
     }
 
-    public bool HasDoor
+    public bool HasDoor // Thuộc tính công khai cho phép đọc và gán trạng thái có cửa hay không
     {
-        get => hasDoor;
-        set => hasDoor = value;
+        get => hasDoor; // Trả về true nếu vị trí này mở cửa thông phòng
+        set => hasDoor = value; // Bật hoặc tắt trạng thái có cửa tại vị trí này
     }
 }

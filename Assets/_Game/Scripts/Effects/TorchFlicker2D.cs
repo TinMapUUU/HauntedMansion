@@ -3,9 +3,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace HauntedMansion.Effects
 {
-    /// <summary>
-    /// Simulates natural flickering flame for dungeon torches and sconces (e.g. in Crypt).
-    /// </summary>
+    // Mô phỏng ngọn lửa nhấp nháy tự nhiên cho đuốc và đèn tường trong hầm ngục (ví dụ: phòng Crypt).
     [RequireComponent(typeof(Light2D))] // Bắt buộc GameObject gắn script này phải có sẵn thành phần Light2D
     public class TorchFlicker2D : MonoBehaviour // Lớp tạo hiệu ứng ánh sáng đuốc nhấp nháy bập bùng và rung nhẹ vị trí
     {
@@ -22,22 +20,29 @@ namespace HauntedMansion.Effects
         private Vector3 initialPosition; // Lưu vị trí gốc ban đầu của đèn để tính độ lệch rung không bị trôi
         private float noiseSeed; // Giá trị mầm ngẫu nhiên riêng giúp các ngọn đuốc nhấp nháy lệch pha nhau
 
+        // Khởi tạo tham chiếu đèn, vị trí gốc và mầm Perlin ngẫu nhiên khi đối tượng được nạp.
         private void Awake()
         {
             torchLight = GetComponent<Light2D>();
             initialPosition = transform.localPosition;
+            // Chọn seed ngẫu nhiên trong [0, 100) để các ngọn đuốc không chớp đồng loạt giống hệt nhau.
             noiseSeed = Random.Range(0f, 100f);
         }
 
+        // Cập nhật cường độ sáng và độ rung vị trí của ngọn đuốc ở mỗi khung hình.
         private void Update()
         {
+            // Bỏ qua nếu không tìm thấy component Light2D trên đối tượng.
             if (torchLight == null) return;
 
-            // Smooth natural flame flicker via Perlin noise
+            // Tính nhiễu Perlin liên tục theo thời gian để tạo nhịp lửa chớp tắt mềm mại, tự nhiên.
             float time = Time.time * flickerSpeed;
+            // Đưa giá trị Perlin từ [0, 1] về [-0.5, 0.5] rồi nhân với 2*flickerRange để dao động quanh baseIntensity.
             float noise = Mathf.PerlinNoise(noiseSeed, time) - 0.5f;
+            // Giới hạn tối thiểu 0.1f để ngọn đuốc không bao giờ tắt đen hoàn toàn.
             torchLight.intensity = Mathf.Max(0.1f, baseIntensity + noise * 2f * flickerRange);
 
+            // Nếu bật rung vị trí thì tạo độ lệch X/Y lệch pha bằng Perlin noise chậm hơn (0.7 lần).
             if (enablePositionJitter)
             {
                 float jitterX = (Mathf.PerlinNoise(noiseSeed + 10f, time * 0.7f) - 0.5f) * jitterDistance;
@@ -46,12 +51,15 @@ namespace HauntedMansion.Effects
             }
         }
 
+        // Cấu hình nhanh thông số độ sáng, biên độ, tốc độ nhấp nháy và màu sắc cho ngọn đuốc từ code khác.
         public void Configure(float baseInt, float range, float speed, Color color)
         {
             baseIntensity = baseInt;
             flickerRange = range;
             flickerSpeed = speed;
+            // Cập nhật lại vị trí gốc theo localPosition hiện tại để đèn không giật về tọa độ cũ.
             initialPosition = transform.localPosition;
+            // Đảm bảo đã cache component Light2D trước khi đổi màu và cường độ.
             if (torchLight == null) torchLight = GetComponent<Light2D>();
             if (torchLight != null)
             {

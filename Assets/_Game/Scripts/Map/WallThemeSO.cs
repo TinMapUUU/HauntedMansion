@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
+// Định nghĩa 8 vị trí tường trên chu vi phòng (4 cạnh chính và 4 góc) theo thứ tự theo chiều kim đồng hồ.
 public enum WallSlot
 {
     North = 0,
@@ -13,10 +14,8 @@ public enum WallSlot
     SouthWest = 7
 }
 
-/// <summary>
-/// Holds the 8 world-oriented 3/4-perspective wall tiles (4 cardinal edges + 4 corners)
-/// for a single Haunted Mansion room theme (Strategy A: World-Oriented Wall Reskinning).
-/// </summary>
+// Chứa bộ 8 tile tường góc nhìn 3/4 định hướng theo thế giới (4 cạnh chính + 4 góc)
+// cho một chủ đề phòng duy nhất trong Dinh Thự Ma Ám (Chiến lược A: thay skin tường theo hướng thế giới).
 [CreateAssetMenu(fileName = "WallTheme_New", menuName = "Haunted Mansion/Wall Theme")] // Thêm tùy chọn tạo Asset bộ chủ đề tường mới ngay trong menu Unity Editor.
 public class WallThemeSO : ScriptableObject // ScriptableObject chứa bộ 8 tile tường định hướng chuẩn theo góc nhìn 3/4.
 {
@@ -42,8 +41,10 @@ public class WallThemeSO : ScriptableObject // ScriptableObject chứa bộ 8 ti
         southWestCorner != null &&
         southEastCorner != null;
 
+    // Trả về tile tương ứng với một vị trí tường (WallSlot) trong bộ chủ đề này.
     public TileBase GetTileForSlot(WallSlot slot)
     {
+        // Chọn đúng asset tile theo từng hướng cạnh hoặc góc tường; mặc định trả về tường Bắc.
         switch (slot)
         {
             case WallSlot.North: return northWall;
@@ -58,19 +59,21 @@ public class WallThemeSO : ScriptableObject // ScriptableObject chứa bộ 8 ti
         }
     }
 
-    /// <summary>
-    /// Maps a cell's local perimeter slot to its current world-space slot after
-    /// rotating the room clockwise by <paramref name="rotationSteps"/> * 90 degrees.
-    /// </summary>
+    // Ánh xạ vị trí tường cục bộ của một ô sang vị trí hướng thế giới mới
+    // sau khi xoay phòng theo chiều kim đồng hồ một góc bằng rotationSteps * 90 độ.
     public static WallSlot RotateSlotClockwise(WallSlot localSlot, int rotationSteps)
     {
+        // Chuẩn hóa số bước xoay về khoảng [0, 3] kể cả khi truyền vào số âm hoặc >= 4.
         int steps = ((rotationSteps % 4) + 4) % 4;
+        // Đổi enum sang chỉ số nguyên để tính phép xoay vòng theo mô-đun 4.
         int raw = (int)localSlot;
+        // Nhóm 0..3 là 4 cạnh chính: dịch vòng trong 4 hướng Bắc, Đông, Nam, Tây.
         if (raw < 4)
         {
             return (WallSlot)((raw + steps) % 4);
         }
 
+        // Nhóm 4..7 là 4 góc: tách offset góc, xoay vòng 4 góc rồi cộng lại mốc 4.
         int cornerIndex = raw - 4;
         return (WallSlot)(4 + ((cornerIndex + steps) % 4));
     }

@@ -11,24 +11,28 @@ using HauntedMansion.UI;
 
 namespace HauntedMansion.Scenario
 {
+    // Quản lý Nghi Lễ Trừ Tà tại Phòng Gương để phong ấn Ác Linh (Ghost) và kích hoạt hiệu ứng Cổng Hư Không chiến thắng.
     public class MirrorRoomRitual : MonoBehaviour
     {
         [Header("Ritual Requirements")]
-        [SerializeField] private int requiredItemCount = 3;
-        [SerializeField] private RoomZone mirrorRoom;
+        [SerializeField] private int requiredItemCount = 3; // Số lượng vật phẩm tối thiểu cần mang để làm nghi lễ.
+        [SerializeField] private RoomZone mirrorRoom; // Tham chiếu vùng phòng của Phòng Gương.
 
         [Header("Arcane Void Portal Finale Visuals (Optional)")]
-        [SerializeField] private SpriteRenderer portalDoorRenderer;
-        [SerializeField] private Sprite[] portalDoorFrames; // 4 frames from !$doorA_2.png
-        [SerializeField] private SpriteRenderer portalVortexRenderer;
-        [SerializeField] private Light2D portalLight;
-        [SerializeField] private ParticleSystem portalParticles;
-        [SerializeField] private float victoryUiDelay = 1.05f;
-        [SerializeField] private float portalInteractRadius = 2.2f;
+        [SerializeField] private SpriteRenderer portalDoorRenderer; // Renderer hiển thị khung cửa cổng ma pháp.
+        [SerializeField] private Sprite[] portalDoorFrames; // 4 khung hình hoạt ảnh mở cổng lấy từ !$doorA_2.png.
+        [SerializeField] private SpriteRenderer portalVortexRenderer; // Renderer vòng xoáy năng lượng bên trong cổng.
+        [SerializeField] private Light2D portalLight; // Đèn 2D chiếu sáng vùng cổng nghi lễ.
+        [SerializeField] private ParticleSystem portalParticles; // Hệ hạt phép thuật bùng nổ khi mở cổng.
+        [SerializeField] private float victoryUiDelay = 1.05f; // Độ trễ trước khi hiện màn hình chiến thắng để xem hết hiệu ứng cổng.
+        [SerializeField] private float portalInteractRadius = 2.2f; // Bán kính đứng gần cổng để ưu tiên nhận phím [E].
 
+        // Hằng số số vật phẩm mặc định và biến tĩnh chống nhấn [E] trùng frame với hành động tương tác khác.
         public const int DefaultRequiredItems = 3;
         public static int LastInteractedFrame { get; private set; } = -1;
+        // Đặt lại số frame tương tác gần nhất về -1 (dùng khi reset trận hoặc chạy test).
         public static void ResetStaticInteractState() => LastInteractedFrame = -1;
+        // Các thuộc tính chỉ đọc cung cấp trạng thái nghi lễ và tham chiếu hình ảnh gợi ý.
         public bool IsRitualCompleted { get; private set; } = false;
         public int RequiredItemCount => requiredItemCount;
         public bool HasPortalFinaleVisual => portalDoorRenderer != null || portalVortexRenderer != null;
@@ -36,6 +40,7 @@ namespace HauntedMansion.Scenario
         public SpriteRenderer RitualCueRenderer => ritualBeaconRenderer;
         public SpriteRenderer RitualCueGlowRenderer => ritualGlowHaloRenderer;
 
+        // Các biến runtime lưu coroutine mở cổng, material/texture hạt tự tạo và biểu tượng nhắc nhở phím [E].
         private Coroutine portalCoroutine;
         private Material runtimePortalParticleMat;
         private Texture2D runtimePortalParticleTex;
@@ -45,8 +50,10 @@ namespace HauntedMansion.Scenario
         private SpriteRenderer ritualGlowHaloRenderer;
         private RoomPiece parentRoomPiece;
 
+        // Sự kiện phát ra khi người chơi hoàn thành thành công nghi lễ tại Phòng Gương.
         public event System.Action OnRitualTriggered;
 
+        // Khởi tạo phòng, chuẩn bị material hạt, đóng cổng ban đầu và dựng biểu tượng gợi ý tương tác.
         private void Awake()
         {
             parentRoomPiece = GetComponentInParent<RoomPiece>();
@@ -57,6 +64,7 @@ namespace HauntedMansion.Scenario
             RefreshRitualCueVisual();
         }
 
+        // Dọn dẹp material và texture hạt tạo động khi đối tượng bị hủy để tránh rò rỉ bộ nhớ GPU.
         private void OnDestroy()
         {
             if (runtimePortalParticleMat != null)
@@ -73,6 +81,7 @@ namespace HauntedMansion.Scenario
             }
         }
 
+        // Tự tạo texture chấm tròn mềm và material Sprite-Unlit cho ParticleSystem của cổng nếu chưa được gán sẵn.
         private void EnsurePortalParticleMaterial()
         {
             if (portalParticles == null)
@@ -82,12 +91,14 @@ namespace HauntedMansion.Scenario
             if (psr == null)
                 return;
 
+            // Chỉ tạo material dự phòng khi renderer đang thiếu material hoặc thiếu texture chính.
             if (psr.sharedMaterial == null || psr.sharedMaterial.mainTexture == null)
             {
                 Shader shader = Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default")
                              ?? Shader.Find("Sprites/Default");
                 if (shader != null)
                 {
+                    // Tạo texture tròn mờ dần từ tâm ra rìa (giảm theo bình phương khoảng cách).
                     if (runtimePortalParticleTex == null)
                     {
                         const int sz = 32;
@@ -106,6 +117,7 @@ namespace HauntedMansion.Scenario
                         runtimePortalParticleTex.wrapMode = TextureWrapMode.Clamp;
                         runtimePortalParticleTex.Apply();
                     }
+                    // Gắn texture vừa tạo vào material mới rồi áp dụng lên ParticleSystemRenderer.
                     if (runtimePortalParticleMat == null)
                     {
                         runtimePortalParticleMat = new Material(shader);
@@ -116,12 +128,14 @@ namespace HauntedMansion.Scenario
             }
         }
 
+        // Gán nhanh phòng gương và số lượng vật phẩm yêu cầu cho nghi lễ từ code khởi tạo kịch bản.
         public void Configure(RoomZone room, int requiredItems = 3)
         {
             mirrorRoom = room;
             requiredItemCount = requiredItems;
         }
 
+        // Gán toàn bộ thành phần hình ảnh, ánh sáng và hạt của Cổng Hư Không rồi đặt về trạng thái đóng.
         public void ConfigurePortalVisuals(
             SpriteRenderer doorRenderer,
             Sprite[] doorFrames,
@@ -137,6 +151,7 @@ namespace HauntedMansion.Scenario
             ApplyClosedPortalState();
         }
 
+        // Tự động dò tìm RoomZone của Phòng Gương từ các cấp cha hoặc cùng GameObject nếu chưa được gán.
         private void ResolveRoom()
         {
             if (mirrorRoom == null)
@@ -149,25 +164,30 @@ namespace HauntedMansion.Scenario
             }
         }
 
+        // Xoay vòng xoáy cổng khi đã hoàn thành, cập nhật hiệu ứng đèn báo và lắng nghe phím [E] kích hoạt nghi lễ.
         private void Update()
         {
+            // Nếu nghi lễ đã xong và vòng xoáy đang bật thì xoay tròn liên tục theo chiều kim đồng hồ.
             if (IsRitualCompleted && portalVortexRenderer != null && portalVortexRenderer.enabled)
             {
                 portalVortexRenderer.transform.Rotate(0f, 0f, -110f * Time.deltaTime);
             }
 
+            // Liên tục cập nhật hoạt ảnh nhấp nháy của biểu tượng phím [E] và hào quang trong Play Mode.
             if (Application.isPlaying)
             {
                 RefreshRitualCueVisual();
             }
 
+            // Dừng nhận phím nếu đang mở popup khóa nhập liệu.
             if (ModalInputLock.IsInputBlocked)
                 return;
 
+            // Khi người chơi bấm phím [E] trong frame này thì kiểm tra tránh xung đột rồi thử làm nghi lễ.
             if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
             {
-                // Same-frame guard: if an item pickup (e.g. 3rd item dropped in Mirror Room) or Trap Pin
-                // already consumed [E] on this exact frame, wait for the player's next deliberate [E] press!
+                // Chặn cùng frame: nếu việc nhặt vật phẩm (ví dụ món thứ 3 rơi ở Phòng Gương), nhặt Chốt Bẫy
+                // hay sự kiện phòng đã dùng phím [E] ngay trong frame này thì chờ lần bấm [E] tiếp theo.
                 if (Application.isPlaying &&
                     (ItemPickup.LastCollectedFrame == Time.frameCount ||
                      TrapLockingPinPickup.LastCollectedFrame == Time.frameCount ||
@@ -179,6 +199,7 @@ namespace HauntedMansion.Scenario
             }
         }
 
+        // Lấy Transform làm mốc neo để đặt biểu tượng phím [E] và tính khoảng cách đứng sát cổng.
         private Transform GetPortalAnchorTransform()
         {
             if (portalDoorRenderer != null)
@@ -188,6 +209,7 @@ namespace HauntedMansion.Scenario
             return null;
         }
 
+        // Tạo sẵn biểu tượng nút [E] nổi và vòng hào quang mềm quanh cổng nghi lễ nếu chưa tồn tại.
         private void EnsureRitualCueVisual()
         {
             Transform anchor = GetPortalAnchorTransform();
@@ -196,6 +218,7 @@ namespace HauntedMansion.Scenario
 
             Material unlitMat = PixelArtUIGenerator.GetUnlitSpriteMaterial();
 
+            // Tạo hoặc tìm lại biểu tượng nút tương tác [E] nằm phía trên cổng.
             if (ritualBeaconObj == null)
             {
                 Transform existing = anchor.Find("RitualInteractBeacon");
@@ -211,6 +234,7 @@ namespace HauntedMansion.Scenario
                     ritualBeaconObj.transform.localScale = new Vector3(0.75f, 0.75f, 1f);
                 }
 
+                // Gắn sprite nút [E], material không bị ảnh hưởng bóng tối và đặt layer Foreground nổi bật.
                 ritualBeaconRenderer = ritualBeaconObj.GetComponent<SpriteRenderer>();
                 if (ritualBeaconRenderer == null)
                     ritualBeaconRenderer = ritualBeaconObj.AddComponent<SpriteRenderer>();
@@ -220,6 +244,7 @@ namespace HauntedMansion.Scenario
                 ritualBeaconRenderer.sortingLayerName = "Foreground";
                 ritualBeaconRenderer.sortingOrder = 16;
 
+                // Giữ biểu tượng [E] luôn thẳng đứng trong thế giới dù phòng bị xoay góc nào.
                 UprightPropVisual upright = ritualBeaconObj.GetComponent<UprightPropVisual>();
                 if (upright == null)
                     upright = ritualBeaconObj.AddComponent<UprightPropVisual>();
@@ -227,6 +252,7 @@ namespace HauntedMansion.Scenario
                 upright.AlignUpright();
             }
 
+            // Tạo hoặc tìm lại hào quang sáng mềm đặt phía sau khung cổng.
             if (ritualGlowHaloObj == null)
             {
                 Transform existingHalo = anchor.Find("RitualCueGlowHalo");
@@ -253,6 +279,7 @@ namespace HauntedMansion.Scenario
             }
         }
 
+        // Bật/tắt và tạo nhịp sáng cho biểu tượng [E], hào quang và đèn cổng tùy theo việc đã đủ điều kiện nghi lễ chưa.
         public void RefreshRitualCueVisual(PlayerRoomTracker player = null, InventoryManager inventory = null)
         {
             if (GetPortalAnchorTransform() == null)
@@ -265,11 +292,13 @@ namespace HauntedMansion.Scenario
             if (parentRoomPiece == null)
                 parentRoomPiece = GetComponentInParent<RoomPiece>();
 
+            // Chỉ hiện gợi ý nghi lễ khi chưa hoàn tất, không phải phòng preview, và đang trong Haunt kịch bản Ghost.
             bool ghostHauntActive = !IsRitualCompleted &&
                                     (parentRoomPiece == null || !parentRoomPiece.IsPreview) &&
                                     GameManager.Instance != null && GameManager.Instance.CurrentPhase == GamePhase.Haunt &&
                                     ScenarioManager.Instance != null && ScenarioManager.Instance.ActiveScenario == ScenarioType.Ghost;
 
+            // Nếu ngoài kịch bản Ghost Haunt hoặc đã xong thì ẩn toàn bộ hiệu ứng nhắc nhở.
             if (!ghostHauntActive)
             {
                 ritualBeaconObj.SetActive(false);
@@ -277,12 +306,14 @@ namespace HauntedMansion.Scenario
                 return;
             }
 
+            // Kiểm tra xem người chơi có đủ Manh mối Thư viện + đủ vật phẩm và đang đứng trong Phòng Gương không.
             ResolveRoom();
             PlayerRoomTracker tp = player != null ? player : FindAnyObjectByType<PlayerRoomTracker>();
             InventoryManager ti = inventory != null ? inventory : InventoryManager.Instance;
             bool requirementsMet = HasCollectedLibraryClue() && (ti != null && ti.ItemCount >= requiredItemCount);
             bool readyNow = tp != null && mirrorRoom != null && tp.CurrentRoom == mirrorRoom && requirementsMet;
 
+            // Hiện nút [E] và tính sóng Sin để tạo hiệu ứng nhún nhảy/co giãn (nhanh hơn khi sẵn sàng).
             ritualBeaconObj.SetActive(true);
             float t = Application.isPlaying ? Time.time : 0f;
             float speed = readyNow ? 6.4f : 3.6f;
@@ -293,14 +324,16 @@ namespace HauntedMansion.Scenario
             float sc = baseScale * Mathf.Lerp(0.94f, 1.12f, pulse);
             ritualBeaconObj.transform.localScale = new Vector3(sc, sc, 1f);
 
+            // Đổi màu nút [E]: xanh ngọc sáng khi sẵn sàng kích hoạt, tím ma pháp khi còn thiếu điều kiện.
             if (ritualBeaconRenderer != null)
             {
                 Color col = readyNow
-                    ? new Color(0.42f, 1.00f, 0.72f, Mathf.Lerp(0.82f, 1.0f, pulse)) // Bright arcane emerald: READY!
-                    : new Color(0.84f, 0.52f, 1.00f, Mathf.Lerp(0.65f, 0.96f, pulse)); // Arcane violet: Ritual Altar
+                    ? new Color(0.42f, 1.00f, 0.72f, Mathf.Lerp(0.82f, 1.0f, pulse)) // Xanh ngọc tươi: đã SẴN SÀNG!
+                    : new Color(0.84f, 0.52f, 1.00f, Mathf.Lerp(0.65f, 0.96f, pulse)); // Tím ma pháp: bàn thờ nghi lễ
                 ritualBeaconRenderer.color = col;
             }
 
+            // Đồng bộ độ phóng to và màu sắc của quầng hào quang phía sau cổng theo trạng thái sẵn sàng.
             if (ritualGlowHaloObj != null)
             {
                 ritualGlowHaloObj.SetActive(true);
@@ -314,6 +347,7 @@ namespace HauntedMansion.Scenario
                 }
             }
 
+            // Điều chỉnh cường độ sáng đèn cổng nhấp nháy nhẹ trước khi nghi lễ hoàn tất.
             if (portalLight != null && !IsRitualCompleted)
             {
                 portalLight.enabled = true;
@@ -323,9 +357,7 @@ namespace HauntedMansion.Scenario
             }
         }
 
-        /// <summary>
-        /// True during Ghost Haunt when the player is standing directly next to the Mirror Room Ritual Portal.
-        /// </summary>
+        // Trả về true trong Haunt Hồn Ma khi người chơi đang đứng sát ngay cạnh Cổng Nghi Lễ tại Phòng Gương.
         public bool IsPlayerAtRitualPortal(PlayerRoomTracker player = null)
         {
             if (IsRitualCompleted)
@@ -346,18 +378,18 @@ namespace HauntedMansion.Scenario
             if (anchor == null)
                 return false;
 
+            // So sánh khoảng cách tới mốc neo cổng với bán kính tương tác cho phép.
             return Vector2.Distance(tp.transform.position, anchor.position) <= portalInteractRadius;
         }
 
-        /// <summary>
-        /// True when pressing [E] in Mirror Room should be claimed by the Ritual (yielding combat):
-        /// either all requirements are met (anywhere in Mirror Room) OR player is standing directly at the Ritual Portal.
-        /// </summary>
+        // Trả về true khi phím [E] trong Phòng Gương cần nhường cho Nghi Lễ (thay vì bắn quái):
+        // hoặc đã đủ điều kiện làm nghi lễ ở bất kỳ đâu trong phòng, hoặc đang đứng ngay sát cổng nghi lễ.
         public bool ShouldClaimInteractKey(PlayerRoomTracker player = null, InventoryManager inventory = null)
         {
             return CanPerformRitual(player, inventory) || IsPlayerAtRitualPortal(player);
         }
 
+        // Kiểm tra người chơi đã thu thập Manh Mối Thư Viện chưa (tra từ QuestJournalManager hoặc các đối tượng LibraryClue).
         public static bool HasCollectedLibraryClue()
         {
             if (QuestJournalManager.Instance != null && QuestJournalManager.Instance.HasLibraryClue)
@@ -373,17 +405,19 @@ namespace HauntedMansion.Scenario
             return false;
         }
 
+        // Xác thực toàn bộ điều kiện để có thể hoàn thành Nghi Lễ Trừ Tà tại Phòng Gương.
         public bool CanPerformRitual(PlayerRoomTracker player = null, InventoryManager inventory = null)
         {
             if (IsRitualCompleted)
                 return false;
 
-            // Core Fix: Mirror Room Ritual ONLY activates during Ghost Haunt!
+            // Nghi lễ Phòng Gương chỉ kích hoạt trong giai đoạn Haunt.
             if (GameManager.Instance == null || GameManager.Instance.CurrentPhase != GamePhase.Haunt)
             {
                 return false;
             }
 
+            // Chỉ áp dụng cho kịch bản Hồn Ma (Ghost).
             if (ScenarioManager.Instance == null || ScenarioManager.Instance.ActiveScenario != ScenarioType.Ghost)
             {
                 return false;
@@ -397,11 +431,13 @@ namespace HauntedMansion.Scenario
                 targetPlayer = FindAnyObjectByType<PlayerRoomTracker>();
             }
 
+            // Người chơi phải đang đứng thực sự trong Phòng Gương.
             if (targetPlayer == null || mirrorRoom == null || targetPlayer.CurrentRoom != mirrorRoom)
             {
                 return false;
             }
 
+            // Người chơi phải còn sống.
             if (targetPlayer.TryGetComponent(out PlayerStats ps) && ps.IsDead)
             {
                 return false;
@@ -410,7 +446,7 @@ namespace HauntedMansion.Scenario
             InventoryManager targetInv = inventory != null ? inventory : InventoryManager.Instance;
             int count = targetInv != null ? targetInv.ItemCount : 0;
 
-            // Multi-step Ghost Haunt requirement: BOTH LibraryClue collected AND ItemCount >= 3!
+            // Yêu cầu kép của Haunt Ghost: đã có Manh Mối Thư Viện VÀ mang đủ số vật phẩm (>= 3).
             return HasCollectedLibraryClue() && count >= requiredItemCount;
         }
 
@@ -428,18 +464,20 @@ namespace HauntedMansion.Scenario
                     if (tp != null && mirrorRoom != null && tp.CurrentRoom == mirrorRoom && // Kiểm tra người chơi tồn tại và đang thực sự đứng trong Phòng Gương
                         (!tp.TryGetComponent(out PlayerStats tpStats) || !tpStats.IsDead)) // đồng thời đảm bảo nhân vật người chơi vẫn còn sống
                     {
-                        // Nếu đang tương tác với quái, sự kiện phòng hoặc nhặt vật phẩm thì nhường xử lý phím E
-                        // away from the portal, let those handle [E] cleanly without spamming the missing-ritual toast.
+                        // Nếu đang đứng xa cổng và có quái vật, sự kiện phòng hoặc vật phẩm trong tầm thì nhường phím [E]
+                        // để không hiện liên tục thông báo thiếu điều kiện nghi lễ.
                         bool atPortal = IsPlayerAtRitualPortal(tp);
                         bool otherNonPortalInteractActive = !atPortal &&
                             (HasEngageableMonsterInRoom(mirrorRoom, inventory) ||
                              HasActiveRoomEventOrPickupInRange(tp));
+                        // Nếu không có tương tác khác cản trở thì phát âm báo lỗi và hiện toast nói rõ còn thiếu gì.
                         if (!otherNonPortalInteractActive)
                         {
                             if (atPortal) LastInteractedFrame = Time.frameCount;
                             bool hasClue = HasCollectedLibraryClue();
                             InventoryManager ti = inventory != null ? inventory : InventoryManager.Instance;
                             int count = ti != null ? ti.ItemCount : 0;
+                            // Tạo chuỗi thông điệp tùy theo thiếu cả hai, thiếu manh mối hay thiếu vật phẩm.
                             string missing = !hasClue && count < requiredItemCount
                                 ? $"Cần Manh Mối Thư Viện VÀ đủ {requiredItemCount} vật phẩm (hiện có {count}/{requiredItemCount})!"
                                 : (!hasClue
@@ -453,15 +491,19 @@ namespace HauntedMansion.Scenario
                 return false;
             }
 
+            // Đủ điều kiện: ghi nhận frame đã tương tác, đánh dấu hoàn thành và ẩn đèn báo phím [E].
             if (Application.isPlaying) LastInteractedFrame = Time.frameCount;
             IsRitualCompleted = true;
             RefreshRitualCueVisual(player, inventory);
+            // Phát âm thanh phong ấn thành công, ghi log và thông báo sự kiện ra bên ngoài.
             HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Mirror_RitualBanish);
             Debug.Log("[MirrorRoomRitual] Player completed the Mirror Room Ritual with LibraryClue + >= 3 items! Ghost Haunt banished!");
             OnRitualTriggered?.Invoke();
 
+            // Chạy hoạt ảnh mở Cổng Hư Không tím.
             TriggerPortalFinaleVisuals();
 
+            // Kích hoạt màn hình chiến thắng (có độ trễ nhẹ nếu đang phát hoạt ảnh mở cổng).
             if (GameManager.Instance != null)
             {
                 float uiDelay = Application.isPlaying && HasPortalFinaleVisual ? victoryUiDelay : 0f;
@@ -473,6 +515,7 @@ namespace HauntedMansion.Scenario
             return true;
         }
 
+        // Khởi chạy hiệu ứng rung camera và coroutine mở cổng (hoặc áp dụng ngay trạng thái mở khi ngoài Play Mode).
         private void TriggerPortalFinaleVisuals()
         {
             if (!HasPortalFinaleVisual)
@@ -480,12 +523,14 @@ namespace HauntedMansion.Scenario
 
             if (Application.isPlaying && gameObject.activeInHierarchy)
             {
+                // Rung nhẹ camera để tăng cảm giác uy lực khi cổng phong ấn khai mở.
                 CameraFollow cam = FindAnyObjectByType<CameraFollow>();
                 if (cam != null)
                 {
                     cam.TriggerShake(0.35f, 0.20f);
                 }
 
+                // Khởi động lại coroutine hoạt ảnh mở cổng.
                 if (portalCoroutine != null)
                     StopCoroutine(portalCoroutine);
                 portalCoroutine = StartCoroutine(PlayPortalOpenRoutine());
@@ -496,14 +541,17 @@ namespace HauntedMansion.Scenario
             }
         }
 
+        // Coroutine phát tuần tự từng khung hình mở cổng, phóng to vòng xoáy, tăng cường độ đèn và phát hạt phép thuật.
         private IEnumerator PlayPortalOpenRoutine()
         {
+            // Bật vòng xoáy ở kích thước nhỏ ban đầu.
             if (portalVortexRenderer != null)
             {
                 portalVortexRenderer.enabled = true;
                 portalVortexRenderer.transform.localScale = Vector3.one * 0.25f;
             }
 
+            // Bắt đầu phát hiệu ứng hạt xung quanh cổng.
             if (portalParticles != null)
             {
                 portalParticles.Play(true);
@@ -511,6 +559,7 @@ namespace HauntedMansion.Scenario
 
             int frameCount = portalDoorFrames != null ? portalDoorFrames.Length : 0;
             float stepTime = 0.14f;
+            // Duyệt qua các frame cửa mở và nội suy dần kích thước vòng xoáy lẫn bán kính/cường độ ánh sáng.
             for (int i = 0; i < Mathf.Max(1, frameCount); i++)
             {
                 if (portalDoorRenderer != null && frameCount > 0 && portalDoorFrames[i] != null)
@@ -530,13 +579,16 @@ namespace HauntedMansion.Scenario
                     portalLight.pointLightOuterRadius = Mathf.Lerp(4.0f, 7.5f, t);
                 }
 
+                // Chờ theo thời gian thực để hoạt ảnh không bị đứng nếu game tạm dừng Time.timeScale.
                 yield return new WaitForSecondsRealtime(stepTime);
             }
 
+            // Chốt hẳn trạng thái cổng mở hoàn toàn và xóa tham chiếu coroutine đã chạy xong.
             ApplyOpenPortalState();
             portalCoroutine = null;
         }
 
+        // Đặt khung cửa, vòng xoáy, ánh sáng và hạt về trạng thái cổng đóng ban đầu.
         private void ApplyClosedPortalState()
         {
             if (portalDoorRenderer != null && portalDoorFrames != null && portalDoorFrames.Length > 0 && portalDoorFrames[0] != null)
@@ -559,6 +611,7 @@ namespace HauntedMansion.Scenario
             }
         }
 
+        // Đặt khung cửa, vòng xoáy và ánh sáng về trạng thái cổng đã mở cực đại sau nghi lễ.
         private void ApplyOpenPortalState()
         {
             if (portalDoorRenderer != null && portalDoorFrames != null && portalDoorFrames.Length > 0)
@@ -580,6 +633,7 @@ namespace HauntedMansion.Scenario
             }
         }
 
+        // Kiểm tra xem trong phòng có quái vật nào mà người chơi hiện có thể giao chiến được hay không.
         private static bool HasEngageableMonsterInRoom(RoomZone room, InventoryManager inventory = null)
         {
             if (room == null)
@@ -588,6 +642,7 @@ namespace HauntedMansion.Scenario
             InventoryManager inv = inventory != null ? inventory : InventoryManager.Instance;
             bool hasGun = inv != null && inv.HasGun;
             MonsterStats[] monsters = FindObjectsByType<MonsterStats>(FindObjectsInactive.Exclude);
+            // Có thể đấu nếu quái là Ma (đấu Tinh Thần) hoặc người chơi đang cầm súng.
             for (int i = 0; i < monsters.Length; i++)
             {
                 MonsterStats m = monsters[i];
@@ -597,11 +652,13 @@ namespace HauntedMansion.Scenario
             return false;
         }
 
+        // Kiểm tra người chơi có đang đứng trong tầm kích hoạt sự kiện phòng hoặc nhặt vật phẩm ở Phòng Gương không.
         private bool HasActiveRoomEventOrPickupInRange(PlayerRoomTracker player)
         {
             if (player == null)
                 return false;
 
+            // Kiểm tra sự kiện phòng đang nhấp nháy trong cùng RoomPiece.
             if (RoomEventManager.Instance != null)
             {
                 RoomPiece piece = parentRoomPiece != null ? parentRoomPiece : GetComponentInParent<RoomPiece>();
@@ -616,6 +673,7 @@ namespace HauntedMansion.Scenario
                 }
             }
 
+            // Kiểm tra có vật phẩm rơi/rương chưa nhặt nào nằm trong tầm nhặt của người chơi không.
             ItemPickup[] pickups = FindObjectsByType<ItemPickup>(FindObjectsInactive.Exclude);
             for (int i = 0; i < pickups.Length; i++)
             {
@@ -626,6 +684,7 @@ namespace HauntedMansion.Scenario
             return false;
         }
 
+        // Đặt lại nghi lễ về trạng thái chưa hoàn thành, dừng hoạt ảnh cổng và cập nhật lại đèn báo.
         public void ResetRitual()
         {
             if (portalCoroutine != null)

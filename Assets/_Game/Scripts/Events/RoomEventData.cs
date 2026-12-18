@@ -5,38 +5,41 @@ using HauntedMansion.Player;
 
 namespace HauntedMansion.Events
 {
+    // Phân loại bậc kết quả khi tung xúc xắc sự kiện phòng.
     public enum RoomEventTier
     {
-        Low,    // <= 2
-        Mid,    // == 3
-        High    // >= 4
+        Low,    // Thất bại (tổng <= 2)
+        Mid,    // Trung lập (tổng == 3)
+        High    // Thành công (tổng >= 4)
     }
 
+    // Dữ liệu định nghĩa tĩnh cho một sự kiện phòng (phong cách Betrayal).
     [Serializable]
     public class RoomEventDefinition
     {
-        public string roomKey;              // Canonical English room name e.g. "Library"
-        public string roomDisplayNameVn;    // Vietnamese room name e.g. "Thư Viện"
-        public string eventTitleVn;         // Parchment letter title
-        public string propHintVn;           // Prop name hint
-        public string targetPropName;       // Primary prop GameObject name inside room prefab
-        public string storyTextVn;          // Full Betrayal-style story text
-        public StatType rollStat;           // Stat used to roll dice
+        public string roomKey;              // Tên phòng chuẩn tiếng Anh, ví dụ "Library"
+        public string roomDisplayNameVn;    // Tên phòng hiển thị tiếng Việt, ví dụ "Thư Viện"
+        public string eventTitleVn;         // Tiêu đề trên lá thư giấy da
+        public string propHintVn;           // Gợi ý tên vật thể cần tương tác
+        public string targetPropName;       // Tên GameObject prop chính bên trong prefab phòng
+        public string storyTextVn;          // Toàn bộ nội dung cốt truyện của sự kiện
+        public StatType rollStat;           // Chỉ số dùng để xác định số xúc xắc cần tung
 
-        public StatType highRewardStat;
-        public int highRewardDelta;         // Usually +1
-        public string highOutcomeTextVn;
+        public StatType highRewardStat;     // Chỉ số được cộng khi đạt bậc High
+        public int highRewardDelta;         // Lượng cộng khi đạt bậc High (thường là +1)
+        public string highOutcomeTextVn;    // Văn bản kết quả khi thành công (High)
 
-        public string midOutcomeTextVn;     // Neutral / no stat change
+        public string midOutcomeTextVn;     // Văn bản kết quả trung lập (không đổi chỉ số)
 
-        public StatType lowPenaltyStat;
-        public int lowPenaltyDelta;         // Usually -1
-        public string lowOutcomeTextVn;
+        public StatType lowPenaltyStat;     // Chỉ số bị trừ khi rơi vào bậc Low
+        public int lowPenaltyDelta;         // Lượng trừ khi rơi vào bậc Low (thường là -1)
+        public string lowOutcomeTextVn;     // Văn bản kết quả khi thất bại (Low)
 
-        public bool grantsLibraryClue;
-        public bool triggersCryptSpikesOnFail;
+        public bool grantsLibraryClue;      // Có cấp manh mối mật mã Thư Viện hay không
+        public bool triggersCryptSpikesOnFail; // Có kích hoạt bẫy chông sắt Hầm Mộ khi thất bại không
     }
 
+    // Cấu trúc lưu kết quả sau khi người chơi hoàn thành tung xúc xắc một sự kiện phòng.
     [Serializable]
     public struct RoomEventOutcomeResult
     {
@@ -55,19 +58,21 @@ namespace HauntedMansion.Events
         public bool grantedLibraryClue;
     }
 
-    /// <summary>
-    /// Canonical catalog for the 7 Betrayal-style Room Events
-    /// (excluding Foyer and the 3 Item rooms: Armory, Attic, Laboratory).
-    /// </summary>
+    // Danh mục chuẩn chứa 7 sự kiện phòng phong cách Betrayal
+    // (không tính Sảnh Chính và 3 phòng vật phẩm: Kho Vũ Khí, Gác Mái, Phòng Thí Nghiệm).
     public static class RoomEventCatalog
     {
+        // Bảng tra cứu sự kiện theo tên phòng đã chuẩn hóa (không phân biệt hoa thường).
         private static readonly Dictionary<string, RoomEventDefinition> byNormalizedKey =
             new Dictionary<string, RoomEventDefinition>(StringComparer.OrdinalIgnoreCase);
 
+        // Danh sách giữ nguyên thứ tự toàn bộ 7 sự kiện đã đăng ký.
         private static readonly List<RoomEventDefinition> allEvents = new List<RoomEventDefinition>();
 
+        // Constructor tĩnh khởi tạo và đăng ký toàn bộ 7 sự kiện phòng khi lớp được nạp lần đầu.
         static RoomEventCatalog()
         {
+            // Đăng ký sự kiện phòng Thư Viện (thử thách Tinh Thần, luôn cấp manh mối mật mã).
             Register(new RoomEventDefinition
             {
                 roomKey = "Library",
@@ -88,6 +93,7 @@ namespace HauntedMansion.Events
                 triggersCryptSpikesOnFail = false
             });
 
+            // Đăng ký sự kiện Phòng Làm Việc (thử thách Tinh Thần quanh bảng ghim thám tử và két sắt).
             Register(new RoomEventDefinition
             {
                 roomKey = "Study",
@@ -108,6 +114,7 @@ namespace HauntedMansion.Events
                 triggersCryptSpikesOnFail = false
             });
 
+            // Đăng ký sự kiện Nhà Bếp (thử thách Sức Mạnh với nồi thuốc hầm trên bếp gang).
             Register(new RoomEventDefinition
             {
                 roomKey = "Kitchen",
@@ -128,6 +135,7 @@ namespace HauntedMansion.Events
                 triggersCryptSpikesOnFail = false
             });
 
+            // Đăng ký sự kiện Nhà Kính (thử thách Tốc Độ quanh đài phun nước rêu giữa vườn hoa độc).
             Register(new RoomEventDefinition
             {
                 roomKey = "Conservatory",
@@ -148,6 +156,7 @@ namespace HauntedMansion.Events
                 triggersCryptSpikesOnFail = false
             });
 
+            // Đăng ký sự kiện Hầm Rượu (thử thách Sức Mạnh khi cạy thùng rượu khắc ấn ký).
             Register(new RoomEventDefinition
             {
                 roomKey = "Wine Cellar",
@@ -168,6 +177,7 @@ namespace HauntedMansion.Events
                 triggersCryptSpikesOnFail = false
             });
 
+            // Đăng ký sự kiện Hầm Mộ (thử thách Tốc Độ né cơ quan chông sắt khi thất bại).
             Register(new RoomEventDefinition
             {
                 roomKey = "Crypt",
@@ -188,6 +198,7 @@ namespace HauntedMansion.Events
                 triggersCryptSpikesOnFail = true
             });
 
+            // Đăng ký sự kiện Phòng Gương (thử thách Tinh Thần khi đối diện gương ma cổ).
             Register(new RoomEventDefinition
             {
                 roomKey = "Mirror Room",
@@ -209,40 +220,54 @@ namespace HauntedMansion.Events
             });
         }
 
+        // Đăng ký một định nghĩa sự kiện vào từ điển tra cứu theo khóa chuẩn hóa và danh sách tổng.
         private static void Register(RoomEventDefinition def)
         {
+            // Chuẩn hóa tên phòng (bỏ khoảng trắng/chữ hoa) để tra cứu không phụ thuộc cách viết.
             string norm = VietnameseLocalization.NormalizeRoomKey(def.roomKey);
             byNormalizedKey[norm] = def;
             allEvents.Add(def);
         }
 
+        // Trả về danh sách chỉ đọc gồm toàn bộ 7 sự kiện phòng.
         public static IReadOnlyList<RoomEventDefinition> AllEvents => allEvents;
 
+        // Kiểm tra tên phòng truyền vào có thuộc danh sách phòng sự kiện hay không.
         public static bool IsEventRoom(string roomName)
         {
+            // Tái sử dụng TryGetEvent và bỏ qua đối tượng định nghĩa trả về.
             return TryGetEvent(roomName, out _);
         }
 
+        // Tìm định nghĩa sự kiện tương ứng với tên phòng (trả false nếu không phải phòng sự kiện).
         public static bool TryGetEvent(string roomName, out RoomEventDefinition definition)
         {
+            // Chuẩn hóa tên phòng trước khi tra từ điển.
             string norm = VietnameseLocalization.NormalizeRoomKey(roomName);
             return byNormalizedKey.TryGetValue(norm, out definition);
         }
 
-        public const int HighTierMinRoll = 4;
-        public const int MidTierRoll = 3;
-        public const int LowTierMaxRoll = 2;
+        public const int HighTierMinRoll = 4; // Ngưỡng tổng xúc xắc tối thiểu để đạt kết quả tốt (High)
+        public const int MidTierRoll = 3;     // Tổng xúc xắc đạt kết quả trung lập (Mid)
+        public const int LowTierMaxRoll = 2;  // Ngưỡng tổng xúc xắc tối đa bị tính thất bại (Low)
 
+        // Phân loại tổng điểm xúc xắc thành bậc Low, Mid hoặc High.
         public static RoomEventTier ClassifyRollTotal(int totalRoll)
         {
+            // Từ 4 điểm trở lên là thành công cao (High).
             if (totalRoll >= HighTierMinRoll) return RoomEventTier.High;
+            // Đúng 3 điểm là trung lập (Mid).
             if (totalRoll == MidTierRoll) return RoomEventTier.Mid;
+            // Từ 2 điểm trở xuống là thất bại (Low).
             return RoomEventTier.Low;
         }
 
+        // Đánh giá đầy đủ kết quả sự kiện phòng dựa trên định nghĩa và mảng xúc xắc đã tung.
         public static RoomEventOutcomeResult EvaluateOutcome(RoomEventDefinition def, int[] rolls, int totalRoll)
         {
+            // Xếp bậc kết quả theo tổng xúc xắc.
             RoomEventTier tier = ClassifyRollTotal(totalRoll);
+            // Khởi tạo gói kết quả với thông tin chung của sự kiện và dữ liệu lần tung.
             RoomEventOutcomeResult result = new RoomEventOutcomeResult
             {
                 roomKey = def.roomKey,
@@ -250,27 +275,31 @@ namespace HauntedMansion.Events
                 eventTitleVn = def.eventTitleVn,
                 storyTextVn = def.storyTextVn,
                 rollStat = def.rollStat,
-                rolls = rolls ?? Array.Empty<int>(),
+                rolls = rolls ?? Array.Empty<int>(), // Đảm bảo mảng rolls không bị null
                 totalRoll = totalRoll,
                 tier = tier,
                 grantedLibraryClue = def.grantsLibraryClue
             };
 
+            // Áp dụng chỉ số thưởng/phạt, lời mô tả và cờ bẫy chông theo từng bậc.
             switch (tier)
             {
                 case RoomEventTier.High:
+                    // Thành công: nhận điểm thưởng và không kích hoạt bẫy chông.
                     result.affectedStat = def.highRewardStat;
                     result.statDelta = def.highRewardDelta;
                     result.outcomeTextVn = def.highOutcomeTextVn;
                     result.triggeredCryptSpikes = false;
                     break;
                 case RoomEventTier.Mid:
+                    // Trung lập: không thay đổi chỉ số và không kích hoạt bẫy chông.
                     result.affectedStat = def.rollStat;
                     result.statDelta = 0;
                     result.outcomeTextVn = def.midOutcomeTextVn;
                     result.triggeredCryptSpikes = false;
                     break;
                 default:
+                    // Thất bại: chịu điểm phạt và kích hoạt bẫy chông nếu sự kiện có cấu hình (Hầm Mộ).
                     result.affectedStat = def.lowPenaltyStat;
                     result.statDelta = def.lowPenaltyDelta;
                     result.outcomeTextVn = def.lowOutcomeTextVn;
@@ -278,6 +307,7 @@ namespace HauntedMansion.Events
                     break;
             }
 
+            // Trả về đối tượng kết quả hoàn chỉnh cho controller và giao diện.
             return result;
         }
     }

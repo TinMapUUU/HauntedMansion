@@ -10,22 +10,24 @@ using HauntedMansion.Player;
 
 namespace HauntedMansion.UI
 {
+    // Xác định bước đang hiển thị trong luồng chiến thắng gồm 2 màn.
     public enum VictoryStep
     {
+        // Đang ẩn hoàn toàn giao diện chiến thắng.
         None = 0,
+        // Bước 1: màn chúc mừng chiến thắng và tóm tắt lượt chơi.
         Celebration = 1,
+        // Bước 2: màn giải mã hồ sơ mật của Boss.
         BossDossier = 2
     }
 
-    /// <summary>
-    /// Boss-Specific 2-Step Victory Flow:
-    /// - Step 1 (Celebration): Stamp ribbon, Victory Header, Boss Pixel-Art Illustration, Reason, Epilogue,
-    ///   Run Stats Summary, and prominent "GIẢI MÃ HỒ SƠ MẬT CỦA BOSS ->" button.
-    /// - Step 2 (Boss Dossier Reveal): Spacious 2-column dossier showing Boss Portrait, Codex-unlocked badge,
-    ///   and 3 structured cards (Điều Kiện Thắng của Boss, Chỉ Số & Điểm Yếu, Kỹ Năng Ẩn),
-    ///   plus "Xem Lại Chiến Thắng", "Chơi Lại Từ Đầu", and "Về Màn Hình Chính".
-    /// - STRICT SECRET RULE: Strictly hidden during gameplay and on Game Over (Loss); unlocked ONLY on Victory!
-    /// </summary>
+    // Luồng chiến thắng 2 bước dành riêng cho từng Boss:
+    // - Bước 1 (Chúc mừng): Dải đóng dấu, tiêu đề chiến thắng, tranh pixel-art Boss, lý do, đoạn kết,
+    //   thống kê ván chơi và nút "GIẢI MÃ HỒ SƠ MẬT CỦA BOSS ->".
+    // - Bước 2 (Mở Hồ Sơ Boss): Bố cục 2 cột rộng rãi gồm chân dung Boss, huy hiệu đã lưu vào Hồ sơ,
+    //   và 3 thẻ thông tin (Điều Kiện Thắng của Boss, Chỉ Số & Điểm Yếu, Kỹ Năng Ẩn),
+    //   kèm các nút "Xem Lại Chiến Thắng", "Chơi Lại Từ Đầu" và "Về Màn Hình Chính".
+    // - Quy tắc bảo mật: luôn ẩn trong lúc chơi và khi thua cuộc (Game Over); chỉ mở khóa khi chiến thắng!
     public class VictoryBossModalView : MonoBehaviour
     {
         public const string SecretDossierHeader = "HỒ SƠ BÍ MẬT ĐÃ GIẢI MÃ — ĐIỀU KIỆN THẮNG CỦA BOSS";
@@ -38,6 +40,7 @@ namespace HauntedMansion.UI
             "• Điều kiện thắng của Ác Linh: Gom đủ 5/5 Sức Mạnh Linh Hồn hoặc kéo Tinh Thần bạn về 0 (Sức Mạnh Tinh Thần 4, di chuyển 3 xúc xắc).\n" +
             "• Kỹ năng ẩn: Tái sinh Tay Sai mỗi 2 lượt (hiến tế khi bạn cầm >= 2 đồ rương), hút +1 Linh Hồn khi tập kích thắng và 'Tắt Lửa' thu hẹp đèn pin.";
 
+        // Gom toàn bộ tham chiếu UI của một panel chiến thắng (dùng chung cấu trúc cho cả Maniac và Ghost).
         private class BossVictoryModalRefs
         {
             public ScenarioType scenario;
@@ -96,7 +99,7 @@ namespace HauntedMansion.UI
                 frameColor: new Color(0.78f, 0.56f, 0.24f, 1f), // Màu viền khung vàng đồng cổ điển cho hồ sơ phá án Maniac
                 bgColor: new Color(0.20f, 0.05f, 0.08f, 0.97f), // Màu nền đỏ sẫm gần như đục tạo không khí vụ án đẫm máu
                 accentBgColor: new Color(0.68f, 0.14f, 0.18f, 1f), // Màu nhấn đỏ tươi cho dải tiêu đề và phần trang trí nổi bật
-                cardBgColor: new Color(0.12f, 0.03f, 0.05f, 0.96f),
+                cardBgColor: new Color(0.12f, 0.03f, 0.05f, 0.96f), // Màu nền tối hơn cho các thẻ hồ sơ con bên trong
                 headerTitle: "CHIẾN THẮNG — KẺ SÁT NHÂN BỊ HẠ GỤC",
                 stampLabel: "HỒ SƠ MẬT: VỤ ÁN KHÉP LẠI",
                 artworkSprite: PixelArtUIGenerator.GetManiacVictoryArtworkSprite(),
@@ -104,6 +107,7 @@ namespace HauntedMansion.UI
                 onPlayAgain,
                 onReturnToMainMenu);
 
+            // Dựng panel chiến thắng cho Boss Ghost với tông màu xanh ngọc - tím ma mị.
             ghostRefs = BuildBossVictoryModal(
                 canvasParent,
                 "VictoryPanel_GhostBoss",
@@ -120,37 +124,46 @@ namespace HauntedMansion.UI
                 onPlayAgain,
                 onReturnToMainMenu);
 
+            // Ẩn cả hai panel sau khi khởi tạo xong.
             HideAll();
         }
 
+        // Mở khóa hồ sơ Boss tương ứng và hiển thị bước 1 (Chúc mừng chiến thắng) của đúng kịch bản.
         public void ShowForScenario(ScenarioType scenario, string victoryReason)
         {
+            // Đóng mọi màn chiến thắng đang mở trước đó.
             HideAll();
 
+            // Tạo chuỗi thống kê ván chơi và chọn bộ tham chiếu UI theo kịch bản (mặc định Maniac nếu không phải Ghost).
             string statsSummary = BuildRunStatsSummary();
             ScenarioType resolvedScenario = scenario == ScenarioType.Ghost ? ScenarioType.Ghost : ScenarioType.Maniac;
             activeRefs = resolvedScenario == ScenarioType.Ghost ? ghostRefs : maniacRefs;
 
+            // Lưu tiến độ mở khóa hồ sơ Boss vào BossCodexProgress khi chạy Play Mode.
             if (Application.isPlaying)
             {
                 BossCodexProgress.UnlockBoss(resolvedScenario);
             }
 
+            // Thoát sớm nếu panel tương ứng chưa được dựng.
             if (activeRefs == null || activeRefs.overlayRoot == null)
                 return;
 
+            // Điền lý do chiến thắng (dùng câu mặc định nếu chuỗi truyền vào rỗng) và bảng thống kê.
             string defaultReason = resolvedScenario == ScenarioType.Ghost
                 ? "Bạn đã phong ấn Ác Linh và giải thoát dinh thự!"
                 : "Bạn đã tiêu diệt Kẻ Sát Nhân và sống sót thoát khỏi dinh thự!";
             activeRefs.reasonText.text = !string.IsNullOrEmpty(victoryReason) ? victoryReason : defaultReason;
             activeRefs.summaryText.text = statsSummary;
 
+            // Làm mới nội dung 3 thẻ hồ sơ Boss, đưa overlay lên lớp trên cùng và mở bước Celebration.
             RefreshDossierCards(activeRefs);
             activeRefs.overlayRoot.SetActive(true);
             activeRefs.overlayRoot.transform.SetAsLastSibling();
             SetStepInternal(VictoryStep.Celebration, animateUnseal: false);
         }
 
+        // Chuyển sang bước 2 (Giải mã hồ sơ mật Boss) kèm âm thanh bóc dấu và hiệu ứng phóng nhẹ.
         public void ShowBossDossierStep()
         {
             if (activeRefs == null || activeRefs.overlayRoot == null || !activeRefs.overlayRoot.activeSelf)
@@ -163,6 +176,7 @@ namespace HauntedMansion.UI
             SetStepInternal(VictoryStep.BossDossier, animateUnseal: true);
         }
 
+        // Quay lại bước 1 (Màn chúc mừng chiến thắng) khi người chơi nhấn nút xem lại.
         public void ReturnToCelebrationStep()
         {
             if (activeRefs == null || activeRefs.overlayRoot == null || !activeRefs.overlayRoot.activeSelf)
@@ -175,6 +189,7 @@ namespace HauntedMansion.UI
             SetStepInternal(VictoryStep.Celebration, animateUnseal: false);
         }
 
+        // Dừng animation mở hồ sơ (nếu đang chạy), reset trạng thái bước và ẩn cả hai panel chiến thắng.
         public void HideAll()
         {
             if (unsealAnimCoroutine != null)
@@ -188,17 +203,20 @@ namespace HauntedMansion.UI
             if (ghostRefs != null && ghostRefs.overlayRoot != null) ghostRefs.overlayRoot.SetActive(false);
         }
 
+        // Bật/tắt đúng container của bước hiện tại và kích hoạt animation bung thẻ hồ sơ nếu được yêu cầu.
         private void SetStepInternal(VictoryStep step, bool animateUnseal)
         {
             currentStep = step;
             if (activeRefs == null)
                 return;
 
+            // Chỉ hiển thị root của bước trùng với step hiện tại.
             if (activeRefs.celebrationRoot != null)
                 activeRefs.celebrationRoot.SetActive(step == VictoryStep.Celebration);
             if (activeRefs.dossierRoot != null)
                 activeRefs.dossierRoot.SetActive(step == VictoryStep.BossDossier);
 
+            // Nếu đang mở bước hồ sơ Boss ở Play Mode thì chạy coroutine phóng bật khung hồ sơ.
             if (step == VictoryStep.BossDossier && animateUnseal && Application.isPlaying &&
                 gameObject.activeInHierarchy && activeRefs.dossierFrameRect != null)
             {
@@ -208,14 +226,17 @@ namespace HauntedMansion.UI
             }
             else if (activeRefs.dossierFrameRect != null)
             {
+                // Đảm bảo khung luôn ở tỷ lệ chuẩn 1:1 khi không chạy hiệu ứng.
                 activeRefs.dossierFrameRect.localScale = Vector3.one;
             }
         }
 
+        // Coroutine tạo hiệu ứng nảy scale (0.88 -> 1.03 -> 1.0) theo unscaledDeltaTime khi mở niêm phong hồ sơ.
         private IEnumerator PlayUnsealPunchRoutine(RectTransform target)
         {
             const float dur = 0.28f;
             float t = 0f;
+            // Nội suy tỷ lệ theo hai nhịp: bung nhanh lên 1.03 rồi thu êm về 1.0.
             while (t < dur && target != null)
             {
                 t += Time.unscaledDeltaTime;
@@ -224,13 +245,16 @@ namespace HauntedMansion.UI
                     ? Mathf.Lerp(0.88f, 1.03f, u / 0.55f)
                     : Mathf.Lerp(1.03f, 1.0f, (u - 0.55f) / 0.45f);
                 target.localScale = new Vector3(scale, scale, 1f);
+                // Chờ sang frame tiếp theo để tiếp tục nội suy animation.
                 yield return null;
             }
+            // Khóa lại đúng scale 1:1 và xóa tham chiếu coroutine đã chạy xong.
             if (target != null)
                 target.localScale = Vector3.one;
             unsealAnimCoroutine = null;
         }
 
+        // Đổ dữ liệu hồ sơ Boss mới nhất từ BossCodexProgress vào 3 thẻ nội dung và bổ sung chân dung nếu chưa có.
         private static void RefreshDossierCards(BossVictoryModalRefs refs)
         {
             BossDossierProfile profile = BossCodexProgress.GetProfile(refs.scenario);
@@ -239,6 +263,7 @@ namespace HauntedMansion.UI
             if (refs.hiddenSkillsCardText != null) refs.hiddenSkillsCardText.text = profile.HiddenSkillsVn;
             refs.combinedDossierText = profile.CombinedDossierText;
 
+            // Tải thêm sprite chân dung Boss nếu ô ảnh hiện đang trống.
             if (refs.portraitImage != null && refs.portraitImage.sprite == null)
             {
                 Sprite portrait = BossCodexProgress.LoadPortraitSprite(refs.scenario);
@@ -250,6 +275,7 @@ namespace HauntedMansion.UI
             }
         }
 
+        // Thu thập số lượt, số phòng khám phá, sự kiện đã xong và chỉ số hiện tại của người chơi thành chuỗi tóm tắt.
         private static string BuildRunStatsSummary()
         {
             PlayerStats ps = FindAnyObjectByType<PlayerStats>();
@@ -264,6 +290,7 @@ namespace HauntedMansion.UI
             return $"Số lượt Ám Ảnh: {turns}  |  Phòng đã khám phá: {rooms}/11  |  Sự kiện hoàn thành: {eventsDone}/7\n{statsLine}";
         }
 
+        // Dựng toàn bộ cây GameObject UI cho modal chiến thắng 2 bước của một Boss cụ thể.
         private BossVictoryModalRefs BuildBossVictoryModal(
             Transform parent,
             string name,
@@ -280,6 +307,7 @@ namespace HauntedMansion.UI
             Action onPlayAgain,
             Action onReturnToMainMenu)
         {
+            // Tạo lớp phủ nền tối phủ toàn màn hình.
             GameObject overlay = new GameObject(name);
             overlay.transform.SetParent(parent, false);
             RectTransform ovRt = overlay.AddComponent<RectTransform>();
@@ -295,7 +323,7 @@ namespace HauntedMansion.UI
                 overlayRoot = overlay
             };
 
-            // ==================== STEP 1: CELEBRATION ====================
+            // ==================== BƯỚC 1: MÀN CHÚC MỪNG CHIẾN THẮNG ====================
             GameObject celebRoot = new GameObject("Step1_Celebration");
             celebRoot.transform.SetParent(overlay.transform, false);
             RectTransform cRt = celebRoot.AddComponent<RectTransform>();
@@ -305,8 +333,10 @@ namespace HauntedMansion.UI
             celebRoot.AddComponent<Image>().color = frameColor;
             refs.celebrationRoot = celebRoot;
 
+            // Tạo thẻ nền bên trong khung viền celebration.
             GameObject celebCard = CreateInsetPanel(celebRoot.transform, "Card", bgColor, 6f);
 
+            // Tạo dải đóng dấu phân loại hồ sơ ở mép trên thẻ chúc mừng.
             GameObject stamp = new GameObject("BossStamp");
             stamp.transform.SetParent(celebCard.transform, false);
             RectTransform stRt = stamp.AddComponent<RectTransform>();
@@ -318,6 +348,7 @@ namespace HauntedMansion.UI
             stamp.AddComponent<Image>().color = accentBgColor;
             CreateText(stamp.transform, "StampText", font, 23, Color.white, Vector2.zero, new Vector2(520f, 34f)).text = stampLabel;
 
+            // Tạo tiêu đề lớn và tranh minh họa pixel-art của Boss.
             CreateText(celebCard.transform, "HeaderText", font, 36, frameColor,
                 new Vector2(0f, 232f), new Vector2(840f, 48f)).text = headerTitle;
 
@@ -333,6 +364,7 @@ namespace HauntedMansion.UI
             refs.artImage.preserveAspect = true;
             refs.artImage.raycastTarget = false;
 
+            // Tạo vùng hiển thị lý do chiến thắng, đoạn kết cốt truyện và dòng thống kê ván chơi.
             refs.reasonText = CreateText(celebCard.transform, "ReasonText", font, 26, new Color(1f, 0.95f, 0.80f),
                 new Vector2(0f, -48f), new Vector2(820f, 52f));
             refs.reasonText.textWrappingMode = TextWrappingModes.Normal;
@@ -352,12 +384,13 @@ namespace HauntedMansion.UI
                 new Vector2(0f, -172f), new Vector2(820f, 54f));
             refs.summaryText.textWrappingMode = TextWrappingModes.Normal;
 
+            // Tạo nút chuyển sang bước 2 để mở hồ sơ mật của Boss.
             refs.openDossierBtn = CreateActionButton(celebCard.transform, "OpenBossDossierBtn", font,
                 "GIẢI MÃ HỒ SƠ MẬT CỦA BOSS  →", accentBgColor, Color.white,
                 new Vector2(0f, -246f), new Vector2(430f, 58f), 26);
             refs.openDossierBtn.onClick.AddListener(ShowBossDossierStep);
 
-            // ==================== STEP 2: BOSS WIN-CONDITION DOSSIER ====================
+            // ==================== BƯỚC 2: HỒ SƠ ĐIỀU KIỆN THẮNG CỦA BOSS ====================
             GameObject dossierRoot = new GameObject("Step2_BossDossier");
             dossierRoot.transform.SetParent(overlay.transform, false);
             RectTransform dRt = dossierRoot.AddComponent<RectTransform>();
@@ -368,6 +401,7 @@ namespace HauntedMansion.UI
             refs.dossierRoot = dossierRoot;
             refs.dossierFrameRect = dRt;
 
+            // Tạo thẻ nền bên trong khung hồ sơ và thanh tiêu đề phía trên.
             GameObject dCard = CreateInsetPanel(dossierRoot.transform, "Card", bgColor, 6f);
 
             GameObject dBanner = new GameObject("DossierHeaderBanner");
@@ -385,9 +419,10 @@ namespace HauntedMansion.UI
             hdrTxt.fontSizeMax = 27;
             hdrTxt.text = SecretDossierHeader;
 
+            // Lấy dữ liệu hồ sơ tĩnh tương ứng của Boss để đổ vào cột trái và 3 thẻ bên phải.
             BossDossierProfile profile = BossCodexProgress.GetProfile(scenario);
 
-            // Left column: Framed Boss Portrait + Name + Saved Codex Badge
+            // Cột trái: Khung chân dung Boss + Tên + Danh hiệu + Huy hiệu đã lưu vào Hồ sơ.
             GameObject leftCol = new GameObject("BossPortraitColumn");
             leftCol.transform.SetParent(dCard.transform, false);
             RectTransform lcRt = leftCol.AddComponent<RectTransform>();
@@ -406,6 +441,7 @@ namespace HauntedMansion.UI
             pfRt.sizeDelta = new Vector2(210f, 210f);
             pFrame.AddComponent<Image>().color = new Color(0.03f, 0.03f, 0.06f, 1f);
 
+            // Ưu tiên nạp chân dung riêng của Boss; nếu chưa có thì dùng tạm tranh minh họa chiến thắng.
             GameObject pImgObj = new GameObject("BossPortrait");
             pImgObj.transform.SetParent(pFrame.transform, false);
             RectTransform piRt = pImgObj.AddComponent<RectTransform>();
@@ -426,6 +462,7 @@ namespace HauntedMansion.UI
                 refs.portraitImage.sprite = artworkSprite;
             }
 
+            // Hiển thị tên Boss, danh hiệu và huy hiệu xác nhận đã mở khóa trong Menu chính.
             TMP_Text bossName = CreateText(leftCol.transform, "BossName", font, 26, frameColor,
                 new Vector2(0f, -54f), new Vector2(268f, 48f));
             bossName.textWrappingMode = TextWrappingModes.Normal;
@@ -452,7 +489,7 @@ namespace HauntedMansion.UI
             cbText.textWrappingMode = TextWrappingModes.Normal;
             cbText.text = "✓ ĐÃ LƯU VÀO HỒ SƠ BOSS\n(MỤC MENU CHÍNH)";
 
-            // Right column: 3 Spacious Dossier Cards
+            // Cột phải: 3 thẻ thông tin hồ sơ mật rộng rãi.
             refs.winConditionCardText = CreateDossierCard(
                 dCard.transform, font, "Card_WinCondition",
                 new Vector2(158f, 148f), new Vector2(660f, 152f),
@@ -476,7 +513,7 @@ namespace HauntedMansion.UI
 
             refs.combinedDossierText = profile.CombinedDossierText;
 
-            // Bottom Action Row
+            // Hàng nút điều hướng phía dưới cùng: Xem lại chiến thắng, Chơi lại và Về Menu chính.
             refs.backToCelebrationBtn = CreateActionButton(dCard.transform, "BackToCelebrationBtn", font,
                 "← XEM LẠI CHIẾN THẮNG", new Color(0.24f, 0.22f, 0.30f, 1f), Color.white,
                 new Vector2(-315f, -264f), new Vector2(270f, 52f), 22);
@@ -494,10 +531,12 @@ namespace HauntedMansion.UI
             if (onReturnToMainMenu != null)
                 refs.returnMenuBtn.onClick.AddListener(() => onReturnToMainMenu());
 
+            // Ẩn toàn bộ overlay sau khi dựng xong để chờ ShowForScenario bật lên.
             overlay.SetActive(false);
             return refs;
         }
 
+        // Tạo panel nền lồng vào bên trong khung viền theo khoảng lùi (inset) đều bốn cạnh.
         private static GameObject CreateInsetPanel(Transform parent, string name, Color bgColor, float inset)
         {
             GameObject card = new GameObject(name);
@@ -511,6 +550,7 @@ namespace HauntedMansion.UI
             return card;
         }
 
+        // Dựng một thẻ thông tin hồ sơ có viền màu, tiêu đề và đoạn nội dung tự co cỡ chữ; trả về TMP_Text phần nội dung.
         private static TMP_Text CreateDossierCard(
             Transform parent,
             TMP_FontAsset font,
@@ -523,6 +563,7 @@ namespace HauntedMansion.UI
             Color bodyColor,
             string bodyText)
         {
+            // Khung ngoài đóng vai trò đường viền màu nổi bật.
             GameObject outer = new GameObject(name);
             outer.transform.SetParent(parent, false);
             RectTransform oRt = outer.AddComponent<RectTransform>();
@@ -532,13 +573,16 @@ namespace HauntedMansion.UI
             oRt.sizeDelta = size;
             outer.AddComponent<Image>().color = borderColor;
 
+            // Lõi nền bên trong lùi 3px so với viền ngoài.
             GameObject inner = CreateInsetPanel(outer.transform, "Inner", innerColor, 3f);
 
+            // Tiêu đề căn trái phía trên thẻ.
             TMP_Text titleTmp = CreateText(inner.transform, "Title", font, 22, borderColor,
                 new Vector2(0f, size.y * 0.5f - 20f), new Vector2(size.x - 28f, 28f));
             titleTmp.alignment = TextAlignmentOptions.Left;
             titleTmp.text = title;
 
+            // Phần nội dung cho phép xuống dòng và tự thu nhỏ font nếu đoạn text dài.
             TMP_Text bodyTmp = CreateText(inner.transform, "Body", font, 21, bodyColor,
                 new Vector2(0f, -12f), new Vector2(size.x - 28f, size.y - 42f));
             bodyTmp.alignment = TextAlignmentOptions.TopLeft;
@@ -550,6 +594,7 @@ namespace HauntedMansion.UI
             return bodyTmp;
         }
 
+        // Tạo nút bấm UI căn giữa kèm nhãn TextMeshPro con và trả về component Button.
         private static Button CreateActionButton(
             Transform parent, string name, TMP_FontAsset font, string label,
             Color bgColor, Color textColor, Vector2 pos, Vector2 size, float fontSize)
@@ -563,10 +608,12 @@ namespace HauntedMansion.UI
             btnRt.sizeDelta = size;
             btnObj.AddComponent<Image>().color = bgColor;
             Button btn = btnObj.AddComponent<Button>();
+            // Tạo nhãn chữ đặt vừa bên trong kích thước nút bấm.
             CreateText(btnObj.transform, "Label", font, fontSize, textColor, Vector2.zero, new Vector2(size.x - 16f, size.y - 8f)).text = label;
             return btn;
         }
 
+        // Hàm tiện ích tạo GameObject TextMeshProUGUI căn giữa và tắt raycastTarget để không chặn click chuột.
         private static TMP_Text CreateText(
             Transform parent, string name, TMP_FontAsset font, float size,
             Color color, Vector2 pos, Vector2 sizeDelta)
@@ -580,6 +627,7 @@ namespace HauntedMansion.UI
             rt.sizeDelta = sizeDelta;
 
             TextMeshProUGUI tmp = go.AddComponent<TextMeshProUGUI>();
+            // Chỉ gán font khi hợp lệ để tránh ghi đè font mặc định bằng null.
             if (font != null) tmp.font = font;
             tmp.fontSize = size;
             tmp.alignment = TextAlignmentOptions.Center;

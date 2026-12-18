@@ -4,15 +4,13 @@ using UnityEngine.Rendering.Universal;
 
 namespace HauntedMansion.UI
 {
-    /// <summary>
-    /// Generates crisp, cached FilterMode.Point pixel-art sprites at runtime for:
-    /// - Flat-topped isometric stone dice tray
-    /// - Crimson wax seal for Betrayal parchment letters
-    /// - Blood-red directional Boss arrow
-    /// - Crisp pixel circle marker for Minimap entities
-    /// - 2.5D die ground shadow
-    /// - Dedicated Maniac Victory & Ghost Victory pixel-art illustrations
-    /// </summary>
+    // Sinh và lưu đệm (cache) các sprite pixel-art sắc nét (FilterMode.Point) ngay lúc runtime cho:
+    // - Khay gieo xúc xắc bằng đá góc nhìn đẳng cự phẳng mặt
+    // - Dấu sáp đỏ niêm phong thư Phản bội
+    // - Mũi tên đỏ máu chỉ hướng Boss
+    // - Chấm tròn pixel sắc nét cho các thực thể trên Minimap
+    // - Bóng đổ mặt đất cho viên xúc xắc 2.5D
+    // - Tranh pixel-art minh họa riêng cho kết cục thắng Maniac & thắng Ghost
     public static class PixelArtUIGenerator
     {
         private static Sprite isometricStoneTraySprite;
@@ -32,26 +30,30 @@ namespace HauntedMansion.UI
         private static Material unlitSpriteMaterial;
         private static FieldInfo light2DSortingLayersField;
 
+        // Trả về sprite hình vuông trắng 4x4 dùng làm nền tô màu linh hoạt cho thanh máu/viền UI.
         public static Sprite GetWhitePixelSprite()
         {
+            // Dùng lại sprite đã lưu đệm nếu có.
             if (whitePixelSprite != null) return whitePixelSprite;
+            // Tạo texture 4x4 và tô trắng toàn bộ các pixel.
             Texture2D tex = new Texture2D(4, 4, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
             for (int y = 0; y < 4; y++)
                 for (int x = 0; x < 4; x++)
                     tex.SetPixel(x, y, Color.white);
+            // Đẩy pixel lên GPU, tạo sprite neo giữa và lưu cache.
             tex.Apply();
             whitePixelSprite = Sprite.Create(tex, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4f);
             return whitePixelSprite;
         }
 
-        /// <summary>
-        /// Crisp 20x22 pixel-art gothic [E] interaction keycap badge with a tiny downward pointer.
-        /// White-tintable face so callers can color-code it by readiness state (locked/armed/ready/arcane).
-        /// </summary>
+        // Tạo biểu tượng phím tương tác [E] kiểu Gothic 20x22 pixel kèm mũi tên nhỏ chỉ xuống dưới.
+        // Mặt phím để tông trắng sáng để nơi gọi có thể nhuộm màu theo trạng thái (khóa/sẵn sàng/huyền thuật).
         public static Sprite GetInteractKeyBadgeSprite()
         {
+            // Trả về ngay bản cache nếu đã vẽ trước đó.
             if (interactKeyBadgeSprite != null) return interactKeyBadgeSprite;
 
+            // Khai báo kích thước canvas và bảng màu cho viền, vát sáng/tối, mặt phím và chữ 'E'.
             const int w = 20;
             const int h = 22;
             Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
@@ -62,32 +64,38 @@ namespace HauntedMansion.UI
             Color bevelBottom = new Color(0.68f, 0.64f, 0.58f, 1f);
             Color letterInk = new Color(0.11f, 0.08f, 0.06f, 1f);
 
+            // Xóa trong suốt toàn bộ texture trước khi vẽ.
             for (int y = 0; y < h; y++)
                 for (int x = 0; x < w; x++)
                     tex.SetPixel(x, y, clear);
 
-            // Keycap body: x in [1..18], y in [4..20] (chamfered corners)
+            // Vẽ thân phím: x trong [1..18], y trong [4..20] có vát bốn góc.
             for (int y = 4; y <= 20; y++)
             {
                 for (int x = 1; x <= 18; x++)
                 {
+                    // Bỏ qua 4 pixel góc ngoài cùng để bo góc kiểu pixel.
                     bool corner = (x == 1 || x == 18) && (y == 4 || y == 20);
                     if (corner) continue;
 
+                    // Xác định viền tối ngoài cùng và 4 pixel góc vát bên trong.
                     bool isBorder = (x == 1 || x == 18 || y == 4 || y == 20) ||
                                     ((x == 2 || x == 17) && (y == 5 || y == 19));
                     if (isBorder)
                     {
                         tex.SetPixel(x, y, outline);
                     }
+                    // Cạnh trên bắt sáng hơn.
                     else if (y >= 18)
                     {
                         tex.SetPixel(x, y, bevelTop);
                     }
+                    // Cạnh dưới đổ bóng tạo cảm giác phím nổi.
                     else if (y <= 6)
                     {
                         tex.SetPixel(x, y, bevelBottom);
                     }
+                    // Mặt phím chính màu kem trắng dễ nhuộm màu.
                     else
                     {
                         tex.SetPixel(x, y, face);
@@ -95,35 +103,37 @@ namespace HauntedMansion.UI
                 }
             }
 
-            // Downward pointer notch at bottom center (y=1..4)
+            // Vẽ mũi nhọn chỉ xuống ở chính giữa đáy phím (y=1..4).
             for (int x = 7; x <= 12; x++) tex.SetPixel(x, 4, bevelBottom);
             tex.SetPixel(7, 3, outline); tex.SetPixel(8, 3, bevelBottom); tex.SetPixel(9, 3, bevelBottom);
             tex.SetPixel(10, 3, bevelBottom); tex.SetPixel(11, 3, bevelBottom); tex.SetPixel(12, 3, outline);
             tex.SetPixel(8, 2, outline); tex.SetPixel(9, 2, bevelBottom); tex.SetPixel(10, 2, bevelBottom); tex.SetPixel(11, 2, outline);
             tex.SetPixel(9, 1, outline); tex.SetPixel(10, 1, outline);
 
-            // Bold pixel letter 'E' centered inside keycap: x in [6..13], y in [8..16]
-            FillRect(tex, 6, 8, 2, 9, letterInk);   // Left vertical stem
-            FillRect(tex, 6, 15, 8, 2, letterInk);  // Top horizontal bar
-            FillRect(tex, 6, 12, 7, 2, letterInk);  // Middle horizontal bar
-            FillRect(tex, 6, 8, 8, 2, letterInk);   // Bottom horizontal bar
+            // Vẽ chữ 'E' đậm căn giữa trong mặt phím: x trong [6..13], y trong [8..16].
+            FillRect(tex, 6, 8, 2, 9, letterInk);   // Nét dọc bên trái
+            FillRect(tex, 6, 15, 8, 2, letterInk);  // Nét ngang trên cùng
+            FillRect(tex, 6, 12, 7, 2, letterInk);  // Nét ngang giữa
+            FillRect(tex, 6, 8, 8, 2, letterInk);   // Nét ngang dưới cùng
 
+            // Áp dụng texture, tạo sprite và lưu đệm.
             tex.Apply();
             interactKeyBadgeSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 20f);
             return interactKeyBadgeSprite;
         }
 
-        /// <summary>
-        /// Cached URP 2D Sprite-Unlit material so floating [E] interaction badges and glow halos
-        /// remain vivid and readable even in dark rooms or when the player's lantern is dimmed.
-        /// </summary>
+        // Trả về vật liệu URP 2D Sprite-Unlit được cache để các biểu tượng [E] và quầng sáng
+        // luôn rõ nét ngay cả trong phòng tối hoặc khi đèn lồng người chơi bị giảm sáng.
         public static Material GetUnlitSpriteMaterial()
         {
+            // Dùng lại vật liệu đã tạo nếu còn hợp lệ.
             if (unlitSpriteMaterial != null)
                 return unlitSpriteMaterial;
 
+            // Tìm shader unlit URP 2D, dự phòng về Sprites/Default nếu thiếu.
             Shader shader = Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default")
                          ?? Shader.Find("Sprites/Default");
+            // Khởi tạo material ẩn không lưu vào asset nếu tìm được shader.
             if (shader != null)
             {
                 unlitSpriteMaterial = new Material(shader)
@@ -135,15 +145,15 @@ namespace HauntedMansion.UI
             return unlitSpriteMaterial;
         }
 
-        /// <summary>
-        /// Cached soft radial glow halo sprite (white-tintable) used behind interactive levers,
-        /// ritual portals, and pickups so visual cues glow unmistakably regardless of Light2D layers.
-        /// </summary>
+        // Tạo sprite quầng sáng tỏa tròn mềm (màu trắng để nhuộm màu) đặt sau cần gạt,
+        // cổng nghi lễ và vật phẩm nhặt được giúp dấu hiệu tương tác luôn nổi bật bất kể lớp Light2D.
         public static Sprite GetSoftGlowHaloSprite()
         {
+            // Tái sử dụng sprite đã cache nếu tồn tại.
             if (softGlowHaloSprite != null)
                 return softGlowHaloSprite;
 
+            // Khởi tạo texture 32x32 lọc mượt (Bilinear) và kẹp biên (Clamp).
             const int size = 32;
             Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
@@ -152,6 +162,7 @@ namespace HauntedMansion.UI
             };
             Vector2 center = new Vector2((size - 1) * 0.5f, (size - 1) * 0.5f);
             float maxDist = size * 0.5f;
+            // Tính độ mờ alpha suy giảm mượt từ tâm ra rìa hình tròn.
             for (int y = 0; y < size; y++)
             {
                 for (int x = 0; x < size; x++)
@@ -162,30 +173,33 @@ namespace HauntedMansion.UI
                     tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
                 }
             }
+            // Áp dụng pixel và tạo sprite neo tâm.
             tex.Apply();
             softGlowHaloSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 16f);
             return softGlowHaloSprite;
         }
 
-        /// <summary>
-        /// Configures a runtime-created URP 2D Light2D to illuminate ALL configured sorting layers
-        /// (Floor, Walls, Props, Characters, Foreground, Default) instead of only Default.
-        /// </summary>
+        // Cấu hình một Light2D tạo lúc runtime chiếu sáng lên TẤT CẢ các sorting layer đang có
+        // (Floor, Walls, Props, Characters, Foreground, Default) thay vì chỉ chiếu lên Default.
         public static void ApplyAllSortingLayersToLight2D(Light2D light)
         {
+            // Bỏ qua nếu đèn truyền vào rỗng.
             if (light == null)
                 return;
 
+            // Lấy danh sách tất cả SortingLayer đã cấu hình trong project.
             SortingLayer[] layers = SortingLayer.layers;
             if (layers == null || layers.Length == 0)
                 return;
 
+            // Gom toàn bộ ID lớp sắp xếp vào mảng int[].
             int[] ids = new int[layers.Length];
             for (int i = 0; i < layers.Length; i++)
             {
                 ids[i] = layers[i].id;
             }
 
+            // Lấy trường nội bộ m_ApplyToSortingLayers bằng reflection và lưu cache lại.
             if (light2DSortingLayersField == null)
             {
                 light2DSortingLayersField = typeof(Light2D).GetField(
@@ -193,10 +207,11 @@ namespace HauntedMansion.UI
                     BindingFlags.NonPublic | BindingFlags.Instance);
             }
 
+            // Ghi mảng ID vào Light2D rồi tắt/bật lại component để đăng ký lại với Light2DManager.
             if (light2DSortingLayersField != null)
             {
                 light2DSortingLayersField.SetValue(light, ids);
-                // Re-enable toggles internal Light2DManager registration cleanly when active
+                // Tắt rồi bật lại giúp Light2DManager cập nhật đúng khi đèn đang hoạt động.
                 if (light.enabled && light.gameObject.activeInHierarchy)
                 {
                     light.enabled = false;
@@ -205,14 +220,14 @@ namespace HauntedMansion.UI
             }
         }
 
-        /// <summary>
-        /// Flat-topped isometric pixel-art stone dice tray (inspired by gothic stone pedestal,
-        /// completely clear center for bouncing 2.5D dice).
-        /// </summary>
+        // Vẽ khay gieo xúc xắc bằng đá đẳng cự mặt phẳng (lấy cảm hứng từ bệ đá Gothic,
+        // giữ phần giữa hoàn toàn thoáng để viên xúc xắc 2.5D nảy rõ ràng).
         public static Sprite GetIsometricStoneTraySprite()
         {
+            // Dùng lại sprite đã cache nếu có.
             if (isometricStoneTraySprite != null) return isometricStoneTraySprite;
 
+            // Thiết lập kích thước 160x96 và bảng màu đá, rêu, viền và rune vàng.
             const int w = 160;
             const int h = 96;
             Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
@@ -227,32 +242,35 @@ namespace HauntedMansion.UI
             Color runeGold = Hex("#B89048");
             Color mossAccent = Hex("#3A5A46");
 
+            // Làm trong suốt toàn bộ ảnh nền trước khi vẽ.
             for (int y = 0; y < h; y++)
                 for (int x = 0; x < w; x++)
                     tex.SetPixel(x, y, clear);
 
-            // Draw beveled isometric octagon-diamond platform:
-            // Top flat surface centered at (80, 54), half-width 72, half-height 34, side thickness 14px below.
+            // Vẽ bệ đá hình bát giác-kim cương đẳng cự vát cạnh:
+            // Mặt phẳng trên có tâm (80, 54), nửa rộng 72, nửa cao 34, thành đá dày 14px phía dưới.
             float cx = w * 0.5f;
             float topCy = 54f;
             float rx = 72f;
             float ry = 34f;
 
+            // Hàm cục bộ kiểm tra điểm (px, py) có nằm trong hình bát giác đẳng cự hay không.
             bool InsideIso(float px, float py, float radX, float radY)
             {
                 float nx = Mathf.Abs(px - cx) / radX;
                 float ny = Mathf.Abs(py - topCy) / radY;
-                // Chamfered isometric octagon for wider dice space
+                // Cắt góc tạo hình bát giác đẳng cự giúp lòng khay rộng hơn cho xúc xắc.
                 return (nx + ny <= 1.28f) && (nx <= 1.0f) && (ny <= 1.0f);
             }
 
-            // 1. Extruded stone base thickness (y shifted down by 14px)
+            // 1. Vẽ độ dày thành đá dựng đứng phía dưới (dịch y xuống 14px).
             for (int y = 4; y < h; y++)
             {
                 for (int x = 2; x < w - 2; x++)
                 {
                     bool inBottom = InsideIso(x, y + 14f, rx, ry);
                     bool inTop = InsideIso(x, y, rx, ry);
+                    // Chỉ tô vùng lộ ra giữa đáy bệ và mặt trên, thêm đường mạch gạch đá.
                     if (inBottom && !inTop && y < topCy)
                     {
                         bool brickLine = ((x + (y / 4) * 7) % 14 == 0) || (y % 5 == 0);
@@ -263,38 +281,40 @@ namespace HauntedMansion.UI
                 }
             }
 
-            // 2. Top beveled rim & flat recessed slate floor
+            // 2. Vẽ vành đá vát trên cùng và lòng khay đá phẳng lõm xuống.
             for (int y = 0; y < h; y++)
             {
                 for (int x = 0; x < w; x++)
                 {
+                    // Bỏ qua pixel nằm ngoài chu vi bệ đá.
                     if (!InsideIso(x, y, rx, ry)) continue;
 
                     bool inInner = InsideIso(x, y, rx - 8f, ry - 5f);
                     bool inBorder = !InsideIso(x, y, rx - 2f, ry - 2f);
 
+                    // Viền tối dày 2px ngoài cùng.
                     if (inBorder)
                     {
                         tex.SetPixel(x, y, outline);
                     }
+                    // Vành đá xung quanh (sáng hơn ở phía trên, điểm vài mảng rêu và vết nứt).
                     else if (!inInner)
                     {
-                        // Stone bevel rim (lighter on north-west, darker on south-east)
                         bool topBevel = y > topCy;
                         Color rim = topBevel ? rimLight : rimMid;
                         if (((x * 13 + y * 7) & 31) == 0) rim = mossAccent;
                         else if (((x + y) % 11) == 0) rim = Color.Lerp(rim, outline, 0.25f);
                         tex.SetPixel(x, y, rim);
                     }
+                    // Lòng khay đá phẳng kẻ ô bàn cờ nhẹ kèm bóng đổ sát mép trong phía trên.
                     else
                     {
-                        // Recessed inner flat stone felt surface with subtle grid tiles
                         bool tileEdge = ((x % 16) == 0) || ((y % 12) == 0);
                         bool checker = (((x / 16) + (y / 12)) & 1) == 0;
                         Color floor = checker ? trayFloorA : trayFloorB;
                         if (tileEdge) floor = Color.Lerp(floor, outline, 0.28f);
 
-                        // Inner bevel shadow near top edge
+                        // Bóng lõm nhẹ sát thành trong phía trên của khay.
                         if (!InsideIso(x, y - 2f, rx - 9f, ry - 6f))
                             floor = Color.Lerp(floor, outline, 0.45f);
 
@@ -303,7 +323,7 @@ namespace HauntedMansion.UI
                 }
             }
 
-            // 3. Subtle golden corner rune pips on the rim
+            // 3. Điểm 4 dấu rune vàng hình thoi nhỏ ở bốn đỉnh trên vành khay.
             int[,] runePoints = { { 80, 84 }, { 80, 24 }, { 14, 54 }, { 146, 54 } };
             for (int i = 0; i < 4; i++)
             {
@@ -315,15 +335,19 @@ namespace HauntedMansion.UI
                             tex.SetPixel(rxp + dx, ryp + dy, runeGold);
             }
 
+            // Hoàn tất texture và lưu cache sprite khay đá.
             tex.Apply();
             isometricStoneTraySprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 16f);
             return isometricStoneTraySprite;
         }
 
+        // Vẽ sprite dấu sáp đỏ hình tròn mép gợn sóng kèm phù hiệu kim cương vàng ở tâm.
         public static Sprite GetRedWaxSealSprite()
         {
+            // Dùng lại sprite đã cache nếu có.
             if (redWaxSealSprite != null) return redWaxSealSprite;
 
+            // Thiết lập kích thước 32x32 và các sắc độ đỏ sáp niêm phong + vàng phù hiệu.
             const int size = 32;
             Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
             Color clear = new Color(0, 0, 0, 0);
@@ -334,6 +358,7 @@ namespace HauntedMansion.UI
             Color crestGold = Hex("#E8C476");
 
             float c = (size - 1) * 0.5f;
+            // Quét từng pixel tính khoảng cách và độ gợn sóng theo góc để tạo biên sáp chảy tự nhiên.
             for (int y = 0; y < size; y++)
             {
                 for (int x = 0; x < size; x++)
@@ -344,25 +369,29 @@ namespace HauntedMansion.UI
                     float wobble = Mathf.Sin(Mathf.Atan2(dy, dx) * 7f) * 0.9f;
                     float radius = 13.0f + wobble;
 
+                    // Ngoài bán kính gợn sóng thì để trong suốt.
                     if (dist > radius)
                     {
                         tex.SetPixel(x, y, clear);
                     }
+                    // Viền tối sát mép ngoài dấu sáp.
                     else if (dist > radius - 1.5f)
                     {
                         tex.SetPixel(x, y, outline);
                     }
+                    // Vành nổi bên ngoài có ánh sáng hắt từ góc trên trái.
                     else if (dist > 9.2f)
                     {
                         tex.SetPixel(x, y, (dy > 0 && dx < 4) ? waxLight : waxMain);
                     }
+                    // Rãnh lõm tối bao quanh lòng con dấu.
                     else if (dist > 7.8f)
                     {
                         tex.SetPixel(x, y, waxDark);
                     }
+                    // Mặt dập nổi ở tâm với biểu tượng kim cương Gothic màu vàng.
                     else
                     {
-                        // Inner embossed disc with gothic diamond emblem
                         bool emblem = (Mathf.Abs(dx) + Mathf.Abs(dy) <= 4.2f && Mathf.Abs(dx) + Mathf.Abs(dy) >= 2.2f)
                                    || (Mathf.Abs(dx) <= 1.0f && Mathf.Abs(dy) <= 1.0f);
                         tex.SetPixel(x, y, emblem ? crestGold : waxMain);
@@ -370,18 +399,19 @@ namespace HauntedMansion.UI
                 }
             }
 
+            // Áp dụng texture và lưu cache sprite dấu sáp.
             tex.Apply();
             redWaxSealSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 16f);
             return redWaxSealSprite;
         }
 
-        /// <summary>
-        /// Sharp pixel-art blood-red arrow pointing RIGHT (+X) at rotation 0 degrees.
-        /// </summary>
+        // Vẽ mũi tên pixel-art đỏ máu sắc nét hướng sang PHẢI (+X) khi góc xoay bằng 0 độ.
         public static Sprite GetBloodRedArrowSprite()
         {
+            // Dùng lại sprite đã cache nếu tồn tại.
             if (bloodRedArrowSprite != null) return bloodRedArrowSprite;
 
+            // Tạo texture 32x32 và bảng màu đỏ máu có viền sẫm và vệt sáng cạnh trên.
             const int size = 32;
             Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
             Color clear = new Color(0, 0, 0, 0);
@@ -390,20 +420,22 @@ namespace HauntedMansion.UI
             Color bloodRed = Hex("#C9182B");
             Color highlight = Hex("#FF4D5E");
 
+            // Làm trong suốt nền trước khi vẽ.
             for (int y = 0; y < size; y++)
                 for (int x = 0; x < size; x++)
                     tex.SetPixel(x, y, clear);
 
-            // Arrow pointing right: tip at (29, 16), barb corners at (8, 4) and (8, 28), inner notch at (14, 16)
+            // Hình dạng mũi tên chĩa phải: mũi tại (29, 16), hai ngạnh ở (8, 4)/(8, 28), khuyết đuôi ở (14, 16).
             for (int y = 2; y < size - 2; y++)
             {
                 float dy = Mathf.Abs(y - 15.5f);
                 for (int x = 4; x < size - 2; x++)
                 {
-                    // Outer triangle x from 6 to 29
+                    // Nửa chiều cao tối đa của tam giác ngoài thu hẹp dần từ x=6 đến x=29.
                     float maxHalfH = Mathf.Lerp(12.5f, 0f, (x - 6f) / 23f);
-                    // Inner tail notch
+                    // Biên khuyết đuôi hình chữ V ở phía sau.
                     float minX = 13f - dy * 0.55f;
+                    // Tô pixel nếu nằm trong hình mũi tên, phân lớp viền, highlight, bóng dưới và màu chính.
                     if (x >= minX && dy <= maxHalfH && x >= 6)
                     {
                         bool edge = (dy > maxHalfH - 1.6f) || (x < minX + 1.6f);
@@ -415,18 +447,22 @@ namespace HauntedMansion.UI
                 }
             }
 
+            // Đẩy pixel lên GPU và lưu cache sprite mũi tên đỏ.
             tex.Apply();
             bloodRedArrowSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 16f);
             return bloodRedArrowSprite;
         }
 
+        // Tạo sprite chấm tròn pixel trắng có viền tối mỏng 16x16 dùng đánh dấu thực thể trên Minimap.
         public static Sprite GetCircleDotSprite()
         {
+            // Trả về bản cache nếu đã khởi tạo.
             if (circleDotSprite != null) return circleDotSprite;
 
             const int size = 16;
             Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
             float c = (size - 1) * 0.5f;
+            // Tô trắng lõi tròn bán kính 5.8, viền tối tới 7.2, phần ngoài để trong suốt.
             for (int y = 0; y < size; y++)
             {
                 for (int x = 0; x < size; x++)
@@ -437,13 +473,16 @@ namespace HauntedMansion.UI
                     else tex.SetPixel(x, y, Color.clear);
                 }
             }
+            // Áp dụng texture và lưu cache.
             tex.Apply();
             circleDotSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 16f);
             return circleDotSprite;
         }
 
+        // Tạo sprite bóng hình bầu dục mờ dần từ tâm ra viền đặt dưới viên xúc xắc 2.5D.
         public static Sprite GetDieShadowSprite()
         {
+            // Dùng lại bản cache nếu có.
             if (dieShadowSprite != null) return dieShadowSprite;
 
             const int w = 24;
@@ -451,6 +490,7 @@ namespace HauntedMansion.UI
             Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
             float cx = (w - 1) * 0.5f;
             float cy = (h - 1) * 0.5f;
+            // Quét từng pixel theo phương trình elip chuẩn hóa để làm mờ dần alpha từ 0.65 về 0.15.
             for (int y = 0; y < h; y++)
             {
                 for (int x = 0; x < w; x++)
@@ -464,16 +504,16 @@ namespace HauntedMansion.UI
                         tex.SetPixel(x, y, Color.clear);
                 }
             }
+            // Đẩy pixel lên GPU và lưu cache.
             tex.Apply();
             dieShadowSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 16f);
             return dieShadowSprite;
         }
 
-        /// <summary>
-        /// Pixel-art impact dust ring that puffs outward when a 3/4 die hits the stone tray.
-        /// </summary>
+        // Tạo sprite vòng bụi va chạm pixel-art lan ra khi viên xúc xắc rơi trúng mặt khay đá.
         public static Sprite GetDustRingSprite()
         {
+            // Dùng lại bản cache nếu có.
             if (dustRingSprite != null) return dustRingSprite;
 
             const int w = 32;
@@ -484,6 +524,7 @@ namespace HauntedMansion.UI
             Color dustLight = Hex("#E8E2D0");
             Color dustMid = Hex("#A9A295");
 
+            // Vẽ vành elip rỗng trong khoảng bán kính [0.62..1.0] có ngắt quãng vài pixel cho giống khói bụi.
             for (int y = 0; y < h; y++)
             {
                 for (int x = 0; x < w; x++)
@@ -494,6 +535,7 @@ namespace HauntedMansion.UI
                     if (r >= 0.62f && r <= 1.0f)
                     {
                         bool puffBreak = ((x * 7 + y * 13) % 11) == 0 && r > 0.85f;
+                        // Bỏ trống ngẫu nhiên vài điểm ở rìa ngoài để vòng bụi trông tơi hơn.
                         if (puffBreak)
                         {
                             tex.SetPixel(x, y, Color.clear);
@@ -513,17 +555,17 @@ namespace HauntedMansion.UI
                 }
             }
 
+            // Áp dụng pixel và lưu cache sprite vòng bụi.
             tex.Apply();
             dustRingSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 16f);
             return dustRingSprite;
         }
 
-        /// <summary>
-        /// Chunky 3/4 isometric pixel-art die cube sprite (32x32) with shaded Top/Left/Right faces,
-        /// beveled bone-ivory edges, and crisp carved 0 / 1 / 2 markings on the top face.
-        /// </summary>
+        // Trả về sprite khối lập phương xúc xắc đẳng cự 3/4 (32x32) với mặt Trên/Trái/Phải đổ bóng,
+        // cạnh vát màu ngà xương và ký hiệu 0 / 1 / 2 khắc rõ trên mặt trên.
         public static Sprite GetIsoDieFaceSprite(int faceValue)
         {
+            // Khởi tạo đủ 3 mặt (0, 1, 2) vào mảng cache ở lần gọi đầu tiên.
             if (isoDieFaces == null || isoDieFaces.Length < 3 || isoDieFaces[0] == null)
             {
                 isoDieFaces = new Sprite[3];
@@ -532,19 +574,20 @@ namespace HauntedMansion.UI
                 isoDieFaces[2] = BuildIsoDieCubeSprite(2);
             }
 
+            // Kẹp chỉ số trong [0..2] để tránh truy cập vượt biên mảng.
             int idx = Mathf.Clamp(faceValue, 0, 2);
             return isoDieFaces[idx];
         }
 
-        /// <summary>
-        /// 8 distinct 3/4 isometric mid-air tumbling cube frames (32x32) so dice look genuinely 3D
-        /// while tumbling through the air rather than spinning a flat 2D square.
-        /// </summary>
+        // Sinh 8 frame xúc xắc đẳng cự 3/4 xoay lộn trên không (32x32) giúp chuyển động tung xúc xắc
+        // trông có chiều sâu 3D thật thay vì chỉ quay một hình vuông 2D phẳng.
         public static Sprite[] GetIsoDieTumbleFrames()
         {
+            // Trả về mảng 8 frame đã cache nếu còn hợp lệ.
             if (isoDieTumbleFrames != null && isoDieTumbleFrames.Length == 8 && isoDieTumbleFrames[0] != null)
                 return isoDieTumbleFrames;
 
+            // Vẽ lần lượt từng frame xoay 3D tương ứng 8 góc độ khác nhau.
             isoDieTumbleFrames = new Sprite[8];
             for (int f = 0; f < 8; f++)
             {
@@ -553,8 +596,10 @@ namespace HauntedMansion.UI
             return isoDieTumbleFrames;
         }
 
+        // Dựng sprite khối lập phương xúc xắc đẳng cự 32x32 cho giá trị mặt trên (0, 1 hoặc 2).
         private static Sprite BuildIsoDieCubeSprite(int faceValue)
         {
+            // Khai báo kích thước 32x32 và bảng màu cho mặt trên, mặt trái, mặt phải và màu nét khắc.
             const int s = 32;
             Texture2D tex = new Texture2D(s, s, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
             Color clear = Color.clear;
@@ -571,55 +616,60 @@ namespace HauntedMansion.UI
             Color pipCrimson = Hex("#C9182B");
             Color pipGold = Hex("#F0B84B");
 
+            // Xóa nền trong suốt toàn bộ khung vẽ.
             for (int y = 0; y < s; y++)
                 for (int x = 0; x < s; x++)
                     tex.SetPixel(x, y, clear);
 
-            // Isometric cube geometry in 32x32 pixel grid:
-            // Top diamond center: (15.5, 22), halfW=12, halfH=7  (y from 15..29)
-            // Left face: x from 3..15, y drops 11px below top diamond lower-left edge
-            // Right face: x from 16..28, y drops 11px below top diamond lower-right edge
+            // Hình học khối lập phương đẳng cự trên lưới pixel 32x32:
+            // Tâm mặt thoi trên: (15.5, 22), nửa rộng 12, nửa cao 7 (y từ 15..29)
+            // Mặt trái: x từ 3..15, hạ xuống 11.5px dưới cạnh dưới-trái mặt thoi trên
+            // Mặt phải: x từ 16..28, hạ xuống 11.5px dưới cạnh dưới-phải mặt thoi trên
             float cx = 15.5f;
             float topCy = 22.0f;
             float halfW = 12.0f;
             float halfH = 7.0f;
             float wallH = 11.5f;
 
+            // Quét toàn bộ lưới 1..s-2 để tô viền ngoài, mặt trên và hai mặt đứng trái/phải.
             for (int y = 1; y < s - 1; y++)
             {
                 for (int x = 1; x < s - 1; x++)
                 {
                     float dx = x - cx;
                     float adx = Mathf.Abs(dx);
+                    // Bỏ qua nếu vượt quá biên ngang khối xúc xắc.
                     if (adx > halfW + 1.0f) continue;
 
-                    // Top diamond bounds at this x
+                    // Tính biên trên/dưới của hình thoi mặt trên và đáy khối tại hoành độ x hiện tại.
                     float spanY = halfH * (1f - adx / halfW);
                     float topMaxY = topCy + spanY;
                     float topMinY = topCy - spanY;
                     float botMinY = topMinY - wallH;
 
+                    // Chỉ vẽ các pixel thuộc phạm vi chiếu của khối lập phương.
                     if (y >= botMinY - 1.0f && y <= topMaxY + 1.0f && adx <= halfW + 0.9f)
                     {
                         bool outerEdge = (adx >= halfW - 0.55f) ||
                                          (y >= topMaxY - 0.65f) ||
                                          (y <= botMinY + 0.65f);
 
+                        // Vẽ viền tối bao quanh khối.
                         if (outerEdge)
                         {
                             tex.SetPixel(x, y, outline);
                         }
+                        // Tô mặt trên đẳng cự với vát sáng ở đỉnh và vát đậm nhẹ ở mép dưới.
                         else if (y >= topMinY - 0.35f)
                         {
-                            // Top isometric face
                             bool topBevel = (y >= topMaxY - 1.8f && dx < 2f);
                             bool bottomBevel = (y <= topMinY + 0.9f);
                             Color c = topBevel ? topHighlight : (bottomBevel ? topEdge : topBright);
                             tex.SetPixel(x, y, c);
                         }
+                        // Tô hai mặt đứng trái/phải ngăn cách bởi sống dọc ở giữa (x = 15/16).
                         else
                         {
-                            // Vertical extruded faces (Left vs Right separated by center vertical ridge at x=15/16)
                             bool ridge = Mathf.Abs(dx) < 0.7f;
                             if (ridge)
                             {
@@ -640,15 +690,15 @@ namespace HauntedMansion.UI
                 }
             }
 
-            // Subtle carved side pips on left/right faces for unmistakable 3D die look
+            // Chấm vài nút nhỏ khắc chìm trên hai mặt bên để tăng cảm giác khối xúc xắc 3D.
             DrawTinyPip(tex, 9, 11, Hex("#695A48"));
             DrawTinyPip(tex, 22, 11, Hex("#3F352B"));
             DrawTinyPip(tex, 25, 13, Hex("#3F352B"));
 
-            // Crisp carved face marking on top diamond (centered around x=15..16, y=22)
+            // Vẽ ký số khắc sắc nét trên mặt trên (quanh x=15..16, y=22).
             if (faceValue == 0)
             {
-                // Carved isometric '0' oval ring (slate-recessed) so 0 reads instantly as ZERO
+                // Vòng bầu dục số '0' màu xám đá chìm để nhận ra ngay kết quả 0.
                 int[,] zeroPixels =
                 {
                     { 14, 25 }, { 15, 25 }, { 16, 25 }, { 17, 25 },
@@ -664,7 +714,7 @@ namespace HauntedMansion.UI
             }
             else if (faceValue == 1)
             {
-                // Bold central carved '1' glyph / emblem in deep obsidian ink
+                // Chữ số '1' đậm ở giữa mặt trên bằng mực đen obsidian kèm điểm vàng ở đỉnh.
                 int[,] onePixels =
                 {
                     { 15, 25 }, { 16, 25 },
@@ -681,7 +731,7 @@ namespace HauntedMansion.UI
             }
             else
             {
-                // Bold carved crimson-gold '2' glyph + twin flanking pips so rolling 2 pops!
+                // Chữ số '2' màu đỏ thẫm nổi bật kèm điểm ánh vàng trên nét ngang đỉnh.
                 int[,] twoPixels =
                 {
                     { 13, 25 }, { 14, 25 }, { 15, 25 }, { 16, 25 }, { 17, 25 },
@@ -694,15 +744,17 @@ namespace HauntedMansion.UI
                 };
                 for (int i = 0; i < twoPixels.GetLength(0); i++)
                     tex.SetPixel(twoPixels[i, 0], twoPixels[i, 1], pipCrimson);
-                // Gold accent glint on top stroke of 2
+                // Tạo điểm lóe vàng ở đỉnh chữ số 2.
                 tex.SetPixel(14, 25, pipGold);
                 tex.SetPixel(15, 25, pipGold);
             }
 
+            // Áp dụng texture và trả về sprite mặt xúc xắc.
             tex.Apply();
             return Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), 16f);
         }
 
+        // Render bằng phần mềm một frame khối lập phương 3D xoay theo frameIndex (0..7) để tạo hoạt ảnh tung xúc xắc.
         private static Sprite BuildIsoDieTumbleFrame(int frameIndex)
         {
             const int s = 32;
@@ -714,15 +766,17 @@ namespace HauntedMansion.UI
             Color darkFace = Hex("#827158");
             Color pipCol = (frameIndex % 3 == 2) ? Hex("#C9182B") : Hex("#261B24");
 
+            // Xóa trong suốt khung vẽ trước khi chiếu khối 3D.
             for (int y = 0; y < s; y++)
                 for (int x = 0; x < s; x++)
                     tex.SetPixel(x, y, clear);
 
-            // Project a genuine rotating 3D unit cube in 3/4 orthographic perspective across 8 tumble angles!
+            // Chiếu phép trực giao 3/4 của một khối lập phương đơn vị đang quay qua 8 góc độ khác nhau.
             float yaw = frameIndex * (Mathf.PI * 0.25f) + 0.35f;
             float pitch = 0.52f + Mathf.Sin(frameIndex * Mathf.PI * 0.5f) * 0.48f;
             float roll = Mathf.Cos(frameIndex * Mathf.PI * 0.25f) * 0.55f;
 
+            // Khởi tạo quaternion xoay cùng 6 bộ vector pháp tuyến và tiếp tuyến (U, V) cho 6 mặt khối.
             Quaternion rot = Quaternion.Euler(pitch * Mathf.Rad2Deg, yaw * Mathf.Rad2Deg, roll * Mathf.Rad2Deg);
             Vector3[] normals =
             {
@@ -742,21 +796,24 @@ namespace HauntedMansion.UI
             Vector2 center = new Vector2(15.5f, 15.5f);
             Vector3 lightDir = new Vector3(-0.45f, 0.78f, -0.43f).normalized;
 
+            // Mảng đánh dấu pixel đã được tô mặt để vẽ viền ngoài 1px sau cùng.
             bool[,] filled = new bool[s, s];
 
+            // Duyệt 6 mặt của khối lập phương để lọc mặt khuất và rasterize mặt hướng về camera.
             for (int f = 0; f < 6; f++)
             {
                 Vector3 n = rot * normals[f];
-                // Camera looks along +Z toward origin (front faces have n.z < 0)
+                // Camera nhìn dọc trục +Z về gốc nên chỉ vẽ các mặt trước có n.z < 0.
                 if (n.z >= -0.02f) continue;
 
                 Vector3 u = rot * tangentsU[f];
                 Vector3 v = rot * tangentsV[f];
 
+                // Tính độ sáng Lambert đơn giản theo tích vô hướng pháp tuyến và hướng sáng.
                 float ndl = Vector3.Dot(n, lightDir);
                 Color faceCol = ndl > 0.35f ? lightFace : (ndl > -0.15f ? midFace : darkFace);
 
-                // Rasterize face quad by sampling UV in [-1, 1]
+                // Lấy mẫu UV trong [-1, 1] để tô kín mặt tứ giác và vẽ các chấm xúc xắc tương ứng.
                 for (float fv = -1f; fv <= 1f; fv += 0.04f)
                 {
                     for (float fu = -1f; fu <= 1f; fu += 0.04f)
@@ -769,10 +826,12 @@ namespace HauntedMansion.UI
                         bool isSeam = Mathf.Abs(fu) > 0.90f || Mathf.Abs(fv) > 0.90f;
                         bool isPip = false;
                         int fvVal = faceValues[f];
+                        // Mặt 1 chấm đặt ở chính giữa.
                         if (fvVal == 1)
                         {
                             isPip = (fu * fu + fv * fv) < 0.09f;
                         }
+                        // Mặt 2 chấm đặt chéo ở hai góc đối nhau.
                         else if (fvVal == 2)
                         {
                             float d1 = (fu - 0.36f) * (fu - 0.36f) + (fv - 0.36f) * (fv - 0.36f);
@@ -786,7 +845,7 @@ namespace HauntedMansion.UI
                 }
             }
 
-            // Crisp 1px pixel-art outer outline around projected cube silhouette
+            // Vẽ đường viền pixel 1px sắc nét bao quanh hình bóng khối xúc xắc.
             for (int y = 1; y < s - 1; y++)
             {
                 for (int x = 1; x < s - 1; x++)
@@ -799,10 +858,12 @@ namespace HauntedMansion.UI
                 }
             }
 
+            // Áp dụng pixel và tạo sprite cho frame xoay.
             tex.Apply();
             return Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), 16f);
         }
 
+        // Vẽ một dấu chấm nhỏ kích thước 2x1 pixel lên mặt bên xúc xắc nếu nằm trong biên ảnh.
         private static void DrawTinyPip(Texture2D tex, int x, int y, Color c)
         {
             if (x > 0 && x < tex.width - 1 && y > 0 && y < tex.height - 1)
@@ -812,18 +873,18 @@ namespace HauntedMansion.UI
             }
         }
 
-        /// <summary>
-        /// Dedicated pixel-art illustration for Maniac Victory:
-        /// Crimson-brass wine cellar arch, snapped winch cable, shattered iron chandelier & broken barrels.
-        /// </summary>
+        // Tranh pixel-art minh họa riêng cho kết cục thắng Maniac:
+        // Vòm hầm rượu đỏ thẫm pha đồng, dây cáp tời đứt, đèn chùm sắt rơi vỡ và thùng gỗ sồi.
         public static Sprite GetManiacVictoryArtworkSprite()
         {
+            // Dùng lại sprite đã cache nếu có.
             if (maniacVictoryArtSprite != null) return maniacVictoryArtSprite;
 
             const int w = 128;
             const int h = 72;
             Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
 
+            // Khai báo bảng màu hầm rượu, gỗ thùng, sắt rèn, đồng và tia lửa đỏ cam.
             Color bgWall = Hex("#241118");
             Color brick = Hex("#3A1B24");
             Color floorDark = Hex("#1C151B");
@@ -836,6 +897,7 @@ namespace HauntedMansion.UI
             Color crimsonGlow = Hex("#B8293D");
             Color emberOrange = Hex("#F08A3C");
 
+            // Vẽ nền sàn gạch caro ở dưới (y < 24) và tường gạch hầm có quầng sáng đỏ ấm ở giữa.
             for (int y = 0; y < h; y++)
             {
                 for (int x = 0; x < w; x++)
@@ -849,7 +911,7 @@ namespace HauntedMansion.UI
                     {
                         bool mortar = (y % 6 == 0) || ((x + (y / 6) * 4) % 10 == 0);
                         Color wallCol = mortar ? bgWall : brick;
-                        // Warm vignette glow from center
+                        // Tạo hiệu ứng vignette đỏ ấm tỏa ra từ trung tâm.
                         float dist = Vector2.Distance(new Vector2(x, y), new Vector2(64, 34)) / 65f;
                         wallCol = Color.Lerp(Color.Lerp(wallCol, crimsonGlow, 0.25f), bgWall, Mathf.Clamp01(dist));
                         tex.SetPixel(x, y, wallCol);
@@ -857,7 +919,7 @@ namespace HauntedMansion.UI
                 }
             }
 
-            // Left & right oak wine barrels
+            // Vẽ hai thùng rượu gỗ sồi cùng đai sắt ở bên trái và bên phải.
             FillRect(tex, 12, 16, 18, 22, barrelWood);
             FillRect(tex, 12, 20, 18, 2, barrelRim);
             FillRect(tex, 12, 31, 18, 2, barrelRim);
@@ -865,7 +927,7 @@ namespace HauntedMansion.UI
             FillRect(tex, 98, 20, 18, 2, barrelRim);
             FillRect(tex, 98, 31, 18, 2, barrelRim);
 
-            // Snapped iron chain hanging from ceiling
+            // Vẽ đoạn dây xích sắt bị đứt lơ lửng từ trần nhà.
             for (int y = 44; y < h - 2; y++)
             {
                 int sway = (y % 4 < 2) ? 0 : 1;
@@ -873,11 +935,11 @@ namespace HauntedMansion.UI
                 tex.SetPixel(65 + sway, y, ironDark);
             }
 
-            // Shattered wrought-iron chandelier crashed on cellar floor (center)
+            // Vẽ chiếc đèn chùm sắt rèn vỡ nát nằm giữa sàn hầm.
             FillRect(tex, 38, 13, 52, 5, ironDark);
             FillRect(tex, 42, 18, 44, 4, ironLight);
             FillRect(tex, 48, 22, 32, 3, brassGold);
-            // Bent candle arms & extinguished/ember sparks
+            // Vẽ các tay nến đồng cong gãy và đốm lửa tàn màu cam.
             FillRect(tex, 43, 21, 3, 7, brassGold);
             FillRect(tex, 62, 24, 4, 8, brassGold);
             FillRect(tex, 82, 20, 3, 7, brassGold);
@@ -885,25 +947,25 @@ namespace HauntedMansion.UI
             tex.SetPixel(64, 33, emberOrange);
             tex.SetPixel(83, 28, emberOrange);
 
-            // Crimson case-closed wax seal corner accents & frame
+            // Vẽ khung viền vàng đồng 2px rồi lưu cache sprite.
             DrawBorder(tex, w, h, brassGold, 2);
             tex.Apply();
             maniacVictoryArtSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 16f);
             return maniacVictoryArtSprite;
         }
 
-        /// <summary>
-        /// Dedicated pixel-art illustration for Ghost Victory:
-        /// Arcane violet-moonlight void portal sealing the Spectre amid shattered obsidian mirrors.
-        /// </summary>
+        // Tranh pixel-art minh họa riêng cho kết cục thắng Ghost:
+        // Cổng hư không ánh trăng tím huyền bí phong ấn Bóng ma giữa các mảnh gương obsidian vỡ.
         public static Sprite GetGhostVictoryArtworkSprite()
         {
+            // Dùng lại sprite đã cache nếu có.
             if (ghostVictoryArtSprite != null) return ghostVictoryArtSprite;
 
             const int w = 128;
             const int h = 72;
             Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
 
+            // Khai báo bảng màu bầu trời đêm, vòng xoáy cổng tím-xanh và ánh trăng bạc.
             Color nightVoid = Hex("#0D0B1E");
             Color arcaneIndigo = Hex("#1F163D");
             Color portalOuter = Hex("#6D2FD6");
@@ -913,6 +975,7 @@ namespace HauntedMansion.UI
             Color mirrorFrame = Hex("#5B6380");
 
             Vector2 center = new Vector2(64f, 36f);
+            // Vẽ xoáy cổng năng lượng ở tâm (bán kính < 24) và nền vũ trụ sao bên ngoài.
             for (int y = 0; y < h; y++)
             {
                 for (int x = 0; x < w; x++)
@@ -932,7 +995,7 @@ namespace HauntedMansion.UI
                     else
                     {
                         Color bg = Color.Lerp(arcaneIndigo, nightVoid, Mathf.Clamp01((dist - 24f) / 42f));
-                        // Starlit void specks
+                        // Điểm các hạt sao lấp lánh trên nền trời đêm bằng phép chia lấy dư cố định.
                         if (((x * 37 + y * 91) % 193) == 0)
                             bg = moonSilver;
                         tex.SetPixel(x, y, bg);
@@ -940,7 +1003,7 @@ namespace HauntedMansion.UI
                 }
             }
 
-            // Gothic stone arch around portal
+            // Vẽ vòm đá Gothic bao quanh miệng cổng năng lượng.
             for (int y = 8; y <= 58; y++)
             {
                 for (int x = 34; x <= 94; x++)
@@ -953,7 +1016,7 @@ namespace HauntedMansion.UI
                 }
             }
 
-            // Crescent moon top-left
+            // Vẽ trăng lưỡi liềm ở góc trên bên trái bằng hiệu của hai hình tròn lệch tâm.
             for (int y = 50; y <= 65; y++)
             {
                 for (int x = 10; x <= 25; x++)
@@ -965,23 +1028,23 @@ namespace HauntedMansion.UI
                 }
             }
 
-            // Shattered mirror crystal shards floating on right & left
+            // Vẽ các mảnh pha lê gương vỡ lơ lửng hai bên trái và phải.
             FillRect(tex, 102, 22, 6, 12, portalCore);
             FillRect(tex, 108, 38, 5, 9, portalMid);
             FillRect(tex, 16, 20, 5, 10, portalMid);
 
+            // Vẽ viền xanh sáng 2px quanh tranh và lưu cache sprite.
             DrawBorder(tex, w, h, portalCore, 2);
             tex.Apply();
             ghostVictoryArtSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 16f);
             return ghostVictoryArtSprite;
         }
 
-        /// <summary>
-        /// Crisp 64x20 pixel-art translucent lime-green directional aim arrow (9-sliced on shaft
-        /// with left-center pivot so it stretches horizontally without distorting the arrowhead).
-        /// </summary>
+        // Tạo mũi tên ngắm bắn màu xanh chanh bán trong suốt 64x20 pixel (9-slice dọc thân
+        // với pivot sát mép trái giữa để kéo dài ngang mà không làm biến dạng đầu mũi tên).
         public static Sprite GetLimeAimArrowSprite()
         {
+            // Dùng lại sprite đã cache nếu có.
             if (limeAimArrowSprite != null) return limeAimArrowSprite;
 
             const int w = 64;
@@ -992,11 +1055,12 @@ namespace HauntedMansion.UI
             Color fill = new Color(140f / 255f, 255f / 255f, 56f / 255f, 158f / 255f);
             Color core = new Color(216f / 255f, 255f / 255f, 138f / 255f, 199f / 255f);
 
+            // Xóa nền trong suốt toàn bộ texture.
             for (int y = 0; y < h; y++)
                 for (int x = 0; x < w; x++)
                     tex.SetPixel(x, y, clear);
 
-            // Shaft: x in [1..44], y in [6..13]
+            // Vẽ thân mũi tên: x trong [1..44], y trong [6..13] có lõi sáng ở giữa.
             for (int y = 6; y <= 13; y++)
             {
                 for (int x = 1; x <= 44; x++)
@@ -1010,7 +1074,7 @@ namespace HauntedMansion.UI
                 }
             }
 
-            // Arrowhead: x in [44..62]
+            // Vẽ đầu mũi tên tam giác: x trong [44..62] thu hẹp dần về đỉnh phải.
             for (int x = 44; x <= 62; x++)
             {
                 int t = x - 44;
@@ -1029,6 +1093,7 @@ namespace HauntedMansion.UI
                 }
             }
 
+            // Đẩy pixel lên GPU, tạo sprite 9-slice (chừa biên trái 6px, phải 20px cho đầu tên).
             tex.Apply();
             limeAimArrowSprite = Sprite.Create(
                 tex,
@@ -1041,10 +1106,12 @@ namespace HauntedMansion.UI
             return limeAimArrowSprite;
         }
 
+        // Tô đặc một vùng hình chữ nhật (x0, y0, rw, rh) trên texture và tự kẹp biên an toàn.
         private static void FillRect(Texture2D tex, int x0, int y0, int rw, int rh, Color col)
         {
             for (int y = y0; y < y0 + rh && y < tex.height; y++)
             {
+                // Bỏ qua tọa độ âm.
                 if (y < 0) continue;
                 for (int x = x0; x < x0 + rw && x < tex.width; x++)
                 {
@@ -1054,6 +1121,7 @@ namespace HauntedMansion.UI
             }
         }
 
+        // Vẽ khung viền hình chữ nhật với độ dày thickness quanh toàn bộ ảnh.
         private static void DrawBorder(Texture2D tex, int w, int h, Color col, int thickness)
         {
             for (int y = 0; y < h; y++)
@@ -1066,6 +1134,7 @@ namespace HauntedMansion.UI
             }
         }
 
+        // Chuyển chuỗi mã màu hex (ví dụ "#FF0000") sang Color; trả về màu trắng nếu chuỗi không hợp lệ.
         private static Color Hex(string hex)
         {
             return ColorUtility.TryParseHtmlString(hex, out Color c) ? c : Color.white;
