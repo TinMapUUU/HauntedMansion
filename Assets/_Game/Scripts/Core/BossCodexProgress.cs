@@ -22,51 +22,51 @@ namespace HauntedMansion.Core
     /// </summary>
     public static class BossCodexProgress
     {
-        public const string PrefManiacUnlocked = "HM_Codex_ManiacUnlocked";
-        public const string PrefManiacWins = "HM_Codex_ManiacWins";
-        public const string PrefGhostUnlocked = "HM_Codex_GhostUnlocked";
-        public const string PrefGhostWins = "HM_Codex_GhostWins";
-        public const string PrefSeenIntroQuestBook = "HM_HasSeenIntroQuestBook";
+        public const string PrefManiacUnlocked = "HM_Codex_ManiacUnlocked"; // Khóa PlayerPrefs lưu trạng thái đã mở khóa hồ sơ Boss Maniac hay chưa
+        public const string PrefManiacWins = "HM_Codex_ManiacWins"; // Khóa PlayerPrefs lưu tổng số lần người chơi thắng kịch bản Maniac
+        public const string PrefGhostUnlocked = "HM_Codex_GhostUnlocked"; // Khóa PlayerPrefs lưu trạng thái đã mở khóa hồ sơ Boss Ghost hay chưa
+        public const string PrefGhostWins = "HM_Codex_GhostWins"; // Khóa PlayerPrefs lưu tổng số lần người chơi thắng kịch bản Ghost
+        public const string PrefSeenIntroQuestBook = "HM_HasSeenIntroQuestBook"; // Khóa PlayerPrefs ghi nhớ người chơi đã xem sổ hướng dẫn mở đầu hay chưa
 
-        public static event Action OnCodexUpdated;
+        public static event Action OnCodexUpdated; // Sự kiện phát ra mỗi khi tiến độ Hồ sơ Boss thay đổi để cập nhật UI
 
-        public static bool IsUnlocked(ScenarioType scenario)
+        public static bool IsUnlocked(ScenarioType scenario) // Hàm kiểm tra hồ sơ của loại Boss tương ứng đã được mở khóa chưa
         {
-            if (scenario == ScenarioType.Maniac)
-                return PlayerPrefs.GetInt(PrefManiacUnlocked, 0) != 0;
-            if (scenario == ScenarioType.Ghost)
-                return PlayerPrefs.GetInt(PrefGhostUnlocked, 0) != 0;
-            return false;
+            if (scenario == ScenarioType.Maniac) // Kiểm tra xem đối tượng cần tra cứu có phải Boss Maniac hay không
+                return PlayerPrefs.GetInt(PrefManiacUnlocked, 0) != 0; // Đọc giá trị int từ PlayerPrefs và trả về true nếu khác 0 (đã mở)
+            if (scenario == ScenarioType.Ghost) // Kiểm tra xem đối tượng cần tra cứu có phải thực thể Ghost hay không
+                return PlayerPrefs.GetInt(PrefGhostUnlocked, 0) != 0; // Đọc trạng thái mở khóa hồ sơ Ghost từ bộ nhớ lưu trữ PlayerPrefs
+            return false; // Trả về false với các giá trị ScenarioType không hợp lệ hoặc là None
         }
 
-        public static int GetWinCount(ScenarioType scenario)
+        public static int GetWinCount(ScenarioType scenario) // Hàm đọc tổng số lần người chơi đã đánh bại kịch bản boss tương ứng.
         {
-            if (scenario == ScenarioType.Maniac)
-                return Mathf.Max(0, PlayerPrefs.GetInt(PrefManiacWins, 0));
-            if (scenario == ScenarioType.Ghost)
-                return Mathf.Max(0, PlayerPrefs.GetInt(PrefGhostWins, 0));
-            return 0;
+            if (scenario == ScenarioType.Maniac) // Kiểm tra nếu kịch bản đang hỏi là boss Kẻ Sát Nhân (Maniac).
+                return Mathf.Max(0, PlayerPrefs.GetInt(PrefManiacWins, 0)); // Đọc số trận thắng Maniac từ PlayerPrefs và chặn không cho âm.
+            if (scenario == ScenarioType.Ghost) // Kiểm tra nếu kịch bản đang hỏi là boss Ác Linh (Ghost).
+                return Mathf.Max(0, PlayerPrefs.GetInt(PrefGhostWins, 0)); // Đọc số trận thắng Ghost từ PlayerPrefs và đảm bảo giá trị tối thiểu bằng 0.
+            return 0; // Trả về 0 nếu kịch bản truyền vào chưa xác định.
         }
 
-        public static int UnlockedCount =>
-            (IsUnlocked(ScenarioType.Maniac) ? 1 : 0) +
-            (IsUnlocked(ScenarioType.Ghost) ? 1 : 0);
+        public static int UnlockedCount => // Thuộc tính tính nhanh tổng số boss đã được mở khóa trong Hồ sơ Boss:
+            (IsUnlocked(ScenarioType.Maniac) ? 1 : 0) + // Cộng thêm 1 nếu đã từng thắng và mở khóa hồ sơ Maniac,
+            (IsUnlocked(ScenarioType.Ghost) ? 1 : 0); // Cộng thêm 1 nếu đã từng thắng và mở khóa hồ sơ Ghost.
 
-        public static void UnlockBoss(ScenarioType scenario)
+        public static void UnlockBoss(ScenarioType scenario) // Hàm mở khóa hồ sơ Boss trong Codex và tăng số lần thắng vào PlayerPrefs
         {
-            if (scenario == ScenarioType.Maniac)
+            if (scenario == ScenarioType.Maniac) // Nếu người chơi vừa thắng ở kịch bản Maniac (Kẻ Sát Nhân)
             {
-                PlayerPrefs.SetInt(PrefManiacUnlocked, 1);
-                PlayerPrefs.SetInt(PrefManiacWins, GetWinCount(ScenarioType.Maniac) + 1);
+                PlayerPrefs.SetInt(PrefManiacUnlocked, 1); // Lưu cờ 1 vào PlayerPrefs đánh dấu đã mở khóa hồ sơ Maniac
+                PlayerPrefs.SetInt(PrefManiacWins, GetWinCount(ScenarioType.Maniac) + 1); // Tăng tổng số lần thắng Maniac thêm 1 và lưu lại vào PlayerPrefs
             }
-            else if (scenario == ScenarioType.Ghost)
+            else if (scenario == ScenarioType.Ghost) // Ngược lại nếu người chơi vừa thắng ở kịch bản Ghost (Hồn Ma)
             {
-                PlayerPrefs.SetInt(PrefGhostUnlocked, 1);
-                PlayerPrefs.SetInt(PrefGhostWins, GetWinCount(ScenarioType.Ghost) + 1);
+                PlayerPrefs.SetInt(PrefGhostUnlocked, 1); // Lưu cờ 1 vào PlayerPrefs đánh dấu đã mở khóa hồ sơ Ghost
+                PlayerPrefs.SetInt(PrefGhostWins, GetWinCount(ScenarioType.Ghost) + 1); // Tăng tổng số lần thắng Ghost thêm 1 và lưu lại vào PlayerPrefs
             }
-            else
+            else // Trường hợp kịch bản không thuộc Maniac hay Ghost (ví dụ None)
             {
-                return;
+                return; // Thoát hàm ngay, không lưu dữ liệu mở khóa không hợp lệ
             }
 
             PlayerPrefs.Save();

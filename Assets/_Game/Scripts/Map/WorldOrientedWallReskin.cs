@@ -9,20 +9,20 @@ using UnityEngine.Tilemaps;
 /// and given a counter-rotation tile transform matrix (+90 * steps) so 3/4-perspective wall art
 /// always renders upright in world space while door openings stay untouched.
 /// </summary>
-public class WorldOrientedWallReskin : MonoBehaviour
+public class WorldOrientedWallReskin : MonoBehaviour // Lớp tự động đổi sprite tường theo đúng hướng Bắc Nam Đông Tây sau khi xoay phòng.
 {
-    [SerializeField] private WallThemeSO wallTheme;
-    [SerializeField] private Tilemap wallTilemap;
+    [SerializeField] private WallThemeSO wallTheme; // Tham chiếu đến dữ liệu bộ sprite tường theo bốn hướng của phòng.
+    [SerializeField] private Tilemap wallTilemap; // Tham chiếu đến Tilemap chứa các ô tường cần thay đổi hình ảnh.
 
-    private struct PerimeterCell
+    private struct PerimeterCell // Cấu trúc lưu tọa độ một ô tường viền kèm vị trí hướng gốc ban đầu.
     {
-        public Vector3Int position;
-        public WallSlot localSlot;
+        public Vector3Int position; // Tọa độ ô lưới của viên gạch tường nằm trên Tilemap.
+        public WallSlot localSlot; // Hướng gốc ban đầu (Trên, Dưới, Trái, Phải) của ô tường trước khi xoay.
     }
 
-    private readonly List<PerimeterCell> cachedPerimeterCells = new List<PerimeterCell>();
-    private bool cacheBuilt = false;
-    private int lastAppliedRotationSteps = -1;
+    private readonly List<PerimeterCell> cachedPerimeterCells = new List<PerimeterCell>(); // Danh sách lưu cache các ô tường viền để không phải quét lại nhiều lần.
+    private bool cacheBuilt = false; // Cờ đánh dấu danh sách các ô tường viền đã được quét và lưu chưa.
+    private int lastAppliedRotationSteps = -1; // Lưu góc xoay gần nhất đã áp dụng để tránh vẽ lại tường dư thừa.
 
     public WallThemeSO WallTheme => wallTheme;
     public Tilemap WallTilemap => wallTilemap;

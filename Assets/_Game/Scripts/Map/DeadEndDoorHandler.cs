@@ -15,21 +15,21 @@ public class DeadEndDoorHandler : MonoBehaviour
     /// WallThemeSO (world-oriented, upright, SpriteDrawMode.Tiled, flush on the ±6.5m perimeter wall),
     /// or falls back to the standalone brick wall sprite when no parent theme exists.
     /// </summary>
-    public void ConvertToSolidWall(Sprite defaultWallSprite = null)
+    public void ConvertToSolidWall(Sprite defaultWallSprite = null) // Biến một cửa cụt không nối được thành bức tường kín chặn lối đi.
     {
-        if (isSealed)
-            return;
+        if (isSealed) // Kiểm tra xem cánh cửa này đã bị niêm phong thành tường trước đó chưa.
+            return; // Thoát hàm ngay để tránh xử lý biến đổi tường lặp lại lần hai.
 
-        isSealed = true;
+        isSealed = true; // Đánh dấu trạng thái cửa đã bị bịt kín hoàn toàn.
 
-        // 1. Disable exploration door script & trigger
-        ExplorationDoor explorationDoor = GetComponent<ExplorationDoor>();
-        if (explorationDoor != null)
+        // Bước 1: Vô hiệu hóa script khám phá và vùng trigger của cửa.
+        ExplorationDoor explorationDoor = GetComponent<ExplorationDoor>(); // Lấy component ExplorationDoor gắn trên cùng GameObject cửa hiện tại.
+        if (explorationDoor != null) // Kiểm tra xem cửa này có gắn script ExplorationDoor hay không.
         {
-            explorationDoor.enabled = false;
+            explorationDoor.enabled = false; // Tắt script ExplorationDoor để người chơi không kích hoạt mở phòng qua cửa cụt.
         }
 
-        Collider2D[] allColliders = GetComponents<Collider2D>();
+        Collider2D[] allColliders = GetComponents<Collider2D>(); // Lấy tất cả Collider2D trên cửa để chuyển từ trigger sang tường cứng.
         foreach (var col in allColliders)
         {
             if (col.isTrigger)

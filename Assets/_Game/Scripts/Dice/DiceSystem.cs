@@ -12,21 +12,21 @@ namespace HauntedMansion.Dice
     {
         public static readonly int[] SpecialFaces = new int[] { 0, 0, 0, 1, 1, 2 };
 
-        public static event Action<int, int[], string> OnDiceRolled;
+        public static event Action<int, int[], string> OnDiceRolled; // Sự kiện tĩnh phát đi tổng điểm, mảng mặt xúc xắc và ngữ cảnh mỗi lần tung
 
         /// <summary>
-        /// Rolls a single special D6 die [0, 0, 0, 1, 1, 2].
+        /// Tung một viên xúc xắc D6 đặc biệt có các mặt [0, 0, 0, 1, 1, 2]
         /// </summary>
-        public static int RollSingleDie()
+        public static int RollSingleDie() // Hàm tung và trả về giá trị ngẫu nhiên của 1 viên xúc xắc
         {
-            int index = UnityEngine.Random.Range(0, SpecialFaces.Length);
-            return SpecialFaces[index];
+            int index = UnityEngine.Random.Range(0, SpecialFaces.Length); // Chọn ngẫu nhiên một chỉ số từ 0 đến 5 trong mảng 6 mặt xúc xắc
+            return SpecialFaces[index]; // Trả về giá trị điểm (0, 1 hoặc 2) ở mặt xúc xắc vừa quay trúng
         }
 
         /// <summary>
-        /// Rolls multiple special D6 dice and returns individual face results.
+        /// Tung nhiều viên xúc xắc D6 đặc biệt và trả về kết quả từng viên
         /// </summary>
-        public static int[] RollDice(int count)
+        public static int[] RollDice(int count) // Hàm tung count viên xúc xắc và trả về mảng điểm của từng viên
         {
             if (count <= 0)
                 return Array.Empty<int>();

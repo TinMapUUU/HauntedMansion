@@ -82,21 +82,21 @@ public class ExplorationDoor : MonoBehaviour
         blocker.enabled = !explored;
     }
 
-    private void OnTriggerEnter2D(Collider2D other)
+    private void OnTriggerEnter2D(Collider2D other) // Hàm tự chạy khi có vật thể chạm vào vùng cảm biến mở cửa.
     {
-        if (!other.TryGetComponent<PlayerRoomTracker>(out PlayerRoomTracker player))
-            return;
+        if (!other.TryGetComponent<PlayerRoomTracker>(out PlayerRoomTracker player)) // Kiểm tra vật thể vừa chạm vào cửa có phải là người chơi không.
+            return; // Bỏ qua nếu vật thể va chạm không phải người chơi.
 
-        if (explored)
-            return;
+        if (explored) // Kiểm tra cánh cửa này đã từng được mở và khám phá trước đó chưa.
+            return; // Thoát sớm vì cửa đã mở rồi, không sinh thêm phòng mới nữa.
 
-        if (placementManager == null)
+        if (placementManager == null) // Kiểm tra biến quản lý đặt phòng đã được tham chiếu sẵn chưa.
         {
-            placementManager = FindAnyObjectByType<RoomPlacementManager>();
+            placementManager = FindAnyObjectByType<RoomPlacementManager>(); // Tìm RoomPlacementManager trong Scene nếu chưa được gán sẵn từ trước.
         }
 
-        if (placementManager == null)
-            return;
+        if (placementManager == null) // Kiểm tra lại xem có tìm thấy RoomPlacementManager trong Scene hay không.
+            return; // Thoát hàm an toàn nếu không có trình quản lý đặt phòng.
 
         // Nếu phía bên kia đã có phòng thật, chỉ nối hai phòng với nhau.
         if (placementManager.TryConnectToExistingRoom(this, player))
@@ -131,16 +131,16 @@ public class ExplorationDoor : MonoBehaviour
     /// <summary>
     /// Seals this door into a solid wall via DeadEndDoorHandler.
     /// </summary>
-    public void SealAsDeadEnd()
+    public void SealAsDeadEnd() // Hàm biến một cánh cửa không thể nối tiếp thành bức tường cụt
     {
-        DeadEndDoorHandler deadEnd = GetComponent<DeadEndDoorHandler>();
-        if (deadEnd == null)
+        DeadEndDoorHandler deadEnd = GetComponent<DeadEndDoorHandler>(); // Tìm component DeadEndDoorHandler sẵn có trên chính cánh cửa khám phá này
+        if (deadEnd == null) // Kiểm tra cánh cửa này đã được gắn sẵn DeadEndDoorHandler hay chưa
         {
-            deadEnd = gameObject.AddComponent<DeadEndDoorHandler>();
+            deadEnd = gameObject.AddComponent<DeadEndDoorHandler>(); // Nếu chưa có, gắn thêm DeadEndDoorHandler để xử lý phong tỏa cửa
         }
-        if (placementManager == null)
-            placementManager = FindAnyObjectByType<RoomPlacementManager>();
+        if (placementManager == null) // Kiểm tra biến tham chiếu tới RoomPlacementManager có bị trống hay không
+            placementManager = FindAnyObjectByType<RoomPlacementManager>(); // Tìm kiếm RoomPlacementManager trong scene để lấy sprite tường gạch bịt cửa
 
-        deadEnd.ConvertToSolidWall(placementManager != null ? placementManager.DeadEndWallSprite : null);
+        deadEnd.ConvertToSolidWall(placementManager != null ? placementManager.DeadEndWallSprite : null); // Đổi cánh cửa thành tường chắn đặc bằng sprite tường cụt từ RoomPlacementManager
     }
 }

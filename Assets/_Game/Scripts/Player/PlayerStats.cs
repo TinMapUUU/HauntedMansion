@@ -123,20 +123,20 @@ namespace HauntedMansion.Player
             NotifyStatsChanged();
         }
 
-        public void TakeDamage(StatType type, int amount)
+        public void TakeDamage(StatType type, int amount) // Hàm trừ chỉ số Might hoặc Sanity khi nhân vật chịu sát thương
         {
-            if (isDead || amount <= 0)
-                return;
+            if (isDead || amount <= 0) // Bỏ qua nếu nhân vật đã chết hoặc lượng sát thương không dương
+                return; // Dừng hàm ngay để không trừ chỉ số hay kích hoạt chết lặp lại
 
-            switch (type)
+            switch (type) // Rẽ nhánh xử lý dựa theo loại chỉ số bị nhận sát thương
             {
-                case StatType.Might:
-                    currentMight -= amount;
-                    Debug.Log($"[PlayerStats] Took {amount} Might damage. Remaining Might: {currentMight}");
-                    if (currentMight <= 0)
+                case StatType.Might: // Nhánh xử lý khi sát thương đánh trực tiếp vào chỉ số Might (thể lực)
+                    currentMight -= amount; // Trừ thẳng lượng sát thương vào giá trị Might hiện tại của người chơi
+                    Debug.Log($"[PlayerStats] Took {amount} Might damage. Remaining Might: {currentMight}"); // In log số Might bị mất và lượng Might còn lại sau va chạm
+                    if (currentMight <= 0) // Kiểm tra chỉ số Might đã tụt xuống mức bằng 0 hoặc âm chưa
                     {
-                        currentMight = 0;
-                        TriggerDeath(StatType.Might);
+                        currentMight = 0; // Chặn giá trị Might tối thiểu bằng 0 để hiển thị UI không bị âm
+                        TriggerDeath(StatType.Might); // Kích hoạt trạng thái tử vong do cạn kiệt thể lực Might của nhân vật
                     }
                     break;
 

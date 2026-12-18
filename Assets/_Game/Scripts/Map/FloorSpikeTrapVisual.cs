@@ -7,21 +7,21 @@ namespace HauntedMansion.Map
     /// Ready-to-use 5-stage animated floor spike trap visual (from trap_animation.png).
     /// Remains inactive at Stage 0 (retracted floor grates) until triggered by a future dice-roll event.
     /// </summary>
-    public class FloorSpikeTrapVisual : MonoBehaviour
+    public class FloorSpikeTrapVisual : MonoBehaviour // Lớp điều khiển hoạt ảnh 5 nấc nhô lên và thụt xuống của bẫy chông sàn
     {
-        [SerializeField] private SpriteRenderer spikeRenderer;
-        [SerializeField] private Sprite[] stageSprites; // 5 stages: 0 = retracted, 4 = fully extended
-        [SerializeField] private float stageStepDuration = 0.07f;
+        [SerializeField] private SpriteRenderer spikeRenderer; // SpriteRenderer dùng để hiển thị hình ảnh các mũi chông trên sàn
+        [SerializeField] private Sprite[] stageSprites; // Mảng 5 sprite theo từng nấc chông: 0 là thụt xuống sàn, 4 là nhô hết cỡ
+        [SerializeField] private float stageStepDuration = 0.07f; // Thời gian chuyển giữa mỗi khung hình của bẫy chông (mặc định 0.07 giây)
 
-        private int currentStage = 0;
-        private Coroutine animCoroutine;
+        private int currentStage = 0; // Chỉ số nấc hiện tại của bẫy chông, khởi đầu là 0 (đang thu xuống)
+        private Coroutine animCoroutine; // Lưu Coroutine hoạt ảnh đang chạy để kịp dừng khi chuyển trạng thái mới
 
-        public int CurrentStage => currentStage;
-        public int StageCount => stageSprites != null ? stageSprites.Length : 0;
+        public int CurrentStage => currentStage; // Thuộc tính chỉ đọc trả về nấc nhô lên hiện tại của bẫy chông
+        public int StageCount => stageSprites != null ? stageSprites.Length : 0; // Trả về tổng số frame sprite của bẫy, trả 0 nếu mảng chưa được gán
 
-        public void Configure(SpriteRenderer renderer, Sprite[] stages)
+        public void Configure(SpriteRenderer renderer, Sprite[] stages) // Hàm truyền renderer và bộ sprite khi dựng bẫy tự động bằng code
         {
-            spikeRenderer = renderer;
+            spikeRenderer = renderer; // Gán thành phần SpriteRenderer truyền vào để đổi sprite khi chạy hoạt ảnh
             stageSprites = stages;
             SetStage(0);
         }

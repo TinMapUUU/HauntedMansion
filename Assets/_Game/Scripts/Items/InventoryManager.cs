@@ -52,21 +52,21 @@ namespace HauntedMansion.Items
                    item.itemId.Equals("starting_revolver", StringComparison.OrdinalIgnoreCase);
         }
 
-        public bool HasGun => items.Exists(i => i.itemType == ItemType.Gun);
-        public bool HasInfiniteAmmo => HasGun;
-        public bool HasArmor => items.Exists(i => i.itemType == ItemType.Armor);
-        public bool HasShoes => items.Exists(i => i.itemType == ItemType.Shoes);
+        public bool HasGun => items.Exists(i => i.itemType == ItemType.Gun); // Thuộc tính kiểm tra trong túi đồ hiện có món trang bị Súng hay không.
+        public bool HasInfiniteAmmo => HasGun; // Chỉ cần người chơi có Súng thì mặc định được bắn không giới hạn đạn.
+        public bool HasArmor => items.Exists(i => i.itemType == ItemType.Armor); // Kiểm tra xem người chơi có đang mang Giáp bảo vệ trong túi không.
+        public bool HasShoes => items.Exists(i => i.itemType == ItemType.Shoes); // Kiểm tra xem người chơi có sở hữu Giày tăng tốc di chuyển không.
 
-        public int ArmorReduction
+        public int ArmorReduction // Thuộc tính trả về mức giảm sát thương cao nhất từ Giáp đang có.
         {
-            get
+            get // Hàm đọc giá trị tính toán mức giảm sát thương của giáp.
             {
-                int best = 0;
-                foreach (var item in items)
+                int best = 0; // Khởi tạo mức giảm sát thương tốt nhất ban đầu bằng 0.
+                foreach (var item in items) // Duyệt qua toàn bộ các vật phẩm có trong túi đồ người chơi.
                 {
-                    if (item != null && item.itemType == ItemType.Armor && item.damageReduction > best)
+                    if (item != null && item.itemType == ItemType.Armor && item.damageReduction > best) // Tìm vật phẩm loại Giáp hợp lệ có chỉ số giảm sát thương lớn hơn mức tốt nhất.
                     {
-                        best = item.damageReduction;
+                        best = item.damageReduction; // Cập nhật lại mức giảm sát thương cao nhất tìm thấy từ chiếc giáp này.
                     }
                 }
                 return best;
@@ -150,21 +150,21 @@ namespace HauntedMansion.Items
             NotifyChanged();
         }
 
-        public void AddItem(ItemData item)
+        public void AddItem(ItemData item) // Hàm thêm một vật phẩm vào kho đồ và nạp đạn nếu vật phẩm là súng
         {
-            if (item == null)
-                return;
+            if (item == null) // Kiểm tra an toàn nếu đối tượng vật phẩm truyền vào bị null
+                return; // Thoát hàm để tránh thêm phần tử rỗng vào danh sách kho đồ
 
-            items.Add(item);
+            items.Add(item); // Thêm vật phẩm mới vào danh sách items của người chơi
 
-            if (item.itemType == ItemType.Gun)
+            if (item.itemType == ItemType.Gun) // Kiểm tra vật phẩm vừa nhặt có phải loại Súng (Gun) hay không
             {
-                gunAmmo += item.ammo;
-                OnAmmoChanged?.Invoke(gunAmmo);
+                gunAmmo += item.ammo; // Cộng dồn số viên đạn đi kèm súng vào tổng đạn hiện có
+                OnAmmoChanged?.Invoke(gunAmmo); // Phát sự kiện thông báo UI cập nhật lại số đạn trên HUD
             }
 
-            Debug.Log($"[InventoryManager] Collected item: {item.itemName}. Total items: {items.Count}");
-            NotifyChanged();
+            Debug.Log($"[InventoryManager] Collected item: {item.itemName}. Total items: {items.Count}"); // Ghi log tên vật phẩm vừa nhặt và tổng số món đang giữ trong túi
+            NotifyChanged(); // Gọi thông báo cho giao diện và hệ thống khác làm mới kho đồ
         }
 
         public void RemoveItem(ItemData item)

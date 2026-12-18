@@ -21,22 +21,22 @@ namespace HauntedMansion.Audio
         Sfx_Footstep_Stone = 101,
         Sfx_Door_CreakOpen = 102,
         Sfx_Door_SlamEntry = 103,
-        Sfx_Room_Rotate = 104,
-        Sfx_Room_PlaceThud = 105,
-        Sfx_Room_Connect = 106,
-        Sfx_Room_Invalid = 107,
-        Sfx_Wall_Seal = 108,
-        Sfx_Mansion_Lockdown = 109,
-        Sfx_Room_Discover = 110,
+        Sfx_Room_Rotate = 104, // Mã âm thanh hiệu ứng xoay hướng phòng trước khi đặt lên bản đồ
+        Sfx_Room_PlaceThud = 105, // Mã âm thanh tiếng đặt phòng chắc nịch xuống lưới 14x14
+        Sfx_Room_Connect = 106, // Mã âm thanh báo hiệu các cửa phòng đã khớp nối thành công
+        Sfx_Room_Invalid = 107, // Mã âm thanh cảnh báo khi vị trí đặt phòng bị lỗi hoặc chồng lấn
+        Sfx_Wall_Seal = 108, // Mã âm thanh khi cánh cửa cụt được xây bịt lại thành bức tường
+        Sfx_Mansion_Lockdown = 109, // Mã âm thanh phong tỏa dinh thự khi đủ 11 phòng và khóa mọi cửa
+        Sfx_Room_Discover = 110, // Mã âm thanh vang lên lúc người chơi lần đầu bước vào phòng mới
 
-        // Layer 3 — Boss & Scenario
-        Sfx_Haunt_Trigger = 200,
-        Sfx_Boss_ManiacStep = 201,
-        Sfx_Boss_ManiacRoar = 202,
-        Sfx_Boss_GhostWhisper = 203,
-        Sfx_Boss_GhostSnuff = 204,
-        Sfx_Boss_Ambush = 205,
-        Sfx_Minion_Spawn = 206,
+        // Nhóm âm thanh Layer 3 dành cho Boss và các sự kiện kịch bản
+        Sfx_Haunt_Trigger = 200, // Mã âm thanh kịch tính báo hiệu khoảnh khắc giai đoạn Haunt bắt đầu
+        Sfx_Boss_ManiacStep = 201, // Mã âm thanh tiếng bước chân nặng nề của Boss Maniac khi truy đuổi
+        Sfx_Boss_ManiacRoar = 202, // Mã âm thanh tiếng gầm đe dọa khi Maniac tấn công hoặc dùng kỹ năng
+        Sfx_Boss_GhostWhisper = 203, // Mã âm thanh tiếng thì thầm ma quái phát ra quanh thực thể Ghost
+        Sfx_Boss_GhostSnuff = 204, // Mã âm thanh tiếng thổi tắt đèn khi Ghost làm mờ tầm nhìn
+        Sfx_Boss_Ambush = 205, // Mã âm thanh phục kích bất ngờ khi Boss áp sát vào cùng phòng
+        Sfx_Minion_Spawn = 206, // Mã âm thanh báo hiệu các Tay Sai của Boss xuất hiện trên bản đồ
         Sfx_Minion_Sacrifice = 207,
         Sfx_Trap_LeverLocked = 208,
         Sfx_Trap_LeverPull = 209,

@@ -140,21 +140,21 @@ namespace HauntedMansion.Map
             }
         }
 
-        private void OnTriggerEnter2D(Collider2D other)
+        private void OnTriggerEnter2D(Collider2D other) // Hàm Unity tự gọi khi có collider khác bước vào vùng trigger hoa độc
         {
-            if (other == null || playerCurrentlyInside || ModalInputLock.IsAnyModalOpen)
-                return;
+            if (other == null || playerCurrentlyInside || ModalInputLock.IsAnyModalOpen) // Bỏ qua nếu collider rỗng, người chơi đã đứng sẵn trong vùng hoặc đang mở modal
+                return; // Thoát hàm để không kích hoạt phạt độc liên tiếp nhiều lần trong cùng lúc
 
-            PlayerRoomTracker tracker = other.GetComponent<PlayerRoomTracker>();
-            if (tracker == null) tracker = other.GetComponentInParent<PlayerRoomTracker>();
-            if (tracker == null)
-                return;
+            PlayerRoomTracker tracker = other.GetComponent<PlayerRoomTracker>(); // Thử lấy component PlayerRoomTracker trực tiếp trên đối tượng vừa chạm vùng trigger
+            if (tracker == null) tracker = other.GetComponentInParent<PlayerRoomTracker>(); // Nếu collider nằm ở object con, tìm ngược lên cha để lấy PlayerRoomTracker
+            if (tracker == null) // Kiểm tra đối tượng vừa bước vào có phải là nhân vật người chơi không
+                return; // Nếu không phải người chơi (ví dụ quái vật) thì thoát hàm, không tính bẫy
 
-            playerCurrentlyInside = true;
-            TryApplyHazard(tracker);
+            playerCurrentlyInside = true; // Đánh dấu người chơi đang đứng trong vùng nguy hiểm để tránh kích hoạt trùng
+            TryApplyHazard(tracker); // Gọi hàm xử lý kiểm tra điều kiện và áp dụng sát thương hoa độc
         }
 
-        private void OnTriggerExit2D(Collider2D other)
+        private void OnTriggerExit2D(Collider2D other) // Hàm Unity gọi khi đối tượng rời khỏi vùng trigger để đặt lại trạng thái
         {
             if (other == null)
                 return;

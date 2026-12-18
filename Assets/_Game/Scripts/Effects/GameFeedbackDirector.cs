@@ -19,20 +19,20 @@ namespace HauntedMansion.Effects
     /// - Orbiting stun-stars indicator on stunned Boss/Minion
     /// - Smooth room-to-room Boss glide during monster turns
     /// </summary>
-    public class GameFeedbackDirector : MonoBehaviour
+    public class GameFeedbackDirector : MonoBehaviour // Lớp điều phối hiệu ứng hình ảnh VFX và phản hồi trạng thái khi có sự kiện
     {
-        public static GameFeedbackDirector Instance { get; private set; }
+        public static GameFeedbackDirector Instance { get; private set; } // Thuộc tính Singleton giúp các hệ thống khác gọi phát hiệu ứng phản hồi
 
-        private bool subscribed = false;
-        private readonly Dictionary<MonsterStats, GameObject> stunIndicators = new Dictionary<MonsterStats, GameObject>();
-        private static Sprite stunStarSprite;
+        private bool subscribed = false; // Cờ đánh dấu đã đăng ký lắng nghe các sự kiện game hay chưa để tránh lặp
+        private readonly Dictionary<MonsterStats, GameObject> stunIndicators = new Dictionary<MonsterStats, GameObject>(); // Từ điển ánh xạ từng quái vật với biểu tượng sao choáng bay trên đầu
+        private static Sprite stunStarSprite; // Biến tĩnh lưu sprite ngôi sao dùng chung cho biểu tượng choáng của mọi quái
 
-        public static void SetInstance(GameFeedbackDirector inst)
+        public static void SetInstance(GameFeedbackDirector inst) // Hàm thiết lập thực thể Instance cho GameFeedbackDirector từ bên ngoài
         {
-            Instance = inst;
+            Instance = inst; // Gán tham chiếu inst vào thuộc tính tĩnh Instance dùng chung
         }
 
-        private void Awake()
+        private void Awake() // Hàm Awake chạy khi khởi tạo object để thiết lập Singleton và đăng ký sự kiện
         {
             if (Instance == null)
             {

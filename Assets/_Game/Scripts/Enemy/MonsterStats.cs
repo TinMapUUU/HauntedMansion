@@ -138,20 +138,20 @@ namespace HauntedMansion.Enemy
             }
         }
 
-        public void TakeDamage(int amount)
+        public void TakeDamage(int amount) // Hàm trừ máu quái vật khi nhận sát thương và kiểm tra miễn nhiễm súng
         {
-            if (!isInitialized)
+            if (!isInitialized) // Kiểm tra nếu chỉ số máu và linh hồn của quái chưa được khởi tạo
             {
-                currentHealth = maxHealth;
-                currentSoulPower = soulPower;
-                isInitialized = true;
+                currentHealth = maxHealth; // Nạp đầy máu hiện tại bằng mức máu tối đa trước khi trừ
+                currentSoulPower = soulPower; // Khởi tạo sức mạnh linh hồn hiện tại bằng giá trị gốc
+                isInitialized = true; // Đánh dấu quái đã khởi tạo xong chỉ số để không đặt lại lần sau
             }
 
-            if (amount <= 0 || currentHealth <= 0)
-                return;
+            if (amount <= 0 || currentHealth <= 0) // Kiểm tra nếu lượng sát thương không dương hoặc quái đã hết máu
+                return; // Thoát sớm vì không thể gây thêm sát thương hợp lệ
 
-            // Maniac is immune to standard bullets/attacks (can only be defeated by chandelier trap = 999 damage)
-            if (immuneToGun && amount < 999)
+            // Maniac miễn nhiễm đạn và đòn thường, chỉ bị hạ bởi bẫy đèn chùm (999 sát thương)
+            if (immuneToGun && amount < 999) // Nếu quái miễn nhiễm súng và lượng sát thương nhỏ hơn ngưỡng bẫy (999)
             {
                 Debug.LogWarning($"[MonsterStats] {monsterType} shrugs off standard damage! (Immune to Gun). Lure him to the Wine Cellar!");
                 return;

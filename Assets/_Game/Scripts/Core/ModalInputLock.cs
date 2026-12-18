@@ -10,22 +10,22 @@ namespace HauntedMansion.Core
     /// Guarantees Dice Tray, Room Event Parchment Letter, Ranged Shoot Prompt, Quest Book [Tab],
     /// and Expanded Minimap [M] never overlap or leak WASD / [E] / [R] / [Space] inputs.
     /// </summary>
-    public static class ModalInputLock
+    public static class ModalInputLock // Lớp tĩnh quản lý khóa input toàn cục khi có popup hoặc hộp thoại đang mở
     {
-        public const string DiceTray = "DiceTray";
-        public const string RoomEventLetter = "RoomEventLetter";
-        public const string RangedShootPrompt = "RangedShootPrompt";
-        public const string QuestBook = "QuestBook";
-        public const string ExpandedMinimap = "ExpandedMinimap";
+        public const string DiceTray = "DiceTray"; // Tên khóa định danh cho khay tung xúc xắc
+        public const string RoomEventLetter = "RoomEventLetter"; // Tên khóa định danh cho bức thư sự kiện phòng
+        public const string RangedShootPrompt = "RangedShootPrompt"; // Tên khóa định danh cho hộp thoại xác nhận bắn súng tầm xa
+        public const string QuestBook = "QuestBook"; // Tên khóa định danh cho sổ tay nhiệm vụ đang mở
+        public const string ExpandedMinimap = "ExpandedMinimap"; // Tên khóa định danh cho bản đồ nhỏ phóng to toàn màn hình
         public const string MicroChallenge = "MicroChallenge";
 
-        private static readonly HashSet<string> activeModals = new HashSet<string>(StringComparer.Ordinal);
-        private static int lastReleaseFrame = -1;
-        private static int lastEscapeConsumedFrame = -1;
+        private static readonly HashSet<string> activeModals = new HashSet<string>(StringComparer.Ordinal); // Tập hợp lưu tên các modal đang mở (không trùng, phân biệt hoa thường)
+        private static int lastReleaseFrame = -1; // Lưu số frame cuối vừa đóng modal để tránh lọt phím sang gameplay cùng frame
+        private static int lastEscapeConsumedFrame = -1; // Lưu frame đã dùng phím Esc đóng modal, tránh bật nhầm menu Pause ngay lúc đó
 
-        public static bool IsAnyModalOpen => activeModals.Count > 0;
-        public static bool IsInputBlocked => IsAnyModalOpen || (Application.isPlaying && lastReleaseFrame == Time.frameCount);
-        public static int ActiveModalCount => activeModals.Count;
+        public static bool IsAnyModalOpen => activeModals.Count > 0; // Trả về true nếu hiện có ít nhất một hộp thoại modal đang mở
+        public static bool IsInputBlocked => IsAnyModalOpen || (Application.isPlaying && lastReleaseFrame == Time.frameCount); // Chặn input gameplay khi có modal mở hoặc vừa mới đóng ngay trong frame hiện tại
+        public static int ActiveModalCount => activeModals.Count; // Trả về tổng số hộp thoại modal hiện đang mở
         public static bool WasEscapeConsumedThisFrame => Application.isPlaying && lastEscapeConsumedFrame == Time.frameCount;
 
         public static void MarkEscapeConsumedThisFrame()

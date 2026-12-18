@@ -19,21 +19,21 @@ namespace HauntedMansion.Effects
     ///   stat-colored edge vignette pulse, camera shake, Armor block sparks, dropped item burst, Ghost soul-drain orb.
     /// All world-space VFX use Unlit material on Sorting Layer "Foreground" (order 18-24) so GlobalLight2D_Night never hides them.
     /// </summary>
-    public class CombatFeedbackController : MonoBehaviour
+    public class CombatFeedbackController : MonoBehaviour // Lớp điều phối hiệu ứng chiến đấu (rung camera, chớp sáng, hạt vỡ và slow-motion).
     {
-        public static CombatFeedbackController Instance { get; private set; }
+        public static CombatFeedbackController Instance { get; private set; } // Thuộc tính Singleton cung cấp điểm truy cập duy nhất cho hiệu ứng chiến đấu.
 
-        private const string CombatBeatLockId = "CombatActionBeat";
+        private const string CombatBeatLockId = "CombatActionBeat"; // Tên khóa dùng tạm chặn nhập liệu trong lúc chạy nhịp hiệu ứng đòn đánh.
 
-        private static Sprite softDiscSprite;
-        private static Sprite starSparkSprite;
-        private static Sprite slashArcSprite;
+        private static Sprite softDiscSprite; // Lưu đệm sprite đĩa tròn mờ vẽ bằng code cho hiệu ứng hào quang.
+        private static Sprite starSparkSprite; // Lưu đệm sprite tia sáng ngôi sao vẽ bằng code cho tia lửa va chạm.
+        private static Sprite slashArcSprite; // Lưu đệm sprite vệt chém vòng cung vẽ bằng code cho đòn cận chiến.
 
-        public bool IsPlayingBeat { get; private set; }
+        public bool IsPlayingBeat { get; private set; } // Cờ báo hiệu hiện có chuỗi hiệu ứng đòn đánh nào đang chạy hay không.
 
-        public static void SetInstance(CombatFeedbackController inst)
+        public static void SetInstance(CombatFeedbackController inst) // Hàm gán thể hiện Singleton chủ động (hữu ích khi khởi tạo qua code hoặc test).
         {
-            Instance = inst;
+            Instance = inst; // Cập nhật biến tĩnh Instance trỏ tới bộ điều khiển vừa truyền vào.
         }
 
         private void Awake()

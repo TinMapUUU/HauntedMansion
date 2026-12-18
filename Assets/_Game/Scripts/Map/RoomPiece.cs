@@ -2,21 +2,21 @@ using UnityEngine;
 using UnityEngine.Tilemaps;
 using UnityEngine.Rendering.Universal;
 
-public class RoomPiece : MonoBehaviour
+public class RoomPiece : MonoBehaviour // Component đại diện cho một mảnh ghép phòng vật lý trên lưới bản đồ
 {
-    private Collider2D[] colliders;
-    private Tilemap[] tilemaps;
-    private Renderer[] renderers;
-    private DoorMarker[] doors;
-    private WorldOrientedWallReskin wallReskin;
-    private Light2D previewHighlightLight;
-    private readonly System.Collections.Generic.Dictionary<SpriteRenderer, Color> cachedSpriteColors
-        = new System.Collections.Generic.Dictionary<SpriteRenderer, Color>();
+    private Collider2D[] colliders; // Mảng lưu các collider của phòng để bật tắt va chạm khi đặt phòng
+    private Tilemap[] tilemaps; // Mảng chứa các Tilemap nền, tường và trang trí bên trong prefab phòng
+    private Renderer[] renderers; // Mảng các thành phần vẽ giúp đổi màu bóng mờ lúc xem trước vị trí
+    private DoorMarker[] doors; // Mảng lưu tất cả điểm đánh dấu cửa của phòng để xoay và ghép nối
+    private WorldOrientedWallReskin wallReskin; // Tham chiếu bộ đổi sprite tường theo hướng thế giới sau khi xoay phòng
+    private Light2D previewHighlightLight; // Đèn 2D chiếu sáng nhẹ làm nổi bật phòng khi đang ở chế độ preview
+    private readonly System.Collections.Generic.Dictionary<SpriteRenderer, Color> cachedSpriteColors // Từ điển ghi nhớ màu gốc của các SpriteRenderer trước khi tô màu preview
+        = new System.Collections.Generic.Dictionary<SpriteRenderer, Color>(); // Khởi tạo ngay từ điển màu gốc để tránh lỗi null khi truy cập
 
-    // 0 = 0°
-    // 1 = 90° clockwise
-    // 2 = 180°
-    // 3 = 270°
+    // Quy ước chỉ số xoay 0 tương ứng phòng giữ nguyên góc 0 độ
+    // Quy ước chỉ số xoay 1 tương ứng xoay phòng 90 độ theo chiều kim đồng hồ
+    // Quy ước chỉ số xoay 2 tương ứng xoay ngược phòng 180 độ
+    // Quy ước chỉ số xoay 3 tương ứng xoay phòng 270 độ theo chiều kim đồng hồ
     private int rotationSteps = 0;
     private bool isPreview = false;
     [SerializeField] private BoxCollider2D placementBounds;
@@ -52,21 +52,21 @@ public class RoomPiece : MonoBehaviour
         return ((rawSteps % 4) + 4) % 4;
     }
 
-    public void SetPreview(bool preview)
+    public void SetPreview(bool preview) // Bật hoặc tắt chế độ xem trước phòng trước khi người chơi đặt thật.
     {
-        isPreview = preview;
-        if (colliders == null || colliders.Length == 0)
-            colliders = GetComponentsInChildren<Collider2D>(true);
+        isPreview = preview; // Lưu trạng thái hiện tại xem phòng có đang ở chế độ preview không.
+        if (colliders == null || colliders.Length == 0) // Kiểm tra danh sách Collider2D của phòng đã được thu thập sẵn hay chưa.
+            colliders = GetComponentsInChildren<Collider2D>(true); // Lấy toàn bộ Collider2D nằm trong phòng và cả các object con đang ẩn.
 
-        if (tilemaps == null || tilemaps.Length == 0)
-            tilemaps = GetComponentsInChildren<Tilemap>(true);
+        if (tilemaps == null || tilemaps.Length == 0) // Kiểm tra mảng Tilemap của phòng đã được lưu cache hay chưa.
+            tilemaps = GetComponentsInChildren<Tilemap>(true); // Thu thập tất cả Tilemap con của phòng để đổi màu xem trước.
 
-        foreach (Collider2D col in colliders)
+        foreach (Collider2D col in colliders) // Duyệt qua từng Collider2D có trong cấu trúc của mảnh phòng.
         {
-            if (col == null)
-                continue;
+            if (col == null) // Kiểm tra đề phòng phần tử collider trong mảng bị rỗng.
+                continue; // Bỏ qua phần tử null và chuyển sang collider tiếp theo.
 
-            if (col == placementBounds)
+            if (col == placementBounds) // Kiểm tra xem collider đang xét có phải vùng ranh giới kiểm tra va chạm không.
             {
                 col.enabled = false;
                 continue;

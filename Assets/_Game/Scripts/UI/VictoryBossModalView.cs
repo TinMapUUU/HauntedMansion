@@ -66,36 +66,36 @@ namespace HauntedMansion.UI
         private Coroutine unsealAnimCoroutine;
 
         public GameObject ManiacVictoryPanel => maniacRefs != null ? maniacRefs.overlayRoot : null;
-        public GameObject GhostVictoryPanel => ghostRefs != null ? ghostRefs.overlayRoot : null;
-        public VictoryStep CurrentStep => currentStep;
-        public bool IsManiacVictoryVisible => maniacRefs != null && maniacRefs.overlayRoot != null && maniacRefs.overlayRoot.activeSelf;
-        public bool IsGhostVictoryVisible => ghostRefs != null && ghostRefs.overlayRoot != null && ghostRefs.overlayRoot.activeSelf;
-        public bool IsAnyBossVictoryVisible => IsManiacVictoryVisible || IsGhostVictoryVisible;
-        public bool IsCelebrationStepVisible => IsAnyBossVictoryVisible && currentStep == VictoryStep.Celebration;
-        public bool IsBossDossierStepVisible => IsAnyBossVictoryVisible && currentStep == VictoryStep.BossDossier;
-        public Sprite ManiacArtworkSprite => maniacRefs != null && maniacRefs.artImage != null ? maniacRefs.artImage.sprite : null;
-        public Sprite GhostArtworkSprite => ghostRefs != null && ghostRefs.artImage != null ? ghostRefs.artImage.sprite : null;
-        public string ManiacDisplayedDossierText => maniacRefs != null ? (maniacRefs.combinedDossierText ?? "") : "";
-        public string GhostDisplayedDossierText => ghostRefs != null ? (ghostRefs.combinedDossierText ?? "") : "";
-        public string ActiveDisplayedDossierText =>
-            IsGhostVictoryVisible ? GhostDisplayedDossierText :
-            (IsManiacVictoryVisible ? ManiacDisplayedDossierText : "");
+        public GameObject GhostVictoryPanel => ghostRefs != null ? ghostRefs.overlayRoot : null; // Trả về GameObject panel chiến thắng Boss Ghost hoặc null nếu chưa khởi tạo.
+        public VictoryStep CurrentStep => currentStep; // Cho biết bước hiện tại của màn hình thắng là chúc mừng hay hồ sơ Boss.
+        public bool IsManiacVictoryVisible => maniacRefs != null && maniacRefs.overlayRoot != null && maniacRefs.overlayRoot.activeSelf; // Kiểm tra xem giao diện chiến thắng kịch bản Maniac có đang bật không.
+        public bool IsGhostVictoryVisible => ghostRefs != null && ghostRefs.overlayRoot != null && ghostRefs.overlayRoot.activeSelf; // Kiểm tra xem giao diện chiến thắng kịch bản Ghost có đang bật không.
+        public bool IsAnyBossVictoryVisible => IsManiacVictoryVisible || IsGhostVictoryVisible; // Kiểm tra xem có bất kỳ màn hình chiến thắng Boss nào đang hiển thị không.
+        public bool IsCelebrationStepVisible => IsAnyBossVictoryVisible && currentStep == VictoryStep.Celebration; // Kiểm tra người chơi có đang xem bước chúc mừng chiến thắng hay không.
+        public bool IsBossDossierStepVisible => IsAnyBossVictoryVisible && currentStep == VictoryStep.BossDossier; // Kiểm tra người chơi có đang xem trang chi tiết hồ sơ Boss hay không.
+        public Sprite ManiacArtworkSprite => maniacRefs != null && maniacRefs.artImage != null ? maniacRefs.artImage.sprite : null; // Lấy ảnh minh họa Boss Maniac đang hiển thị trên giao diện chiến thắng.
+        public Sprite GhostArtworkSprite => ghostRefs != null && ghostRefs.artImage != null ? ghostRefs.artImage.sprite : null; // Lấy ảnh minh họa Boss Ghost đang hiển thị trên giao diện chiến thắng.
+        public string ManiacDisplayedDossierText => maniacRefs != null ? (maniacRefs.combinedDossierText ?? "") : ""; // Lấy toàn bộ văn bản hồ sơ Boss Maniac đã ghép để hiển thị hoặc kiểm thử.
+        public string GhostDisplayedDossierText => ghostRefs != null ? (ghostRefs.combinedDossierText ?? "") : ""; // Lấy toàn bộ văn bản hồ sơ Boss Ghost đã ghép để hiển thị hoặc kiểm thử.
+        public string ActiveDisplayedDossierText => // Trả về nội dung hồ sơ Boss tương ứng với màn chiến thắng đang mở.
+            IsGhostVictoryVisible ? GhostDisplayedDossierText : // Nếu đang mở màn thắng Ghost thì lấy văn bản hồ sơ của Ghost.
+            (IsManiacVictoryVisible ? ManiacDisplayedDossierText : ""); // Ngược lại nếu đang mở màn thắng Maniac thì lấy hồ sơ Maniac, hoặc rỗng.
 
-        public void Initialize(Transform canvasParent, TMP_FontAsset font, Action onPlayAgain, Action onReturnToMainMenu = null)
+        public void Initialize(Transform canvasParent, TMP_FontAsset font, Action onPlayAgain, Action onReturnToMainMenu = null) // Hàm khởi tạo sẵn hai panel chiến thắng riêng cho kịch bản Maniac và Ghost
         {
-            if (maniacRefs != null && ghostRefs != null)
-                return;
+            if (maniacRefs != null && ghostRefs != null) // Kiểm tra nếu cả hai panel chiến thắng đã được dựng từ trước
+                return; // Thoát sớm để tránh tạo trùng lặp UI trên Canvas
 
-            TMP_FontAsset activeFont = font != null ? font : TMP_Settings.defaultFontAsset;
+            TMP_FontAsset activeFont = font != null ? font : TMP_Settings.defaultFontAsset; // Dùng font truyền vào, nếu bị null thì lấy font mặc định của TextMeshPro
 
-            maniacRefs = BuildBossVictoryModal(
-                canvasParent,
-                "VictoryPanel_ManiacBoss",
-                ScenarioType.Maniac,
-                activeFont,
-                frameColor: new Color(0.78f, 0.56f, 0.24f, 1f),
-                bgColor: new Color(0.20f, 0.05f, 0.08f, 0.97f),
-                accentBgColor: new Color(0.68f, 0.14f, 0.18f, 1f),
+            maniacRefs = BuildBossVictoryModal( // Gọi hàm dựng panel chiến thắng cho Boss Maniac với các tham số màu sắc sau
+                canvasParent, // Transform của Canvas cha chứa bảng thông báo chiến thắng
+                "VictoryPanel_ManiacBoss", // Tên GameObject của panel chiến thắng Maniac trong cây Hierarchy
+                ScenarioType.Maniac, // Truyền loại kịch bản Maniac để hiển thị đúng nội dung hồ sơ vụ án
+                activeFont, // Font chữ dùng cho toàn bộ tiêu đề và văn bản trên panel
+                frameColor: new Color(0.78f, 0.56f, 0.24f, 1f), // Màu viền khung vàng đồng cổ điển cho hồ sơ phá án Maniac
+                bgColor: new Color(0.20f, 0.05f, 0.08f, 0.97f), // Màu nền đỏ sẫm gần như đục tạo không khí vụ án đẫm máu
+                accentBgColor: new Color(0.68f, 0.14f, 0.18f, 1f), // Màu nhấn đỏ tươi cho dải tiêu đề và phần trang trí nổi bật
                 cardBgColor: new Color(0.12f, 0.03f, 0.05f, 0.96f),
                 headerTitle: "CHIẾN THẮNG — KẺ SÁT NHÂN BỊ HẠ GỤC",
                 stampLabel: "HỒ SƠ MẬT: VỤ ÁN KHÉP LẠI",

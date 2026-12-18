@@ -316,21 +316,21 @@ namespace HauntedMansion.UI
                 return;
             }
 
-            if (Keyboard.current != null &&
-                (Keyboard.current.spaceKey.wasPressedThisFrame ||
-                 Keyboard.current.enterKey.wasPressedThisFrame ||
-                 Keyboard.current.escapeKey.wasPressedThisFrame))
+            if (Keyboard.current != null && // Kiểm tra bàn phím khả dụng qua Unity Input System mới để xử lý skip:
+                (Keyboard.current.spaceKey.wasPressedThisFrame || // Khi người chơi vừa nhấn phím Space trong khung hình này,
+                 Keyboard.current.enterKey.wasPressedThisFrame || // Hoặc vừa nhấn phím Enter để xác nhận nhanh,
+                 Keyboard.current.escapeKey.wasPressedThisFrame)) // Hoặc vừa nhấn phím Escape để đóng khay xúc xắc.
             {
-                if (Keyboard.current.escapeKey.wasPressedThisFrame)
-                    ModalInputLock.MarkEscapeConsumedThisFrame();
-                HandleSkipOrDismissClick();
+                if (Keyboard.current.escapeKey.wasPressedThisFrame) // Kiểm tra riêng trường hợp người chơi dùng phím Escape để đóng.
+                    ModalInputLock.MarkEscapeConsumedThisFrame(); // Đánh dấu phím Esc đã được tiêu thụ để Pause Menu không mở đè cùng frame.
+                HandleSkipOrDismissClick(); // Thực thi logic tua nhanh kết quả tung hoặc đóng bảng xúc xắc.
             }
         }
 
-        private void UpdateHoldToShakeInput()
+        private void UpdateHoldToShakeInput() // Hàm đọc thao tác giữ chuột/Space để lắc và thả ra để ném xúc xắc.
         {
-            bool spacePressedThisFrame = Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame;
-            bool spaceHeld = Keyboard.current != null && Keyboard.current.spaceKey.isPressed;
+            bool spacePressedThisFrame = Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame; // Ghi nhận khoảnh khắc người chơi bắt đầu nhấn giữ phím Space.
+            bool spaceHeld = Keyboard.current != null && Keyboard.current.spaceKey.isPressed; // Theo dõi trạng thái phím Space đang được giữ liên tục để tích lực lắc.
             bool enterPressedThisFrame = Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame;
             bool mousePressedThisFrame = Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
             bool mouseHeld = Mouse.current != null && Mouse.current.leftButton.isPressed;

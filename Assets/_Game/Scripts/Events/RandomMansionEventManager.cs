@@ -162,20 +162,20 @@ namespace HauntedMansion.Events
         /// Called when Player enters a room. Rolls ~38% chance on first entry of non-Foyer rooms
         /// to launch one of the 4 unique ambush cards (never overlapping existing modals).
         /// </summary>
-        public bool TryTriggerOnRoomEntry(
-            RoomZone enteredRoom,
-            PlayerStats playerStats = null,
-            InventoryManager inventory = null,
-            float? forcedRollValue = null)
+        public bool TryTriggerOnRoomEntry( // Hàm thử tung xác suất kích hoạt thẻ sự kiện ngẫu nhiên khi bước vào phòng mới.
+            RoomZone enteredRoom, // Tham số phòng mà người chơi vừa đặt chân vào.
+            PlayerStats playerStats = null, // Tham chiếu chỉ số người chơi để áp dụng thưởng hoặc trừ máu/tinh thần.
+            InventoryManager inventory = null, // Tham chiếu túi đồ để kiểm tra vật phẩm hỗ trợ nếu thẻ sự kiện cần.
+            float? forcedRollValue = null) // Giá trị tung ép buộc dùng cho unit test kiểm thử kết quả cố định.
         {
-            if (enteredRoom == null || enteredRoom.IsSafeFoyerZone)
-                return false;
+            if (enteredRoom == null || enteredRoom.IsSafeFoyerZone) // Bỏ qua nếu phòng không hợp lệ hoặc là khu vực Sảnh an toàn.
+                return false; // Trả về false để không kích hoạt sự kiện tại vùng an toàn.
 
-            if (drawnCards.Count >= MaxCardsPerRun)
-                return false;
+            if (drawnCards.Count >= MaxCardsPerRun) // Kiểm tra số thẻ sự kiện đã rút trong ván đã đạt giới hạn chưa.
+                return false; // Không rút thêm thẻ nữa nếu đã dùng hết hạn mức của một ván.
 
-            if (ModalInputLock.IsAnyModalOpen)
-                return false;
+            if (ModalInputLock.IsAnyModalOpen) // Kiểm tra xem hiện có hộp thoại UI nào khác đang mở chồng lên không.
+                return false; // Từ chối kích hoạt thẻ để tránh nhiều popup đè lên nhau cùng lúc.
 
             if (GameManager.Instance != null &&
                 (GameManager.Instance.CurrentPhase == GamePhase.GameOver ||

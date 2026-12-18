@@ -1,20 +1,20 @@
 using UnityEngine;
 
-public class CameraFollow : MonoBehaviour
+public class CameraFollow : MonoBehaviour // Lớp điều khiển camera đi theo Player mượt mà, hỗ trợ zoom và rung màn hình
 {
-    [SerializeField] private Transform target;
-    [SerializeField] private float smoothSpeed = 8f;
-    [SerializeField] private float zoomSmoothSpeed = 6f;
-    [SerializeField] private float defaultOrthoSize = 8f;
+    [SerializeField] private Transform target; // Transform mục tiêu (thường là Player) mà camera sẽ bám theo
+    [SerializeField] private float smoothSpeed = 8f; // Tốc độ nội suy bám theo vị trí mục tiêu (càng lớn camera bám càng nhanh)
+    [SerializeField] private float zoomSmoothSpeed = 6f; // Tốc độ chuyển đổi mượt khi thay đổi mức phóng to hoặc thu nhỏ camera
+    [SerializeField] private float defaultOrthoSize = 8f; // Kích thước góc nhìn Orthographic mặc định của camera 2D (8 đơn vị)
 
-    private Camera cachedCamera;
-    private bool previewFocusActive = false;
-    private Vector3 previewFocusCenter = Vector3.zero;
-    private float previewRoomWeight = 0.75f;
-    private float targetOrthoSize = 8f;
+    private Camera cachedCamera; // Biến lưu sẵn Camera để không phải gọi GetComponent lặp lại mỗi khung hình
+    private bool previewFocusActive = false; // Cờ báo camera đang tạm lia sang vùng phòng mới khi xem trước đặt phòng
+    private Vector3 previewFocusCenter = Vector3.zero; // Tọa độ tâm phòng đang xem trước để camera hướng nhẹ sang đó
+    private float previewRoomWeight = 0.75f; // Trọng số pha trộn giữa Player và phòng preview (nghiêng 75% về phòng mới)
+    private float targetOrthoSize = 8f; // Kích thước Orthographic mục tiêu mà camera đang dần thu phóng tới
 
-    private float shakeTimer = 0f;
-    private float shakeDuration = 0f;
+    private float shakeTimer = 0f; // Bộ đếm thời gian còn lại của hiệu ứng rung camera khi trúng đòn hoặc sập bẫy
+    private float shakeDuration = 0f; // Tổng thời lượng ban đầu của đợt rung màn hình để tính tỉ lệ giảm rung dần
     private float shakeMagnitude = 0f;
     private Vector3 activeShakeOffset = Vector3.zero;
 

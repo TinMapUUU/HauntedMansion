@@ -15,22 +15,22 @@ public class RoomPlacementManager : MonoBehaviour
 
     [Header("Room Deck & Limits")]
     [Tooltip("Total rooms in the game including starting foyer (default 11: Foyer + 10 deck rooms).")]
-    [SerializeField] private int maxTotalRooms = 11;
-    [SerializeField] private RoomDefinition[] roomDeck;
+    [SerializeField] private int maxTotalRooms = 11; // Giới hạn tổng số phòng tối đa trong dinh thự (gồm 1 sảnh và 10 phòng mở).
+    [SerializeField] private RoomDefinition[] roomDeck; // Bộ bài dữ liệu các phòng dùng để bốc ngẫu nhiên khi mở cửa.
 
-    [Header("Preview Camera Focus")]
-    [SerializeField] private float previewCameraOrthoSize = 10.0f;
-    [SerializeField] private float previewCameraRoomWeight = 0.75f;
+    [Header("Preview Camera Focus")] // Nhóm thông số điều chỉnh camera khi xem trước đặt phòng mới.
+    [SerializeField] private float previewCameraOrthoSize = 10.0f; // Kích thước thu phóng camera (ortho size) để bao quát cả phòng preview.
+    [SerializeField] private float previewCameraRoomWeight = 0.75f; // Trọng số kéo góc nhìn camera nghiêng về tâm phòng đang xem trước.
 
-    [Header("Grid & Dimensions")]
-    [Tooltip("Distance from door threshold to room center (exact: 7.0m for 14x14 room).")]
-    [SerializeField] private float doorSnapDistance = 7.0f;
+    [Header("Grid & Dimensions")] // Nhóm thông số kích thước chuẩn của lưới đặt phòng.
+    [Tooltip("Distance from door threshold to room center (exact: 7.0m for 14x14 room).")] // Chú thích: khoảng cách từ ngưỡng cửa tới tâm phòng đúng bằng 7m cho ô 14x14.
+    [SerializeField] private float doorSnapDistance = 7.0f; // Khoảng cách chuẩn 7m để căn tâm phòng nối khít với ngưỡng cửa.
 
-    [Header("Dead End Walls")]
-    [SerializeField] private Sprite deadEndWallSprite;
+    [Header("Dead End Walls")] // Nhóm cấu hình tài nguyên tường bít cho các cửa cụt.
+    [SerializeField] private Sprite deadEndWallSprite; // Sprite tường gạch dùng để bịt kín những cánh cửa trở thành ngõ cụt.
 
-    [Header("Item Pickups")]
-    [SerializeField] private ItemPickup pistolPrefab;
+    [Header("Item Pickups")] // Nhóm tham chiếu prefab vật phẩm sẽ sinh tự động trong phòng tương ứng.
+    [SerializeField] private ItemPickup pistolPrefab; // Prefab khẩu Súng lục sẽ xuất hiện tại phòng Kho Vũ Khí (Armory).
     [SerializeField] private ItemPickup armorPrefab;
     [SerializeField] private ItemPickup shoesPrefab;
 
@@ -130,22 +130,22 @@ public class RoomPlacementManager : MonoBehaviour
         // 3 Normal rooms (1 Library, 2 other rooms)
         EnsureCanonicalDeckPools(itemRooms, eventRooms, normalRooms, fallbackPrefab);
 
-        // Shuffle individual sub-pools
-        ShuffleList(itemRooms);
-        ShuffleList(eventRooms);
-        ShuffleList(normalRooms);
+        // Xáo trộn ngẫu nhiên từng nhóm phòng riêng biệt trước khi ghép bộ bài.
+        ShuffleList(itemRooms); // Xáo trộn ngẫu nhiên thứ tự danh sách phòng chứa vật phẩm trang bị.
+        ShuffleList(eventRooms); // Xáo trộn thứ tự các phòng chứa sự kiện ngẫu nhiên.
+        ShuffleList(normalRooms); // Xáo trộn thứ tự các phòng hành lang hoặc phòng thường.
 
-        // Guarantee early appearance: within first 6-8 rooms, player gets gun/item and event rooms!
-        // Target 9 deck rooms = 3 Item, 3 Event, 3 Normal.
-        // First batch (slots 0..4): 1 Item (prioritize Gun room), 2 Events, 2 Normal
-        // Second batch (remaining): remaining Items, Events, Normals.
-        List<RoomDefinition> weightedDeck = new List<RoomDefinition>();
+        // Đảm bảo trong 6-8 phòng đầu, người chơi sớm gặp phòng súng, đồ và sự kiện.
+        // Mục tiêu bộ bài 9 phòng gồm 3 phòng Đồ, 3 phòng Sự kiện và 3 phòng Thường.
+        // Lượt đầu từ ô 0 đến 4 gồm 1 Đồ ưu tiên Súng, 2 Sự kiện, 2 Thường.
+        // Lượt thứ hai chứa các phòng Đồ, Sự kiện và phòng Thường còn lại.
+        List<RoomDefinition> weightedDeck = new List<RoomDefinition>(); // Tạo danh sách bộ bài phòng có trọng số để chia theo từng giai đoạn.
 
-        // 1. Prioritize Gun room in early batch
-        RoomDefinition gunRoom = itemRooms.Find(r => r.isGunRoom);
-        if (gunRoom != null)
+        // Bước 1: Ưu tiên đưa phòng chứa Súng vào nhóm rút sớm.
+        RoomDefinition gunRoom = itemRooms.Find(r => r.isGunRoom); // Tìm phòng được đánh dấu là phòng chứa Súng trong nhóm phòng vật phẩm.
+        if (gunRoom != null) // Kiểm tra xem danh sách có tìm thấy phòng chứa Súng hợp lệ không.
         {
-            weightedDeck.Add(gunRoom);
+            weightedDeck.Add(gunRoom); // Thêm phòng Súng vào vị trí ưu tiên đầu tiên của bộ bài trọng số.
             itemRooms.Remove(gunRoom);
         }
         else if (itemRooms.Count > 0)
@@ -369,19 +369,19 @@ public class RoomPlacementManager : MonoBehaviour
     // BEGIN PLACEMENT
     // =========================================================
 
-    public void BeginPlacement(ExplorationDoor door)
+    public void BeginPlacement(ExplorationDoor door) // Hàm bắt đầu chế độ xem trước và đặt phòng mới từ cánh cửa đang chọn
     {
-        if (isPlacing)
-            return;
+        if (isPlacing) // Kiểm tra hệ thống có đang trong quá trình đặt một phòng khác hay không
+            return; // Dừng lại để tránh mở chồng hai phiên đặt phòng cùng lúc
 
-        if (door.IsExplored)
-            return;
+        if (door.IsExplored) // Kiểm tra cánh cửa này đã được mở và nối phòng từ trước chưa
+            return; // Thoát hàm vì cửa đã khám phá rồi, không thể đặt thêm phòng
 
-        if (placedRoomsCount >= maxTotalRooms)
+        if (placedRoomsCount >= maxTotalRooms) // Kiểm tra tổng số phòng đã đặt có đạt giới hạn tối đa (11 phòng) chưa
         {
-            Debug.LogWarning("[RoomPlacementManager] Mansion capacity reached! Cannot place more rooms.");
-            TriggerMansionLockdown();
-            return;
+            Debug.LogWarning("[RoomPlacementManager] Mansion capacity reached! Cannot place more rooms."); // Cảnh báo trên Console rằng dinh thự đã đủ phòng, không thể mở thêm
+            TriggerMansionLockdown(); // Kích hoạt phong tỏa dinh thự khi bản đồ đạt giới hạn sức chứa
+            return; // Kết thúc hàm ngay, không tạo bản xem trước phòng mới nữa
         }
 
         activeDoor = door;
@@ -445,20 +445,20 @@ public class RoomPlacementManager : MonoBehaviour
         }
     }
 
-    private void SnapPreviewToDoor()
+    private void SnapPreviewToDoor() // Hàm hít khớp phòng xem trước sao cho cửa đối diện nối liền cửa đang mở.
     {
-        DoorMarker matchingDoor = previewRoom.GetDoorFacing(Opposite(entranceDirection));
-        if (matchingDoor != null)
+        DoorMarker matchingDoor = previewRoom.GetDoorFacing(Opposite(entranceDirection)); // Tìm cửa trên phòng preview quay ngược hướng với cửa vừa mở.
+        if (matchingDoor != null) // Kiểm tra nếu phòng xem trước có cửa khớp hướng để nối trực tiếp.
         {
-            previewRoom.transform.position += activeDoor.transform.position - matchingDoor.transform.position;
-            return;
+            previewRoom.transform.position += activeDoor.transform.position - matchingDoor.transform.position; // Dịch chuyển phòng preview để hai điểm cửa trùng khít nhau hoàn toàn.
+            return; // Kết thúc hàm ngay sau khi ghép khớp hai cửa thành công.
         }
 
-        Vector3 targetCenter = activeDoor.transform.position + (Vector3)(DirectionToVector(entranceDirection) * doorSnapDistance);
-        previewRoom.transform.position += targetCenter - previewRoom.GetVisualCenter();
+        Vector3 targetCenter = activeDoor.transform.position + (Vector3)(DirectionToVector(entranceDirection) * doorSnapDistance); // Dự phòng: tính tọa độ tâm phòng cách cửa một đoạn doorSnapDistance (7m).
+        previewRoom.transform.position += targetCenter - previewRoom.GetVisualCenter(); // Dịch tâm hiển thị của phòng preview trùng với tọa độ tâm lưới chuẩn.
     }
 
-    public RoomDefinition GetRoomForDoor(ExplorationDoor door)
+    public RoomDefinition GetRoomForDoor(ExplorationDoor door) // Hàm tra cứu mẫu phòng đã được bốc sẵn cho một cánh cửa.
     {
         if (door == null)
             return null;
@@ -966,20 +966,20 @@ public class RoomPlacementManager : MonoBehaviour
     /// <summary>
     /// When the 10th room is placed, automatically seals all remaining open exploration doors into solid walls.
     /// </summary>
-    public void TriggerMansionLockdown()
+    public void TriggerMansionLockdown() // Hàm phong tỏa dinh thự, biến mọi cửa chưa mở thành tường gạch kín.
     {
-        if (isLockdownTriggered)
-            return;
+        if (isLockdownTriggered) // Kiểm tra cờ để chắc chắn lệnh phong tỏa chỉ chạy đúng một lần.
+            return; // Thoát sớm nếu dinh thự đã được phong tỏa từ trước.
 
-        isLockdownTriggered = true;
-        isLockdownInProgress = true;
-        Debug.LogWarning("[RoomPlacementManager] *** MANSION LOCKDOWN TRIGGERED *** All open doors are now sealed into solid brick walls.");
+        isLockdownTriggered = true; // Đánh dấu đã kích hoạt phong tỏa dinh thự vĩnh viễn trong ván.
+        isLockdownInProgress = true; // Bật cờ đang xử lý phong tỏa để khóa thao tác mở cửa song song.
+        Debug.LogWarning("[RoomPlacementManager] *** MANSION LOCKDOWN TRIGGERED *** All open doors are now sealed into solid brick walls."); // Ghi log cảnh báo báo hiệu sự kiện phong tỏa toàn bộ cửa mở.
 
-        ExplorationDoor[] allDoors = FindObjectsByType<ExplorationDoor>();
-        int sealedCount = 0;
-        foreach (var door in allDoors)
+        ExplorationDoor[] allDoors = FindObjectsByType<ExplorationDoor>(); // Quét toàn bộ các cửa khám phá đang tồn tại trong dinh thự.
+        int sealedCount = 0; // Khởi tạo biến đếm số lượng cửa đã bị bịt kín thành công.
+        foreach (var door in allDoors) // Duyệt qua từng cánh cửa tìm được trong danh sách.
         {
-            if (!door.IsExplored)
+            if (!door.IsExplored) // Chỉ xử lý những cánh cửa vẫn chưa được người chơi mở ra.
             {
                 ReleaseReservedRoom(door);
                 door.SealAsDeadEnd();
@@ -996,20 +996,20 @@ public class RoomPlacementManager : MonoBehaviour
     // CANCEL PLACEMENT
     // =========================================================
 
-    public void CancelPlacement()
+    public void CancelPlacement() // Hàm hủy quá trình đặt phòng mới và dọn sạch bản xem trước
     {
-        if (!isPlacing)
-            return;
+        if (!isPlacing) // Kiểm tra xem người chơi có đang ở chế độ chọn vị trí đặt phòng
+            return; // Nếu chưa ở chế độ đặt phòng thì thoát hàm ngay lập tức
 
-        if (previewRoom != null)
+        if (previewRoom != null) // Kiểm tra đối tượng phòng xem trước (preview) có đang tồn tại trong scene
         {
-            Destroy(previewRoom.gameObject);
+            Destroy(previewRoom.gameObject); // Hủy GameObject phòng xem trước để không còn hiển thị bóng mờ trên lưới
         }
 
-        activeDoor = null;
-        previewRoom = null;
-        activeRoomDefinition = null;
-        isPlacing = false;
+        activeDoor = null; // Xóa tham chiếu đến cánh cửa đang chờ mở để đặt phòng mới
+        previewRoom = null; // Đưa biến giữ bản xem trước về null tránh giữ tham chiếu rác
+        activeRoomDefinition = null; // Xóa dữ liệu định nghĩa của lá phòng vừa rút khỏi phiên đặt hiện tại
+        isPlacing = false; // Tắt cờ trạng thái đặt phòng để trả lại quyền điều khiển bình thường
 
         PlayerMovement playerMovement = FindAnyObjectByType<PlayerMovement>();
         if (playerMovement != null)

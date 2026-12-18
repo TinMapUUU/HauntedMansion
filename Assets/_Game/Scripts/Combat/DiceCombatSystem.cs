@@ -47,20 +47,20 @@ namespace HauntedMansion.Combat
 
         public bool IsExecutingPlayModeDuel { get; private set; }
 
-        public event Action<DuelResult> OnDuelCompleted;
+        public event Action<DuelResult> OnDuelCompleted; // Sự kiện phát ra kết quả chi tiết sau khi kết thúc một pha đấu xúc xắc
 
-        public static void SetInstance(DiceCombatSystem instance)
+        public static void SetInstance(DiceCombatSystem instance) // Hàm cho phép gán lại Singleton Instance từ ngoài để hỗ trợ test
         {
-            Instance = instance;
+            Instance = instance; // Cập nhật biến tĩnh Instance trỏ tới đối tượng DiceCombatSystem chỉ định
         }
 
-        private void Awake()
+        private void Awake() // Hàm vòng đời Unity chạy lúc khởi tạo để thiết lập mẫu Singleton
         {
-            if (Instance == null)
+            if (Instance == null) // Kiểm tra nếu chưa có thực thể DiceCombatSystem nào được gán
             {
-                Instance = this;
+                Instance = this; // Gán chính component này làm Singleton duy nhất quản lý giao tranh
             }
-            else if (Instance != this)
+            else if (Instance != this) // Ngược lại, nếu đã tồn tại một Singleton khác không phải đối tượng này
             {
                 Destroy(gameObject);
             }
@@ -286,21 +286,21 @@ namespace HauntedMansion.Combat
                     }
                     else
                     {
-                        RoomZone retreatRoom = activeGraph.PushMonsterBack(monster.CurrentRoom, playerRoom, 2, out bool isDeadEnd);
-                        result.pushedBackToRoom = retreatRoom;
-                        monster.SetCurrentRoom(retreatRoom);
+                        RoomZone retreatRoom = activeGraph.PushMonsterBack(monster.CurrentRoom, playerRoom, 2, out bool isDeadEnd); // Dùng đồ thị BFS đẩy lùi quái xa Player 2 phòng và kiểm tra ngõ cụt
+                        result.pushedBackToRoom = retreatRoom; // Lưu lại phòng đích mà quái bị đẩy tới vào kết quả giao tranh
+                        monster.SetCurrentRoom(retreatRoom); // Cập nhật vị trí phòng hiện tại của quái sang phòng vừa bị đẩy lùi
 
-                        if (isDeadEnd)
+                        if (isDeadEnd) // Kiểm tra quái có bị ép lùi vào đường cụt không thể lùi tiếp không
                         {
-                            monster.Stun(1);
-                            result.monsterStunned = true;
+                            monster.Stun(1); // Làm choáng quái 1 lượt vì bị đẩy lùi đụng tường ngõ cụt
+                            result.monsterStunned = true; // Đánh dấu cờ quái bị choáng vào kết quả để thông báo cho người chơi
                         }
                     }
                 }
 
-                bool stunnedInPlaceWineCellar = isAmbush &&
-                                                mType == MonsterType.Maniac &&
-                                                result.monsterStunned &&
+                bool stunnedInPlaceWineCellar = isAmbush && // Xác định trường hợp đẩy lùi pha tập kích làm Maniac choáng ngay tại Hầm Rượu
+                                                mType == MonsterType.Maniac && // kiểm tra đúng là đối thủ Boss Maniac (Kẻ Sát Nhân)
+                                                result.monsterStunned && // và kết quả giao tranh vừa làm quái rơi vào trạng thái bị choáng
                                                 result.pushedBackToRoom == playerRoom;
 
                 string pushNote = stunnedInPlaceWineCellar

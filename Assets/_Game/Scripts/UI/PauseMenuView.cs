@@ -14,20 +14,20 @@ namespace HauntedMansion.UI
     /// - Never intercepts [Esc] when cancelling room placement or closing QuestBook, Minimap, EventLetter, DiceTray, or RangedPrompt.
     /// - Embeds AudioSettingsPanelView, Restart, and Return to Main Menu.
     /// </summary>
-    public class PauseMenuView : MonoBehaviour
+    public class PauseMenuView : MonoBehaviour // Lớp quản lý giao diện Menu Tạm Dừng (Esc) và các nút điều hướng trong trận.
     {
-        public const string PauseModalId = "PauseMenu";
+        public const string PauseModalId = "PauseMenu"; // Định danh duy nhất để đăng ký khóa nhập liệu với ModalInputLock.
 
-        private GameObject overlayRoot;
-        private GameObject menuCardRoot;
-        private AudioSettingsPanelView audioSettingsView;
-        private Button hudMenuButton;
+        private GameObject overlayRoot; // Gốc lớp phủ nền tối làm mờ toàn màn hình khi tạm dừng.
+        private GameObject menuCardRoot; // Khung thẻ chứa các nút Tiếp tục, Cài đặt âm thanh, Chơi lại và Menu chính.
+        private AudioSettingsPanelView audioSettingsView; // Panel chỉnh âm lượng Master, nhạc nền BGM và hiệu ứng SFX lồng bên trong.
+        private Button hudMenuButton; // Nút bấm nhỏ trên góc HUD giúp mở Pause Menu bằng chuột.
 
-        private Action onRestart;
-        private Action onReturnToMainMenu;
-        private bool isOpen = false;
+        private Action onRestart; // Hàm callback gọi lại khi người chơi chọn chơi lại ván mới.
+        private Action onReturnToMainMenu; // Hàm callback gọi lại khi người chơi chọn thoát về màn hình chính.
+        private bool isOpen = false; // Biến cờ theo dõi trạng thái Pause Menu hiện đang đóng hay mở.
 
-        public bool IsOpen => isOpen && overlayRoot != null && overlayRoot.activeSelf;
+        public bool IsOpen => isOpen && overlayRoot != null && overlayRoot.activeSelf; // Kiểm tra chính xác menu có vừa mở cờ logic vừa đang hiển thị thật không.
 
         public void Initialize(Transform canvasParent, TMP_FontAsset font, Action restartCb, Action returnMainMenuCb)
         {

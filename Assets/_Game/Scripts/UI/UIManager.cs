@@ -1136,20 +1136,20 @@ namespace HauntedMansion.UI
             }
         }
 
-        private void HandleDuelCompleted(DuelResult result)
+        private void HandleDuelCompleted(DuelResult result) // Xử lý hiển thị kết quả và thông báo sau khi kết thúc một pha giao chiến.
         {
-            lastDuelResult = result;
-            showDuelResult = true;
-            duelResultTimer = 4.0f;
+            lastDuelResult = result; // Lưu kết quả trận đấu vừa diễn ra để giao diện có thể vẽ lại.
+            showDuelResult = true; // Bật cờ cho phép hiển thị bảng tóm tắt kết quả giao chiến.
+            duelResultTimer = 4.0f; // Đặt thời gian đếm ngược hiển thị thông báo kết quả là 4 giây.
 
-            bool lethalOutcome = result.monsterDefeated || result.playerDefeated;
-            bool gameEnded = GameManager.Instance != null &&
-                             (GameManager.Instance.CurrentPhase == GamePhase.GameOver ||
-                              GameManager.Instance.CurrentPhase == GamePhase.Victory);
+            bool lethalOutcome = result.monsterDefeated || result.playerDefeated; // Kiểm tra xem trận giao chiến vừa rồi có làm quái hoặc người chơi gục không.
+            bool gameEnded = GameManager.Instance != null && // Bắt đầu kiểm tra xem ván chơi đã kết thúc hẳn hay chưa.
+                             (GameManager.Instance.CurrentPhase == GamePhase.GameOver || // Kiểm tra trạng thái hiện tại của game có phải là Thua cuộc (GameOver) không.
+                              GameManager.Instance.CurrentPhase == GamePhase.Victory); // Hoặc trạng thái game đã chuyển sang Chiến thắng (Victory) hay chưa.
 
-            if (!gameEnded || lethalOutcome)
+            if (!gameEnded || lethalOutcome) // Chỉ hiện banner kết quả nếu game chưa kết thúc hoặc có bên bị hạ gục.
             {
-                ShowBanner(result.message, 4.0f);
+                ShowBanner(result.message, 4.0f); // Hiện thanh banner thông báo diễn biến trận đấu lên màn hình trong 4 giây.
             }
 
             // 2-Beat Combat Flow:

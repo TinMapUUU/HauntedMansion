@@ -11,22 +11,22 @@ namespace HauntedMansion.Scenario
     /// Blinking Trap Locking Pin ("Chốt Khóa Mồi Bẫy") spawned in Armory or Kitchen when Maniac Haunt starts.
     /// Player MUST collect this pin before pulling the Wine Cellar chandelier lever!
     /// </summary>
-    [RequireComponent(typeof(Collider2D))]
-    public class TrapLockingPinPickup : MonoBehaviour
+    [RequireComponent(typeof(Collider2D))] // Bắt buộc vật phẩm Chốt Khóa Bẫy phải có Collider2D để nhận diện phạm vi nhặt.
+    public class TrapLockingPinPickup : MonoBehaviour // Lớp xử lý nhặt Chốt Khóa Đèn Chùm dùng kích hoạt bẫy Hầm Rượu.
     {
-        private static Sprite sharedPinSprite;
+        private static Sprite sharedPinSprite; // Lưu đệm sprite chốt khóa vẽ bằng code để dùng chung không tạo lại.
 
-        private RoomZone hostRoom;
-        private SpriteRenderer iconRenderer;
-        private Light2D glowLight;
-        private bool playerInRange = false;
-        private bool isCollected = false;
-        private Vector3 baseLocalPos;
+        private RoomZone hostRoom; // Lưu phòng mà chốt khóa bẫy đang được đặt bên trong.
+        private SpriteRenderer iconRenderer; // Thành phần vẽ biểu tượng chốt khóa trên màn hình.
+        private Light2D glowLight; // Đèn 2D phát sáng nhẹ giúp người chơi dễ nhận ra chốt khóa.
+        private bool playerInRange = false; // Cờ đánh dấu người chơi hiện đang đứng trong tầm nhấn E nhặt chốt.
+        private bool isCollected = false; // Cờ đánh dấu chốt khóa đã được nhặt hay chưa để tránh nhặt hai lần.
+        private Vector3 baseLocalPos; // Lưu tọa độ gốc để tạo hiệu ứng nhấp nhô quanh vị trí ban đầu.
 
-        public RoomZone HostRoom => hostRoom;
-        public bool IsCollected => isCollected;
-        public static int LastCollectedFrame { get; private set; } = -1;
-        public static void ResetStaticInteractState() => LastCollectedFrame = -1;
+        public RoomZone HostRoom => hostRoom; // Cho phép bên ngoài đọc phòng chứa chốt khóa hiện tại.
+        public bool IsCollected => isCollected; // Cho phép kiểm tra trạng thái chốt khóa đã được thu thập chưa.
+        public static int LastCollectedFrame { get; private set; } = -1; // Lưu frame vừa nhặt chốt để chặn phím E kích hoạt nhầm bẫy cùng lúc.
+        public static void ResetStaticInteractState() => LastCollectedFrame = -1; // Đặt lại biến tĩnh frame tương tác khi chơi lại hoặc hồi sinh Setpoint.
         public Light2D GlowLight => glowLight;
 
         public static TrapLockingPinPickup SpawnInRoom(RoomZone room)

@@ -95,21 +95,21 @@ public class MansionGraph : MonoBehaviour
         }
     }
 
-    public void ConnectRooms(RoomZone a, RoomZone b) => AddConnection(a, b);
+    public void ConnectRooms(RoomZone a, RoomZone b) => AddConnection(a, b); // Hàm bọc ngắn gọn gọi AddConnection để nối hai phòng thông nhau.
 
-    public void AddConnection(RoomZone a, RoomZone b)
+    public void AddConnection(RoomZone a, RoomZone b) // Hàm thêm cạnh nối hai chiều giữa hai phòng trong đồ thị đường đi.
     {
-        if (a == null || b == null || a == b)
-            return;
+        if (a == null || b == null || a == b) // Bỏ qua nếu một trong hai phòng rỗng hoặc trùng cùng một phòng.
+            return; // Thoát sớm khi dữ liệu phòng đầu vào không hợp lệ.
 
-        RegisterRoom(a);
-        RegisterRoom(b);
+        RegisterRoom(a); // Đảm bảo phòng thứ nhất đã có nút trong danh sách kề.
+        RegisterRoom(b); // Đảm bảo phòng thứ hai đã có nút trong danh sách kề.
 
-        bool addedA = adjacencyList[a].Add(b);
-        bool addedB = adjacencyList[b].Add(a);
+        bool addedA = adjacencyList[a].Add(b); // Thêm phòng b vào danh sách hàng xóm kề của phòng a.
+        bool addedB = adjacencyList[b].Add(a); // Thêm phòng a vào danh sách hàng xóm của phòng b (đồ thị vô hướng).
 
-        Debug.Log($"[MansionGraph] Connected: '{a.roomName}' <---> '{b.roomName}'");
-        if (addedA || addedB)
+        Debug.Log($"[MansionGraph] Connected: '{a.roomName}' <---> '{b.roomName}'"); // In log xác nhận tên hai phòng vừa được nối thông với nhau.
+        if (addedA || addedB) // Kiểm tra có kết nối mới thực sự được thêm để phát sự kiện.
         {
             OnGraphChanged?.Invoke();
         }
@@ -127,20 +127,20 @@ public class MansionGraph : MonoBehaviour
     /// <summary>
     /// Shortest path between two rooms using BFS.
     /// </summary>
-    public List<RoomZone> FindShortestPath(RoomZone start, RoomZone goal)
+    public List<RoomZone> FindShortestPath(RoomZone start, RoomZone goal) // Tìm đường đi ngắn nhất giữa hai phòng trên đồ thị dinh thự bằng BFS.
     {
-        if (start == null || goal == null)
-            return new List<RoomZone>();
+        if (start == null || goal == null) // Kiểm tra phòng xuất phát hoặc phòng đích có bị rỗng hay không.
+            return new List<RoomZone>(); // Trả về danh sách rỗng vì không thể tìm đường khi thiếu đầu mút.
 
-        if (start == goal)
-            return new List<RoomZone> { start };
+        if (start == goal) // Kiểm tra trường hợp điểm xuất phát và điểm đích là cùng một phòng.
+            return new List<RoomZone> { start }; // Trả về danh sách chỉ chứa chính phòng đó vì đã ở đích sẵn.
 
-        Queue<RoomZone> queue = new Queue<RoomZone>();
-        Dictionary<RoomZone, RoomZone> cameFrom = new Dictionary<RoomZone, RoomZone>();
-        HashSet<RoomZone> visited = new HashSet<RoomZone>();
+        Queue<RoomZone> queue = new Queue<RoomZone>(); // Khởi tạo hàng đợi phục vụ thuật toán duyệt theo chiều rộng BFS.
+        Dictionary<RoomZone, RoomZone> cameFrom = new Dictionary<RoomZone, RoomZone>(); // Từ điển ghi nhớ phòng cha liền trước để truy vết lại đường đi.
+        HashSet<RoomZone> visited = new HashSet<RoomZone>(); // Tập hợp đánh dấu các phòng đã duyệt qua nhằm tránh lặp vô tận.
 
-        queue.Enqueue(start);
-        visited.Add(start);
+        queue.Enqueue(start); // Đưa phòng xuất phát vào hàng đợi để bắt đầu quá trình tìm kiếm.
+        visited.Add(start); // Đánh dấu phòng xuất phát là đã thăm để thuật toán không quay lại.
 
         bool found = false;
         while (queue.Count > 0)
@@ -227,20 +227,20 @@ public class MansionGraph : MonoBehaviour
     /// Pushes the monster back 2 rooms, actively avoiding the player's room.
     /// Returns the new destination room and sets isDeadEnd to true if the retreat room has no further exit.
     /// </summary>
-    public RoomZone PushMonsterBack(RoomZone currentRoom, RoomZone playerRoom, int steps, out bool isDeadEnd)
+    public RoomZone PushMonsterBack(RoomZone currentRoom, RoomZone playerRoom, int steps, out bool isDeadEnd) // Tính phòng đích khi đẩy lùi quái vật ra xa người chơi theo số bước.
     {
-        isDeadEnd = false;
-        if (currentRoom == null)
-            return null;
+        isDeadEnd = false; // Khởi tạo cờ báo quái bị dồn vào ngõ cụt mặc định là sai.
+        if (currentRoom == null) // Kiểm tra phòng hiện tại của quái vật có bị rỗng hay không.
+            return null; // Trả về null nếu không xác định được phòng đứng ban đầu.
 
-        RoomZone destination = currentRoom;
-        RoomZone previous = playerRoom;
+        RoomZone destination = currentRoom; // Bắt đầu hành trình đẩy lùi từ chính phòng hiện tại của quái.
+        RoomZone previous = playerRoom; // Lưu phòng vừa rời khỏi để tránh quái bị đẩy quay ngược lại phía người chơi.
 
-        for (int step = 0; step < steps; step++)
+        for (int step = 0; step < steps; step++) // Lặp từng bước tương ứng với số phòng quái vật bị đẩy lùi.
         {
-            HashSet<RoomZone> neighbors = GetNeighbors(destination);
-            RoomZone bestNext = null;
-            float maxDistFromPlayer = -1f;
+            HashSet<RoomZone> neighbors = GetNeighbors(destination); // Lấy danh sách các phòng kề thông cửa với vị trí đang xét.
+            RoomZone bestNext = null; // Biến tạm lưu phòng kế tiếp tối ưu nhất giúp quái lùi xa hơn.
+            float maxDistFromPlayer = -1f; // Lưu khoảng cách xa người chơi nhất tìm được, khởi tạo bằng âm một.
 
             foreach (var n in neighbors)
             {

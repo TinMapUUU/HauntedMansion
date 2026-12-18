@@ -27,21 +27,21 @@ namespace HauntedMansion.Core
         public ScenarioType scenario;
         public bool isValid;
 
-        public SetpointSnapshot(PlayerStatsSnapshot pStats, InventorySnapshot inv, ScenarioType scen)
+        public SetpointSnapshot(PlayerStatsSnapshot pStats, InventorySnapshot inv, ScenarioType scen) // Hàm khởi tạo bản chụp Setpoint lưu trạng thái người chơi ngay trước pha Haunt.
         {
-            playerStats = pStats;
-            inventory = inv;
-            scenario = scen;
-            isValid = true;
+            playerStats = pStats; // Lưu bản sao chỉ số Might, Sanity, Speed và tọa độ đứng của người chơi.
+            inventory = inv; // Lưu danh sách toàn bộ vật phẩm đang có trong túi đồ tại thời điểm Haunt.
+            scenario = scen; // Lưu kịch bản boss đã chọn (Maniac hoặc Ghost) để tái sinh đúng boss khi hồi sinh.
+            isValid = true; // Đánh dấu bản chụp Setpoint này hợp lệ và sẵn sàng dùng để hồi sinh.
         }
     }
 
-    public class GameManager : MonoBehaviour
+    public class GameManager : MonoBehaviour // Lớp điều phối trung tâm quản lý vòng đời ván chơi, pha game và Setpoint.
     {
-        public const string MainMenuSceneName = "MainMenu";
-        public const string GameSceneName = "Game";
+        public const string MainMenuSceneName = "MainMenu"; // Tên hằng số của scene Menu chính dùng khi chuyển cảnh bằng code.
+        public const string GameSceneName = "Game"; // Tên hằng số của scene chơi chính dùng khi bắt đầu hoặc restart ván.
 
-        public static GameManager Instance { get; private set; }
+        public static GameManager Instance { get; private set; } // Thuộc tính Singleton cho phép mọi hệ thống truy cập nhanh GameManager.
 
         public static void SetInstance(GameManager instance)
         {
@@ -112,21 +112,21 @@ namespace HauntedMansion.Core
             BindPlayerEvents();
         }
 
-        public void BindPlayerEvents()
+        public void BindPlayerEvents() // Hàm đăng ký lắng nghe sự kiện tử vong từ đối tượng người chơi hiện tại
         {
-            PlayerStats playerStats = FindAnyObjectByType<PlayerStats>();
-            if (boundPlayerStats == playerStats)
-                return;
+            PlayerStats playerStats = FindAnyObjectByType<PlayerStats>(); // Tìm thành phần PlayerStats đang hoạt động trong scene
+            if (boundPlayerStats == playerStats) // Kiểm tra nếu đã gắn đúng đối tượng PlayerStats này rồi
+                return; // Thoát sớm để tránh hủy rồi đăng ký lại sự kiện trùng lặp
 
-            if (boundPlayerStats != null)
+            if (boundPlayerStats != null) // Nếu trước đó đang theo dõi một đối tượng PlayerStats khác
             {
-                boundPlayerStats.OnPlayerDied -= HandlePlayerDied;
+                boundPlayerStats.OnPlayerDied -= HandlePlayerDied; // Gỡ đăng ký sự kiện chết của Player cũ để tránh rò rỉ bộ nhớ
             }
 
-            boundPlayerStats = playerStats;
-            if (boundPlayerStats != null)
+            boundPlayerStats = playerStats; // Cập nhật biến tham chiếu sang PlayerStats mới tìm được
+            if (boundPlayerStats != null) // Kiểm tra PlayerStats mới tồn tại trước khi gắn sự kiện
             {
-                boundPlayerStats.OnPlayerDied += HandlePlayerDied;
+                boundPlayerStats.OnPlayerDied += HandlePlayerDied; // Đăng ký hàm HandlePlayerDied để xử lý thua cuộc khi Player chết
             }
         }
 
@@ -147,34 +147,34 @@ namespace HauntedMansion.Core
             OnGamePhaseChanged?.Invoke(phase);
         }
 
-        public void SaveSetpointSnapshot()
+        public void SaveSetpointSnapshot() // Hàm chụp ảnh trạng thái lúc kích hoạt Haunt làm điểm hồi sinh Setpoint.
         {
-            PlayerStats stats = FindAnyObjectByType<PlayerStats>();
-            InventoryManager inv = InventoryManager.Instance;
-            ScenarioType scenario = ScenarioManager.Instance != null ? ScenarioManager.Instance.ActiveScenario : ScenarioType.None;
+            PlayerStats stats = FindAnyObjectByType<PlayerStats>(); // Tìm bộ quản lý chỉ số và vị trí hiện tại của người chơi.
+            InventoryManager inv = InventoryManager.Instance; // Lấy thể hiện singleton quản lý túi đồ và trang bị hiện tại.
+            ScenarioType scenario = ScenarioManager.Instance != null ? ScenarioManager.Instance.ActiveScenario : ScenarioType.None; // Lấy kịch bản boss đang chơi (Maniac hoặc Ghost) để lưu kèm snapshot.
 
-            if (stats != null && inv != null)
+            if (stats != null && inv != null) // Đảm bảo cả dữ liệu chỉ số lẫn túi đồ đều tồn tại hợp lệ.
             {
-                setpointSnapshot = new SetpointSnapshot(stats.CreateSnapshot(), inv.CreateSnapshot(), scenario);
-                Debug.LogWarning("[GameManager] Setpoint Snapshot successfully saved! Player can Respawn at Setpoint.");
+                setpointSnapshot = new SetpointSnapshot(stats.CreateSnapshot(), inv.CreateSnapshot(), scenario); // Đóng gói bản sao chỉ số, túi đồ và kịch bản vào setpointSnapshot.
+                Debug.LogWarning("[GameManager] Setpoint Snapshot successfully saved! Player can Respawn at Setpoint."); // Ghi log thông báo đã lưu điểm hồi sinh Setpoint thành công.
             }
         }
 
-        public void RestoreSetpointSnapshot()
+        public void RestoreSetpointSnapshot() // Hàm khôi phục trạng thái game về mốc lưu Setpoint lúc mới bắt đầu Haunt
         {
-            if (setpointSnapshot == null || !setpointSnapshot.isValid)
+            if (setpointSnapshot == null || !setpointSnapshot.isValid) // Kiểm tra bản lưu Setpoint có tồn tại và còn hợp lệ hay không
             {
-                Debug.LogWarning("[GameManager] No valid setpoint snapshot to restore! Restarting game instead.");
-                RestartGame();
-                return;
+                Debug.LogWarning("[GameManager] No valid setpoint snapshot to restore! Restarting game instead."); // Cảnh báo không có Setpoint hợp lệ nên chuyển sang chơi lại từ đầu
+                RestartGame(); // Gọi hàm khởi động lại toàn bộ màn chơi mới
+                return; // Thoát hàm vì đã chuyển sang luồng RestartGame
             }
 
-            Debug.LogWarning("[GameManager] Restoring Setpoint Snapshot (Respawn at Setpoint)...");
-            ModalInputLock.ReleaseAll();
-            if (Application.isPlaying)
-                HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Setpoint_Rewind);
-            FindAnyObjectByType<HauntedMansion.Combat.PlayerGunCombat>()?.ResetRangedPromptSuppression();
-            ItemPickup.ClearAllDroppedItems();
+            Debug.LogWarning("[GameManager] Restoring Setpoint Snapshot (Respawn at Setpoint)..."); // Ghi log đánh dấu bắt đầu quá trình hồi sinh người chơi về Setpoint
+            ModalInputLock.ReleaseAll(); // Giải phóng toàn bộ khóa input từ các hộp thoại modal đang mở
+            if (Application.isPlaying) // Chỉ phát hiệu ứng âm thanh khi game đang chạy ở Play Mode
+                HauntedMansion.Audio.AudioManager.Instance?.PlaySfx(HauntedMansion.Audio.SoundId.Sfx_Setpoint_Rewind); // Phát âm thanh tua ngược thời gian khi hồi sinh tại mốc Setpoint
+            FindAnyObjectByType<HauntedMansion.Combat.PlayerGunCombat>()?.ResetRangedPromptSuppression(); // Đặt lại cờ ẩn gợi ý bắn súng tầm xa cho nhân vật người chơi
+            ItemPickup.ClearAllDroppedItems(); // Dọn sạch toàn bộ vật phẩm đang rơi trên sàn trước khi nạp snapshot
             ItemPickup.ResetStaticInteractState();
             TrapLockingPinPickup.ResetStaticInteractState();
             WineCellarTrap.ResetStaticInteractState();
@@ -254,21 +254,21 @@ namespace HauntedMansion.Core
             return false;
         }
 
-        public void TriggerGameOver(StatType cause, string message = "")
+        public void TriggerGameOver(StatType cause, string message = "") // Hàm kích hoạt trạng thái thua cuộc khi chỉ số về 0 hoặc bị hạ.
         {
-            if (currentPhase == GamePhase.GameOver || currentPhase == GamePhase.Victory)
-                return;
+            if (currentPhase == GamePhase.GameOver || currentPhase == GamePhase.Victory) // Kiểm tra nếu ván đã kết thúc thắng hoặc thua trước đó.
+                return; // Thoát sớm để tránh kích hoạt Game Over lặp lại nhiều lần.
 
-            if (!ShouldDeferModalReleaseForCombat())
+            if (!ShouldDeferModalReleaseForCombat()) // Kiểm tra xem có cần giữ khóa modal cho màn tung xúc xắc chiến đấu không.
             {
-                ModalInputLock.ReleaseAll();
+                ModalInputLock.ReleaseAll(); // Giải phóng toàn bộ khóa nhập liệu modal đang mở trên màn hình.
             }
-            SetGamePhase(GamePhase.GameOver);
+            SetGamePhase(GamePhase.GameOver); // Chuyển trạng thái toàn cục của game sang pha GameOver.
 
-            PlayerMovement movement = FindAnyObjectByType<PlayerMovement>();
-            if (movement != null)
+            PlayerMovement movement = FindAnyObjectByType<PlayerMovement>(); // Tìm script điều khiển di chuyển của người chơi trong scene.
+            if (movement != null) // Đảm bảo tìm thấy thành phần di chuyển trước khi thao tác.
             {
-                movement.SetMovementLocked(true);
+                movement.SetMovementLocked(true); // Khóa hoàn toàn điều khiển WASD của nhân vật khi đã thua.
             }
 
             string statVn = VietnameseLocalization.GetStatDisplayName(cause);
@@ -332,21 +332,21 @@ namespace HauntedMansion.Core
             }
         }
 
-        public void RestartGame()
+        public void RestartGame() // Khởi động lại toàn bộ màn chơi hiện tại về trạng thái ban đầu.
         {
-            Debug.Log("[GameManager] Restarting Game...");
-            Scene activeScene = SceneManager.GetActiveScene();
-            if (activeScene.buildIndex >= 0)
+            Debug.Log("[GameManager] Restarting Game..."); // In thông báo ra Console để xác nhận game đang được khởi động lại.
+            Scene activeScene = SceneManager.GetActiveScene(); // Lấy thông tin Scene hiện tại đang chạy trên màn hình.
+            if (activeScene.buildIndex >= 0) // Kiểm tra xem Scene hiện tại có chỉ số hợp lệ trong Build Settings không.
             {
-                SceneManager.LoadScene(activeScene.buildIndex);
+                SceneManager.LoadScene(activeScene.buildIndex); // Tải lại Scene hiện tại thông qua chỉ số buildIndex của nó.
             }
-            else if (!string.IsNullOrEmpty(activeScene.path))
+            else if (!string.IsNullOrEmpty(activeScene.path)) // Nếu chưa có buildIndex, kiểm tra đường dẫn file của Scene có tồn tại không.
             {
-                SceneManager.LoadScene(activeScene.path);
+                SceneManager.LoadScene(activeScene.path); // Tải lại Scene bằng đường dẫn file để dự phòng khi thiếu buildIndex.
             }
-            else
+            else // Trường hợp không xác định được chỉ số hay đường dẫn Scene hiện tại.
             {
-                SceneManager.LoadScene(0);
+                SceneManager.LoadScene(0); // Quay về tải Scene mặc định đầu tiên ở vị trí số 0.
             }
         }
     }

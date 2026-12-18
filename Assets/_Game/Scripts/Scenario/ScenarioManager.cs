@@ -101,21 +101,21 @@ namespace HauntedMansion.Scenario
         /// Spawns the blinking Trap Locking Pin in Armory or Kitchen (preferring placed rooms,
         /// with a guaranteed safe fallback so Maniac Haunt can NEVER soft-lock).
         /// </summary>
-        public TrapLockingPinPickup SpawnManiacTrapPin(RoomZone fallbackRoom = null, MansionGraph graphOverride = null)
+        public TrapLockingPinPickup SpawnManiacTrapPin(RoomZone fallbackRoom = null, MansionGraph graphOverride = null) // Sinh chốt khóa bẫy đèn chùm tại phòng phù hợp khi vào kịch bản Maniac.
         {
-            if (hasManiacTrapPin)
-                return null;
+            if (hasManiacTrapPin) // Kiểm tra người chơi đã nhặt được chốt khóa bẫy Maniac trước đó chưa.
+                return null; // Không sinh thêm chốt mới nếu người chơi đã sở hữu vật phẩm này.
 
-            if (activeTrapPinPickup != null && activeTrapPinPickup.gameObject != null && !activeTrapPinPickup.IsCollected)
-                return activeTrapPinPickup;
+            if (activeTrapPinPickup != null && activeTrapPinPickup.gameObject != null && !activeTrapPinPickup.IsCollected) // Kiểm tra trên bản đồ có chốt bẫy nào đang tồn tại và chưa bị nhặt không.
+                return activeTrapPinPickup; // Trả về ngay đối tượng chốt bẫy đang có sẵn để tránh tạo trùng.
 
-            MansionGraph graph = graphOverride != null ? graphOverride : MansionGraph.Instance;
-            RoomZone chosenRoom = null;
+            MansionGraph graph = graphOverride != null ? graphOverride : MansionGraph.Instance; // Ưu tiên dùng đồ thị truyền vào để test, nếu không thì lấy MansionGraph chung.
+            RoomZone chosenRoom = null; // Khởi tạo biến lưu phòng sẽ được chọn để đặt chốt khóa bẫy.
 
-            if (graph != null && graph.AllRooms.Count > 0)
+            if (graph != null && graph.AllRooms.Count > 0) // Kiểm tra đồ thị dinh thự đã tồn tại và có danh sách phòng hợp lệ chưa.
             {
-                RoomZone armory = null;
-                RoomZone kitchen = null;
+                RoomZone armory = null; // Biến tạm lưu vị trí Phòng Vũ Khí (Armory) nếu đã xuất hiện trên bản đồ.
+                RoomZone kitchen = null; // Biến tạm lưu vị trí Phòng Bếp (Kitchen) làm phương án dự phòng.
                 RoomZone anyNonCellarNonFoyer = null;
                 RoomZone anyNonCellar = null;
 
@@ -153,21 +153,21 @@ namespace HauntedMansion.Scenario
         /// <summary>
         /// Guarantees Haunt triggers when exploration reaches the final room (11/11) if Haunt has not started yet.
         /// </summary>
-        public void EnsureHauntTriggeredOnFinalRoom(RoomZone finalRoom)
+        public void EnsureHauntTriggeredOnFinalRoom(RoomZone finalRoom) // Hàm bảo đảm kích hoạt Haunt ở phòng thứ 11 nếu trước đó chưa nổ Haunt
         {
-            if (hauntTriggered)
-                return;
+            if (hauntTriggered) // Kiểm tra xem sự kiện Haunt đã từng được kích hoạt trước đó chưa
+                return; // Nếu Haunt đã kích hoạt rồi thì thoát, tránh kích hoạt lặp lại
 
-            int ghostCount = discoveredEventCounts.ContainsKey(ScenarioType.Ghost) ? discoveredEventCounts[ScenarioType.Ghost] : 0;
-            int maniacCount = discoveredEventCounts.ContainsKey(ScenarioType.Maniac) ? discoveredEventCounts[ScenarioType.Maniac] : 0;
+            int ghostCount = discoveredEventCounts.ContainsKey(ScenarioType.Ghost) ? discoveredEventCounts[ScenarioType.Ghost] : 0; // Lấy số sự kiện nghiêng về kịch bản Ghost đã mở, mặc định bằng 0
+            int maniacCount = discoveredEventCounts.ContainsKey(ScenarioType.Maniac) ? discoveredEventCounts[ScenarioType.Maniac] : 0; // Lấy số sự kiện nghiêng về kịch bản Maniac đã mở, mặc định bằng 0
 
-            ScenarioType chosen;
-            if (maniacCount > ghostCount)
-                chosen = ScenarioType.Maniac;
-            else if (ghostCount > maniacCount)
-                chosen = ScenarioType.Ghost;
-            else
-                chosen = UnityEngine.Random.value < 0.5f ? ScenarioType.Maniac : ScenarioType.Ghost;
+            ScenarioType chosen; // Khai báo biến lưu kịch bản Boss được chọn để kích hoạt
+            if (maniacCount > ghostCount) // Nếu số lần gặp sự kiện Maniac nhiều hơn Ghost
+                chosen = ScenarioType.Maniac; // Chọn kịch bản Maniac (Kẻ Sát Nhân) làm Boss cho ván chơi
+            else if (ghostCount > maniacCount) // Ngược lại nếu số sự kiện Ghost nhiều hơn Maniac
+                chosen = ScenarioType.Ghost; // Chọn kịch bản Ghost (Hồn Ma) làm Boss cho ván chơi
+            else // Trường hợp hai kịch bản có số điểm bằng nhau
+                chosen = UnityEngine.Random.value < 0.5f ? ScenarioType.Maniac : ScenarioType.Ghost; // Chọn ngẫu nhiên 50/50 giữa Maniac và Ghost để kích hoạt
 
             RoomZone triggerZone = finalRoom;
             if (triggerZone == null)
@@ -188,21 +188,21 @@ namespace HauntedMansion.Scenario
         /// Called when player enters an Event room for the first time.
         /// Triggers Haunt when 2 Event rooms of the same scenario OR 2 distinct Event rooms are discovered!
         /// </summary>
-        public void RegisterEventRoomDiscovery(RoomZone eventRoom, ScenarioType affinity)
+        public void RegisterEventRoomDiscovery(RoomZone eventRoom, ScenarioType affinity) // Hàm ghi nhận khi người chơi khám phá phòng Sự Kiện để kích hoạt Haunt
         {
-            if (hauntTriggered || eventRoom == null)
-                return;
+            if (hauntTriggered || eventRoom == null) // Bỏ qua nếu Haunt đã nổ ra rồi hoặc tham chiếu phòng bị rỗng
+                return; // Thoát hàm ngay để không cộng thêm điểm sự kiện sau giai đoạn Haunt
 
-            if (affinity == ScenarioType.None)
+            if (affinity == ScenarioType.None) // Kiểm tra phòng sự kiện này có mang thiên hướng kịch bản cụ thể chưa
             {
-                // Reinforce the leading scenario, or choose evenly on a tie so both Ghost and Maniac remain reachable
-                int ghostCount = discoveredEventCounts[ScenarioType.Ghost];
-                int maniacCount = discoveredEventCounts[ScenarioType.Maniac];
-                if (maniacCount > ghostCount)
+                // Cộng dồn cho kịch bản đang dẫn đầu, hoặc chọn ngẫu nhiên nếu đang hòa
+                int ghostCount = discoveredEventCounts[ScenarioType.Ghost]; // Lấy số lượng phòng sự kiện thiên về kịch bản Ghost đã khám phá
+                int maniacCount = discoveredEventCounts[ScenarioType.Maniac]; // Lấy số lượng phòng sự kiện thiên về kịch bản Maniac đã khám phá
+                if (maniacCount > ghostCount) // So sánh xem nhánh Maniac có đang nhiều phòng sự kiện hơn nhánh Ghost
                 {
-                    affinity = ScenarioType.Maniac;
+                    affinity = ScenarioType.Maniac; // Gán thiên hướng thành Maniac để đẩy nhanh kịch bản đang chiếm ưu thế
                 }
-                else if (ghostCount > maniacCount)
+                else if (ghostCount > maniacCount) // Ngược lại kiểm tra xem nhánh Ghost có đang vượt số lượng nhánh Maniac
                 {
                     affinity = ScenarioType.Ghost;
                 }
@@ -232,20 +232,20 @@ namespace HauntedMansion.Scenario
             }
         }
 
-        public void TriggerHaunt(ScenarioType scenario, RoomZone triggerRoom)
+        public void TriggerHaunt(ScenarioType scenario, RoomZone triggerRoom) // Kích hoạt giai đoạn Haunt theo kịch bản đã chọn khi đạt đủ điều kiện.
         {
-            if (hauntTriggered)
-                return;
+            if (hauntTriggered) // Kiểm tra xem sự kiện Haunt đã từng được kích hoạt trong ván này chưa.
+                return; // Thoát hàm để đảm bảo Haunt chỉ xảy ra đúng một lần mỗi ván.
 
-            hauntTriggered = true;
-            activeScenario = scenario;
-            ResetManiacTrapPin();
-            Debug.LogWarning($"[ScenarioManager] *** HAUNT TRIGGERED: {scenario} SCENARIO ***");
+            hauntTriggered = true; // Đánh dấu ván chơi đã chính thức bước vào giai đoạn Haunt.
+            activeScenario = scenario; // Lưu lại loại kịch bản boss đang diễn ra là Ghost hay Maniac.
+            ResetManiacTrapPin(); // Đặt lại trạng thái chốt khóa bẫy Maniac về sạch trước khi bắt đầu Haunt.
+            Debug.LogWarning($"[ScenarioManager] *** HAUNT TRIGGERED: {scenario} SCENARIO ***"); // Ghi cảnh báo nổi bật ra Console báo hiệu kịch bản Haunt đã bắt đầu.
 
-            // 1. Save Setpoint Snapshot at player position!
-            if (GameManager.Instance != null)
+            // Bước 1: Lưu điểm hồi sinh Setpoint ngay tại vị trí người chơi.
+            if (GameManager.Instance != null) // Kiểm tra xem thể hiện duy nhất của GameManager có tồn tại không.
             {
-                GameManager.Instance.SaveSetpointSnapshot();
+                GameManager.Instance.SaveSetpointSnapshot(); // Chụp ảnh lưu trạng thái game làm mốc Setpoint để hồi sinh khi thua.
             }
 
             // 2. Spawn Haunt Boss & Minions (and Trap Locking Pin for Maniac Haunt)

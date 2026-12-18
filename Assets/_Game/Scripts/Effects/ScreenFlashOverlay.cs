@@ -11,21 +11,21 @@ namespace HauntedMansion.Effects
     /// 2. Smooth black scene fade-in / fade-out transitions across MainMenu <-> Game.
     /// Lives as a root DontDestroyOnLoad object (sortingOrder = 45).
     /// </summary>
-    public class ScreenFlashOverlay : MonoBehaviour
+    public class ScreenFlashOverlay : MonoBehaviour // Lớp tạo hiệu ứng chớp viền màn hình và làm tối chuyển cảnh toàn màn hình.
     {
-        public static ScreenFlashOverlay Instance { get; private set; }
+        public static ScreenFlashOverlay Instance { get; private set; } // Thể hiện Singleton toàn cục giúp các script khác gọi hiệu ứng chớp màn hình.
 
-        private Canvas overlayCanvas;
-        private Image edgeFlashImage;
-        private Image blackFadeImage;
-        private Sprite edgeVignetteSprite;
+        private Canvas overlayCanvas; // Canvas phủ toàn màn hình đặt ở lớp trên cùng để vẽ hiệu ứng flash.
+        private Image edgeFlashImage; // Thành phần Image hiển thị viền sáng chớp lên khi trúng đòn hoặc gặp nguy hiểm.
+        private Image blackFadeImage; // Tấm ảnh màu đen phủ kín dùng để làm tối dần và sáng lại khi chuyển cảnh.
+        private Sprite edgeVignetteSprite; // Sprite viền mờ xung quanh khung hình được tạo ra để làm hiệu ứng chớp.
 
-        private Coroutine edgeFlashCoroutine;
-        private Coroutine fadeCoroutine;
+        private Coroutine edgeFlashCoroutine; // Lưu tham chiếu Coroutine chớp viền đang chạy để hủy nếu có hiệu ứng mới.
+        private Coroutine fadeCoroutine; // Lưu tham chiếu Coroutine làm tối màn hình để tránh hai hiệu ứng chồng chéo.
 
-        public static void SetInstance(ScreenFlashOverlay inst)
+        public static void SetInstance(ScreenFlashOverlay inst) // Hàm cho phép gán hoặc cập nhật thủ công thể hiện Singleton cho ScreenFlashOverlay.
         {
-            Instance = inst;
+            Instance = inst; // Lưu tham chiếu truyền vào làm thể hiện Singleton dùng chung toàn game.
         }
 
         public static ScreenFlashOverlay EnsureInstance()

@@ -282,21 +282,21 @@ namespace HauntedMansion.Events
             return Vector2.Distance(player.transform.position, transform.position) <= 1.8f;
         }
 
-        public bool TryTriggerInteraction(PlayerRoomTracker player = null)
+        public bool TryTriggerInteraction(PlayerRoomTracker player = null) // Thử kích hoạt tương tác sự kiện hoặc nghi thức trong phòng khi nhấn nút.
         {
-            if (!IsBlinkingActive)
-                return false;
+            if (!IsBlinkingActive) // Kiểm tra điểm tương tác có đang ở trạng thái phát sáng sẵn sàng hay không.
+                return false; // Trả về false để từ chối tương tác nếu sự kiện chưa mở hoặc đã xong.
 
-            if (Application.isPlaying &&
-                (lastTriggeredFrame == Time.frameCount ||
-                 ItemPickup.LastCollectedFrame == Time.frameCount ||
-                 TrapLockingPinPickup.LastCollectedFrame == Time.frameCount ||
-                 WineCellarTrap.LastInteractedFrame == Time.frameCount ||
-                 MirrorRoomRitual.LastInteractedFrame == Time.frameCount))
-                return false;
+            if (Application.isPlaying && // Kiểm tra khi game đang chạy để chặn bấm trùng nhiều tương tác cùng lúc.
+                (lastTriggeredFrame == Time.frameCount || // Chặn kích hoạt lại nếu điểm tương tác này vừa chạy trong cùng khung hình.
+                 ItemPickup.LastCollectedFrame == Time.frameCount || // Chặn tương tác nếu người chơi vừa nhặt vật phẩm ở đúng khung hình này.
+                 TrapLockingPinPickup.LastCollectedFrame == Time.frameCount || // Chặn tương tác nếu chốt bẫy Maniac vừa được nhặt trong cùng frame.
+                 WineCellarTrap.LastInteractedFrame == Time.frameCount || // Chặn tương tác nếu bẫy Hầm Rượu vừa xử lý xong ở cùng frame.
+                 MirrorRoomRitual.LastInteractedFrame == Time.frameCount)) // Chặn tương tác nếu nghi thức Phòng Gương vừa được kích hoạt cùng frame.
+                return false; // Trả về false để tránh một lần bấm phím E kích hoạt hai sự kiện liền.
 
-            if (ModalInputLock.IsAnyModalOpen)
-                return false;
+            if (ModalInputLock.IsAnyModalOpen) // Kiểm tra xem có bảng giao diện modal nào đang che trên màn hình không.
+                return false; // Không cho phép kích hoạt sự kiện phòng khi người chơi đang mở popup.
 
             if (GameManager.Instance != null &&
                 (GameManager.Instance.CurrentPhase == GamePhase.GameOver ||

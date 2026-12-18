@@ -5,22 +5,22 @@ using UnityEngine;
 /// Solves the issue where 2.5D/top-down pixel art sprites look inverted or sideways
 /// when a room tile rotates during placement.
 /// </summary>
-[ExecuteAlways]
-public class UprightPropVisual : MonoBehaviour
+[ExecuteAlways] // Thuộc tính giúp script chạy cả trong Edit Mode lẫn Play Mode để xem trước
+public class UprightPropVisual : MonoBehaviour // Lớp giữ cho sprite đồ vật luôn đứng thẳng dù phòng cha bị xoay góc
 {
-    [SerializeField] private bool lockWorldUpright = true;
+    [SerializeField] private bool lockWorldUpright = true; // Cờ bật hoặc tắt tính năng khóa hướng thẳng đứng theo thế giới
 
-    public bool LockWorldUpright
+    public bool LockWorldUpright // Thuộc tính công khai cho phép đọc hoặc bật tắt khóa thẳng đứng từ ngoài
     {
-        get => lockWorldUpright;
-        set => lockWorldUpright = value;
+        get => lockWorldUpright; // Trả về trạng thái hiện tại của biến lockWorldUpright
+        set => lockWorldUpright = value; // Cập nhật giá trị mới cho cờ khóa hướng thẳng đứng
     }
 
-    private void LateUpdate()
+    private void LateUpdate() // Chạy sau Update mỗi khung hình để chỉnh lại góc xoay sau khi phòng xoay
     {
-        if (lockWorldUpright)
+        if (lockWorldUpright) // Kiểm tra nếu tính năng khóa hướng thẳng đứng đang được bật
         {
-            AlignUpright();
+            AlignUpright(); // Gọi hàm đưa góc xoay Z của đồ vật về 0 độ trong không gian thế giới
         }
     }
 

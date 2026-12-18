@@ -1,21 +1,21 @@
 using UnityEngine;
 
-[CreateAssetMenu(fileName = "RoomData_", menuName = "Haunted Mansion/Room Data")]
-public class RoomDataSO : ScriptableObject
+[CreateAssetMenu(fileName = "RoomData_", menuName = "Haunted Mansion/Room Data")] // Thêm mục tạo nhanh asset dữ liệu phòng mới trong menu chuột phải Unity
+public class RoomDataSO : ScriptableObject // ScriptableObject chứa cấu hình dữ liệu tĩnh cho từng loại phòng trong dinh thự
 {
-    [Header("Room Identity")]
-    public string roomName;
-    public RoomType roomType = RoomType.Normal;
-    public ScenarioType scenarioAffinity = ScenarioType.None;
-    public GameObject roomPrefab;
+    [Header("Room Identity")] // Tạo tiêu đề nhóm thông tin nhận diện cơ bản của phòng trong Inspector
+    public string roomName; // Tên chính thức của phòng hiển thị trên HUD và thông báo khám phá
+    public RoomType roomType = RoomType.Normal; // Phân loại chức năng phòng như Sảnh, Thường, Vật phẩm hay Sự kiện
+    public ScenarioType scenarioAffinity = ScenarioType.None; // Thiên hướng kịch bản (Ghost hoặc Maniac) mà phòng sự kiện sẽ đẩy mạnh
+    public GameObject roomPrefab; // Tham chiếu tới prefab 2D thực tế được sinh ra khi đặt phòng này
 
-    [TextArea(2, 4)]
-    public string description = "";
+    [TextArea(2, 4)] // Mở rộng khung nhập văn bản mô tả phòng thành nhiều dòng dễ đọc
+    public string description = ""; // Đoạn văn mô tả không khí và manh mối đặc trưng của căn phòng
 
-    [Header("Special Room Flags")]
-    public bool isSafeRoom = false;
-    public bool isGunRoom = false;
-    public bool isWineCellar = false;
+    [Header("Special Room Flags")] // Tạo tiêu đề nhóm cờ đánh dấu các căn phòng có cơ chế đặc biệt
+    public bool isSafeRoom = false; // Đánh dấu đây có phải phòng an toàn ngăn quái vật bước vào hay không
+    public bool isGunRoom = false; // Đánh dấu phòng kho vũ khí (Armory) có tỷ lệ rơi hoặc cấp súng
+    public bool isWineCellar = false; // Đánh dấu phòng Hầm Rượu nơi đặt bẫy đèn chùm hạ gục Maniac
     public bool isLibrary = false;
     public bool isMirrorRoom = false;
 

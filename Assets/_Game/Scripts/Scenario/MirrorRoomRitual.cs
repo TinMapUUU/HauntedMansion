@@ -414,21 +414,21 @@ namespace HauntedMansion.Scenario
             return HasCollectedLibraryClue() && count >= requiredItemCount;
         }
 
-        public bool TryPerformRitual(PlayerRoomTracker player = null, InventoryManager inventory = null)
+        public bool TryPerformRitual(PlayerRoomTracker player = null, InventoryManager inventory = null) // Hàm thử thực hiện nghi lễ trừ tà Ghost ở Phòng Gương hoặc báo thiếu điều kiện
         {
-            if (!CanPerformRitual(player, inventory))
+            if (!CanPerformRitual(player, inventory)) // Kiểm tra người chơi đã đủ toàn bộ điều kiện làm nghi lễ hay chưa
             {
-                // Inform player what is missing if they are standing in Mirror Room during Ghost Haunt
-                if (Application.isPlaying && !IsRitualCompleted &&
-                    GameManager.Instance != null && GameManager.Instance.CurrentPhase == GamePhase.Haunt &&
-                    ScenarioManager.Instance != null && ScenarioManager.Instance.ActiveScenario == ScenarioType.Ghost)
+                // Báo cho người chơi biết còn thiếu điều kiện gì khi đứng ở Phòng Gương lúc Ghost Haunt
+                if (Application.isPlaying && !IsRitualCompleted && // Chỉ chạy thông báo khi đang Play Mode và nghi lễ trừ tà chưa hoàn tất
+                    GameManager.Instance != null && GameManager.Instance.CurrentPhase == GamePhase.Haunt && // đồng thời ván đấu đang ở giai đoạn Haunt (bị quái săn đuổi)
+                    ScenarioManager.Instance != null && ScenarioManager.Instance.ActiveScenario == ScenarioType.Ghost) // và kịch bản đang diễn ra của ván là Ghost (Hồn Ma)
                 {
-                    ResolveRoom();
-                    PlayerRoomTracker tp = player != null ? player : FindAnyObjectByType<PlayerRoomTracker>();
-                    if (tp != null && mirrorRoom != null && tp.CurrentRoom == mirrorRoom &&
-                        (!tp.TryGetComponent(out PlayerStats tpStats) || !tpStats.IsDead))
+                    ResolveRoom(); // Tìm lại tham chiếu RoomZone của Phòng Gương nếu chưa được gán
+                    PlayerRoomTracker tp = player != null ? player : FindAnyObjectByType<PlayerRoomTracker>(); // Lấy tracker của người chơi truyền vào hoặc tự tìm trong scene
+                    if (tp != null && mirrorRoom != null && tp.CurrentRoom == mirrorRoom && // Kiểm tra người chơi tồn tại và đang thực sự đứng trong Phòng Gương
+                        (!tp.TryGetComponent(out PlayerStats tpStats) || !tpStats.IsDead)) // đồng thời đảm bảo nhân vật người chơi vẫn còn sống
                     {
-                        // If a combat-engageable monster, active room event, or nearby item pickup is being interacted with
+                        // Nếu đang tương tác với quái, sự kiện phòng hoặc nhặt vật phẩm thì nhường xử lý phím E
                         // away from the portal, let those handle [E] cleanly without spamming the missing-ritual toast.
                         bool atPortal = IsPlayerAtRitualPortal(tp);
                         bool otherNonPortalInteractActive = !atPortal &&

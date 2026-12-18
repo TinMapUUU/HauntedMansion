@@ -99,21 +99,21 @@ public class PlayerMovement : MonoBehaviour
         UpdateDirectionalVisual(rawInput);
     }
 
-    private void Update()
+    private void Update() // Hàm Update chạy mỗi khung hình để đọc phím di chuyển từ bàn phím
     {
-        if (isMovementLocked || HauntedMansion.Core.ModalInputLock.IsAnyModalOpen)
+        if (isMovementLocked || HauntedMansion.Core.ModalInputLock.IsAnyModalOpen) // Kiểm tra nhân vật đang bị khóa di chuyển hoặc có hộp thoại đang mở
         {
-            moveInput = Vector2.zero;
-            return;
+            moveInput = Vector2.zero; // Đưa vector vận tốc nhập vào về 0 để nhân vật đứng yên ngay
+            return; // Thoát sớm khỏi Update, bỏ qua toàn bộ xử lý đọc phím di chuyển
         }
 
-        if (Keyboard.current == null)
-            return;
+        if (Keyboard.current == null) // Kiểm tra thiết bị bàn phím của New Input System có tồn tại không
+            return; // Không có bàn phím thì thoát hàm để tránh lỗi NullReferenceException
 
-        Vector2 input = Vector2.zero;
+        Vector2 input = Vector2.zero; // Khởi tạo biến tạm lưu hướng di chuyển 2D của khung hình này
 
-        if (Keyboard.current.wKey.isPressed || Keyboard.current.upArrowKey.isPressed)
-            input.y += 1;
+        if (Keyboard.current.wKey.isPressed || Keyboard.current.upArrowKey.isPressed) // Kiểm tra người chơi có đang giữ phím W hoặc mũi tên lên
+            input.y += 1; // Cộng +1 vào trục Y để tạo hướng đi lên trên bản đồ
 
         if (Keyboard.current.sKey.isPressed || Keyboard.current.downArrowKey.isPressed)
             input.y -= 1;
@@ -127,21 +127,21 @@ public class PlayerMovement : MonoBehaviour
         SetMoveInput(input);
     }
 
-    private void FixedUpdate()
+    private void FixedUpdate() // Vòng lặp vật lý cố định dùng để cập nhật vận tốc di chuyển nhân vật.
     {
-        if (rb == null)
-            rb = GetComponent<Rigidbody2D>();
-        if (rb == null)
-            return;
+        if (rb == null) // Kiểm tra xem biến Rigidbody2D đã được gán hay chưa.
+            rb = GetComponent<Rigidbody2D>(); // Tự động tìm và lấy component Rigidbody2D gắn trên cùng GameObject người chơi.
+        if (rb == null) // Kiểm tra lại lần nữa đề phòng GameObject hoàn toàn không có Rigidbody2D.
+            return; // Thoát khỏi hàm sớm để tránh lỗi NullReferenceException khi thiếu vật lý.
 
-        if (isMovementLocked || HauntedMansion.Core.ModalInputLock.IsAnyModalOpen)
+        if (isMovementLocked || HauntedMansion.Core.ModalInputLock.IsAnyModalOpen) // Kiểm tra nhân vật có bị khóa di chuyển hoặc đang mở bảng hội thoại không.
         {
-            rb.linearVelocity = Vector2.zero;
-            return;
+            rb.linearVelocity = Vector2.zero; // Đặt vận tốc về 0 để nhân vật đứng yên ngay lập tức.
+            return; // Dừng xử lý di chuyển trong khung hình vật lý này.
         }
 
-        if (roomTracker == null)
-            roomTracker = GetComponent<PlayerRoomTracker>();
+        if (roomTracker == null) // Kiểm tra bộ theo dõi phòng hiện tại của người chơi đã có chưa.
+            roomTracker = GetComponent<PlayerRoomTracker>(); // Lấy component PlayerRoomTracker trên nhân vật để theo dõi phòng đang đứng.
 
         Vector2 velocity = moveInput * moveSpeed;
 

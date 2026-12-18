@@ -108,21 +108,21 @@ namespace HauntedMansion.Scenario
             OnJournalUpdated?.Invoke();
         }
 
-        public void RecordLibraryClue(string clueText)
+        public void RecordLibraryClue(string clueText) // Ghi lại manh mối cổ thư tìm được ở Thư Viện vào sổ nhiệm vụ.
         {
-            if (hasLibraryClue)
-                return;
+            if (hasLibraryClue) // Kiểm tra xem manh mối ở Thư Viện đã được ghi nhận trước đó chưa.
+                return; // Thoát hàm để không thêm trùng lặp cùng một manh mối vào sổ.
 
-            hasLibraryClue = true;
-            bool alreadyHasLibraryEntry = storyEntries.Exists(e =>
-                VietnameseLocalization.NormalizeRoomKey(e.roomKey) == "library");
-            if (!alreadyHasLibraryEntry)
+            hasLibraryClue = true; // Đánh dấu người chơi đã thu thập xong manh mối tại Thư Viện.
+            bool alreadyHasLibraryEntry = storyEntries.Exists(e => // Kiểm tra trong danh sách ghi chép cốt truyện đã có mục Thư Viện chưa.
+                VietnameseLocalization.NormalizeRoomKey(e.roomKey) == "library"); // Chuẩn hóa tên khóa phòng để đối chiếu chính xác với phòng Thư Viện.
+            if (!alreadyHasLibraryEntry) // Chỉ thêm ghi chép mới nếu mục của Thư Viện chưa tồn tại trong sổ.
             {
-                storyEntries.Add(new StoryJournalEntry
+                storyEntries.Add(new StoryJournalEntry // Tạo và thêm một mục StoryJournalEntry mới vào danh sách cốt truyện.
                 {
-                    roomKey = "Library",
-                    roomDisplayNameVn = "Thư Viện",
-                    titleVn = "MANH MỐI CỔ THƯ",
+                    roomKey = "Library", // Gán mã định danh phòng là Library để đồng bộ dữ liệu.
+                    roomDisplayNameVn = "Thư Viện", // Đặt tên hiển thị tiếng Việt trên giao diện sổ là Thư Viện.
+                    titleVn = "MANH MỐI CỔ THƯ", // Đặt tiêu đề tiếng Việt nổi bật cho đoạn ghi chép manh mối này.
                     storyBodyVn = clueText,
                     diceSummaryVn = "Ghi chép điều tra",
                     outcomeTextVn = "Đã lưu manh mối mật mã dinh thự vào hồ sơ."

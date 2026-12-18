@@ -52,20 +52,20 @@ namespace HauntedMansion.Combat
             playerMovement = GetComponent<PlayerMovement>();
         }
 
-        private void Update()
+        private void Update() // Kiểm tra điều kiện ngắm bắn từ xa và nhận phím E bắn súng mỗi frame.
         {
-            if (ModalInputLock.IsInputBlocked)
-                return;
+            if (ModalInputLock.IsInputBlocked) // Kiểm tra bàn phím có đang bị khóa do đang mở giao diện popup không.
+                return; // Thoát sớm để người chơi không vô tình bắn súng khi đang xem UI.
 
-            if (Application.isPlaying)
+            if (Application.isPlaying) // Đảm bảo chỉ kiểm tra tầm ngắm khi game đang chạy ở chế độ Play.
             {
-                CheckAndShowRangedLineOfSightPrompt();
+                CheckAndShowRangedLineOfSightPrompt(); // Kiểm tra đường ngắm qua các cửa thẳng hàng và hiện gợi ý bắn xa.
             }
 
-            if (Keyboard.current == null)
-                return;
+            if (Keyboard.current == null) // Kiểm tra thiết bị bàn phím của Input System đã sẵn sàng nhận lệnh chưa.
+                return; // Dừng xử lý nếu không phát hiện được bàn phím kết nối.
 
-            if (Keyboard.current.eKey.wasPressedThisFrame)
+            if (Keyboard.current.eKey.wasPressedThisFrame) // Kiểm tra xem người chơi có vừa nhấn phím E trong khung hình này không.
             {
                 TryAttackMonsterInRoom();
             }

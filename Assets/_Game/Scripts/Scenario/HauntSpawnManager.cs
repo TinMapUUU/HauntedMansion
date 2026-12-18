@@ -120,20 +120,20 @@ namespace HauntedMansion.Scenario
             ClearSpawnedMonsters();
         }
 
-        public void SpawnHaunt(ScenarioType scenario, RoomZone playerCurrentRoom)
+        public void SpawnHaunt(ScenarioType scenario, RoomZone playerCurrentRoom) // Hàm sinh Boss và tay sai tương ứng với kịch bản Haunt vừa kích hoạt
         {
-            ResolveEditorFallbackPrefabs();
-            ClearSpawnedMonsters();
+            ResolveEditorFallbackPrefabs(); // Tự động nạp prefab dự phòng nếu các trường kéo thả trong Inspector bị thiếu
+            ClearSpawnedMonsters(); // Xóa sạch các quái vật cũ còn sót lại trước khi sinh Boss mới
 
-            switch (scenario)
+            switch (scenario) // Rẽ nhánh lựa chọn đội hình sinh quái theo loại kịch bản đã kích hoạt
             {
-                case ScenarioType.Ghost:
-                    SpawnGhostScenario(playerCurrentRoom);
-                    break;
+                case ScenarioType.Ghost: // Trường hợp kích hoạt kịch bản Ma Ám (Ghost) trên bản đồ dinh thự
+                    SpawnGhostScenario(playerCurrentRoom); // Sinh thực thể Ghost và thiết lập mục tiêu phá đèn hoặc săn người chơi
+                    break; // Kết thúc nhánh sinh quái của kịch bản Ghost
 
-                case ScenarioType.Maniac:
-                    SpawnManiacScenario(playerCurrentRoom);
-                    break;
+                case ScenarioType.Maniac: // Trường hợp kích hoạt kịch bản Kẻ Sát Nhân (Maniac) điên cuồng
+                    SpawnManiacScenario(playerCurrentRoom); // Sinh Boss Maniac cùng các Tay Sai tại những phòng phù hợp cách xa người chơi
+                    break; // Kết thúc nhánh sinh quái của kịch bản Maniac
 
                 default:
                     Debug.LogWarning($"[HauntSpawnManager] Unknown or None scenario type: {scenario}");

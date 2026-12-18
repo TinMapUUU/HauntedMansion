@@ -17,21 +17,21 @@ namespace HauntedMansion.UI
     /// - Plays Bgm_Title + Amb_MansionWind.
     /// - 5 Menu actions: Bắt Đầu Khám Phá, Hồ Sơ Boss (X/2), Luật Chơi & Điều Khiển, Cài Đặt Âm Thanh, Thoát Game.
     /// </summary>
-    public class MainMenuController : MonoBehaviour
+    public class MainMenuController : MonoBehaviour // Lớp điều khiển giao diện Menu chính, các nút bấm và hiệu ứng ngọn đuốc
     {
-        [Header("Serialized Art Assets (Standalone-safe)")]
-        [SerializeField] private TMP_FontAsset gothicFont;
-        [SerializeField] private Sprite gothicDoubleDoorSprite;
-        [SerializeField] private Sprite gothicArchedWindowSprite;
-        [SerializeField] private Sprite[] torchFrames;
+        [Header("Serialized Art Assets (Standalone-safe)")] // Nhóm tài nguyên đồ họa serialize sẵn để bản build độc lập không bị thiếu ảnh
+        [SerializeField] private TMP_FontAsset gothicFont; // Tham chiếu font chữ phong cách Gothic dùng cho toàn bộ chữ trên Menu
+        [SerializeField] private Sprite gothicDoubleDoorSprite; // Lưu ảnh sprite cánh cửa đôi Gothic trang trí làm nền chính của Menu
+        [SerializeField] private Sprite gothicArchedWindowSprite; // Lưu ảnh sprite cửa sổ vòm cổ kính hiển thị ánh trăng sau màn hình chính
+        [SerializeField] private Sprite[] torchFrames; // Mảng các khung hình ngọn đuốc dùng để chạy hoạt ảnh lửa bập bùng
 
-        private GameObject mainPanelRoot;
-        private TMP_Text codexBtnLabel;
-        private Image leftTorchImage;
-        private Image rightTorchImage;
-        private Image windowGlowImage;
+        private GameObject mainPanelRoot; // Lưu GameObject gốc chứa toàn bộ bảng nút bấm của màn hình Menu chính
+        private TMP_Text codexBtnLabel; // Tham chiếu chữ trên nút Hồ sơ Boss để cập nhật số lượng đã mở
+        private Image leftTorchImage; // Thành phần Image hiển thị hoạt ảnh ngọn đuốc cháy bên trái màn hình
+        private Image rightTorchImage; // Thành phần Image hiển thị hoạt ảnh ngọn đuốc cháy bên phải màn hình
+        private Image windowGlowImage; // Ảnh hiệu ứng hắt sáng qua cửa sổ vòm để tạo nhịp nhấp nháy nhẹ
 
-        private BossCodexModalView codexView;
+        private BossCodexModalView codexView; // Tham chiếu tới cửa sổ modal Hồ sơ Boss mở từ màn hình Menu
         private RulesGuideModalView rulesView;
         private AudioSettingsPanelView audioSettingsView;
 

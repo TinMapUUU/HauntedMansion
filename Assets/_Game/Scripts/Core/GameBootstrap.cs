@@ -188,20 +188,20 @@ namespace HauntedMansion.Core
 
             GameObject playerObj = tracker.gameObject;
 
-            if (playerObj.GetComponent<PlayerStats>() == null)
+            if (playerObj.GetComponent<PlayerStats>() == null) // Kiểm tra đối tượng Player đã có component PlayerStats quản lý chỉ số hay chưa
             {
-                playerObj.AddComponent<PlayerStats>();
-                Debug.Log("[GameBootstrap] Added PlayerStats to Player GameObject.");
+                playerObj.AddComponent<PlayerStats>(); // Nếu chưa có, tự động gắn thêm component PlayerStats vào nhân vật Player
+                Debug.Log("[GameBootstrap] Added PlayerStats to Player GameObject."); // Ghi log ra Console xác nhận đã gắn PlayerStats thành công lúc khởi tạo
             }
 
-            if (playerObj.GetComponent<PlayerGunCombat>() == null)
+            if (playerObj.GetComponent<PlayerGunCombat>() == null) // Kiểm tra Player đã được gắn component PlayerGunCombat xử lý bắn súng chưa
             {
-                playerObj.AddComponent<PlayerGunCombat>();
-                Debug.Log("[GameBootstrap] Added PlayerGunCombat to Player GameObject.");
+                playerObj.AddComponent<PlayerGunCombat>(); // Nếu thiếu, tự động gắn PlayerGunCombat để nhân vật dùng súng khi vào game
+                Debug.Log("[GameBootstrap] Added PlayerGunCombat to Player GameObject."); // Ghi log xác nhận đã bổ sung component PlayerGunCombat cho Player
             }
         }
 
-        private static void GrantStartingRevolver(InventoryManager inv)
+        private static void GrantStartingRevolver(InventoryManager inv) // Hàm cấp cho người chơi khẩu súng lục khởi đầu nếu kho đồ trống
         {
             if (inv == null)
                 return;

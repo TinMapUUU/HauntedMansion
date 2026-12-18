@@ -235,20 +235,20 @@ namespace HauntedMansion.Audio
             AudioManager.Instance?.PlaySfx(SoundId.Sfx_Item_Pickup);
         }
 
-        private void HandleRoomPlaced(RoomDefinition _, RoomPiece __)
+        private void HandleRoomPlaced(RoomDefinition _, RoomPiece __) // Hàm lắng nghe sự kiện đặt phòng mới thành công để phát tiếng động tương ứng.
         {
-            AudioManager.Instance?.PlaySfx(SoundId.Sfx_Room_PlaceThud);
+            AudioManager.Instance?.PlaySfx(SoundId.Sfx_Room_PlaceThud); // Phát hiệu ứng âm thanh tiếng đặt phòng trầm nặng xuống mặt bàn.
         }
 
-        private void HandleMansionLockdown()
+        private void HandleMansionLockdown() // Hàm lắng nghe sự kiện phong tỏa dinh thự ở mốc đủ 11 phòng.
         {
-            AudioManager.Instance?.PlaySfx(SoundId.Sfx_Mansion_Lockdown);
+            AudioManager.Instance?.PlaySfx(SoundId.Sfx_Mansion_Lockdown); // Phát hiệu ứng tiếng sập tường đóng kín toàn bộ các cửa còn lại.
         }
 
-        private void HandleRoomEventResolved(RoomEventOutcomeResult outcome)
+        private void HandleRoomEventResolved(RoomEventOutcomeResult outcome) // Hàm phát âm thanh phản hồi tốt hay xấu sau khi xử lý xong sự kiện phòng.
         {
-            if (AudioManager.Instance == null)
-                return;
+            if (AudioManager.Instance == null) // Kiểm tra an toàn xem AudioManager có tồn tại trước khi phát tiếng không.
+                return; // Thoát sớm nếu thiếu AudioManager để tránh lỗi NullReferenceException.
 
             if (outcome.statDelta > 0)
             {
@@ -297,20 +297,20 @@ namespace HauntedMansion.Audio
 
             if (UIManager.Instance != null && UIManager.Instance.BossProximityView != null && UIManager.Instance.BossProximityView.IsDistanceBadgeVisible)
             {
-                AudioManager.Instance.SetHeartbeatIntensity(UIManager.Instance.BossProximityView.LastRoomDistance);
-                return;
+                AudioManager.Instance.SetHeartbeatIntensity(UIManager.Instance.BossProximityView.LastRoomDistance); // Điều chỉnh cường độ tiếng tim đập theo khoảng cách Boss từ thanh cảnh báo UI.
+                return; // Thoát sớm vì đã lấy được khoảng cách trực tiếp từ giao diện cảnh báo Boss.
             }
 
-            MonsterStats boss = HauntSpawnManager.Instance != null ? HauntSpawnManager.Instance.SpawnedBoss : null;
-            PlayerRoomTracker tracker = FindAnyObjectByType<PlayerRoomTracker>();
-            if (boss == null || boss.Health <= 0 || tracker == null || tracker.CurrentRoom == null || boss.CurrentRoom == null || MansionGraph.Instance == null)
+            MonsterStats boss = HauntSpawnManager.Instance != null ? HauntSpawnManager.Instance.SpawnedBoss : null; // Lấy thông tin Boss đang xuất hiện trên bản đồ từ HauntSpawnManager.
+            PlayerRoomTracker tracker = FindAnyObjectByType<PlayerRoomTracker>(); // Tìm component theo dõi vị trí phòng hiện tại của người chơi.
+            if (boss == null || boss.Health <= 0 || tracker == null || tracker.CurrentRoom == null || boss.CurrentRoom == null || MansionGraph.Instance == null) // Kiểm tra nếu Boss đã chết hoặc thiếu thông tin vị trí để tính khoảng cách.
             {
-                AudioManager.Instance.StopHeartbeat();
-                return;
+                AudioManager.Instance.StopHeartbeat(); // Tắt âm thanh nhịp tim đập vì Boss không còn hoạt động hoặc chưa rõ vị trí.
+                return; // Thoát hàm vì không cần phát nhịp tim cảnh báo lúc này.
             }
 
-            int dist = MansionGraph.Instance.GetRoomDistance(tracker.CurrentRoom, boss.CurrentRoom);
-            AudioManager.Instance.SetHeartbeatIntensity(dist);
+            int dist = MansionGraph.Instance.GetRoomDistance(tracker.CurrentRoom, boss.CurrentRoom); // Tính số phòng ngắn nhất giữa người chơi và Boss qua đồ thị BFS.
+            AudioManager.Instance.SetHeartbeatIntensity(dist); // Cập nhật độ nhanh và lớn của tiếng tim đập dựa trên khoảng cách vừa tính.
         }
     }
 }

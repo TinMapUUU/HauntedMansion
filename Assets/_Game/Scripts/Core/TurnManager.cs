@@ -128,21 +128,21 @@ namespace HauntedMansion.Core
             StartPlayerTurn();
         }
 
-        public void StartPlayerTurn()
+        public void StartPlayerTurn() // Hàm khởi động lượt của người chơi trước khi tung xúc xắc Speed
         {
-            if (!IsHauntActive || WineCellarTrap.IsAnyTrapDropping)
-                return;
+            if (!IsHauntActive || WineCellarTrap.IsAnyTrapDropping) // Kiểm tra Haunt chưa bắt đầu hoặc bẫy đèn chùm đang trong pha rơi
+                return; // Thoát hàm để không tung xúc xắc lượt mới khi điều kiện chưa sẵn sàng
 
-            if (GameManager.Instance != null &&
-                (GameManager.Instance.CurrentPhase == GamePhase.GameOver ||
-                 GameManager.Instance.CurrentPhase == GamePhase.Victory))
-                return;
+            if (GameManager.Instance != null && // Kiểm tra GameManager tồn tại nhằm xác nhận trạng thái chung của ván game
+                (GameManager.Instance.CurrentPhase == GamePhase.GameOver || // Kiểm tra xem trò chơi có đang ở trạng thái thua cuộc GameOver không
+                 GameManager.Instance.CurrentPhase == GamePhase.Victory)) // Hoặc kiểm tra xem người chơi có đang ở trạng thái chiến thắng Victory không
+                return; // Ngừng khởi tạo lượt mới vì trận đấu đã kết thúc thắng hoặc thua
 
-            turnNumber++;
-            currentPhase = TurnPhase.PlayerTurn;
-            isProcessingTurn = false;
+            turnNumber++; // Cộng thêm 1 vào tổng số lượt đã trôi qua trong giai đoạn Haunt
+            currentPhase = TurnPhase.PlayerTurn; // Đặt pha hiện tại của TurnManager thành lượt của người chơi (PlayerTurn)
+            isProcessingTurn = false; // Đặt lại cờ đang xử lý lượt về false để cho phép hành động
 
-            // Advance 1-turn ranged cooldown at start of Player Turn
+            // Giảm thời gian hồi chiêu 1 lượt cho súng bắn tầm xa đầu lượt
             // (Temporary lantern dimming ticks at EndPlayerTurn so Ghost's 1-turn dim lasts the FULL Player Turn!)
             FindAnyObjectByType<PlayerGunCombat>()?.TickRangedCooldownOnNewTurn();
 
@@ -194,20 +194,20 @@ namespace HauntedMansion.Core
             }
         }
 
-        public void EndPlayerTurn()
+        public void EndPlayerTurn() // Hàm kết thúc lượt của người chơi để bắt đầu tuần tự lượt quái.
         {
-            if (!IsHauntActive || currentPhase != TurnPhase.PlayerTurn || isProcessingTurn || WineCellarTrap.IsAnyTrapDropping)
-                return;
+            if (!IsHauntActive || currentPhase != TurnPhase.PlayerTurn || isProcessingTurn || WineCellarTrap.IsAnyTrapDropping) // Chặn kết thúc lượt nếu chưa Haunt, sai pha, đang xử lý hoặc bẫy đang rơi.
+                return; // Thoát sớm để bảo vệ thứ tự thực thi các lượt quái vật.
 
-            if (GameManager.Instance != null &&
-                (GameManager.Instance.CurrentPhase == GamePhase.GameOver ||
-                 GameManager.Instance.CurrentPhase == GamePhase.Victory))
-                return;
+            if (GameManager.Instance != null && // Kiểm tra GameManager xem trận đấu đã đi tới hồi kết chưa:
+                (GameManager.Instance.CurrentPhase == GamePhase.GameOver || // Trường hợp người chơi đã bị thua cuộc GameOver,
+                 GameManager.Instance.CurrentPhase == GamePhase.Victory)) // Hoặc người chơi đã hoàn thành điều kiện chiến thắng Victory.
+                return; // Dừng ngay để không chạy tiếp lượt quái khi game đã kết thúc.
 
-            // Dismiss any unthrown movement tray safely if EndPlayerTurn was invoked programmatically
-            if (UIManager.Instance != null && UIManager.Instance.DiceTrayView != null && UIManager.Instance.DiceTrayView.IsShowing)
+            // Tự động ẩn an toàn khay xúc xắc di chuyển nếu kết thúc lượt từ code.
+            if (UIManager.Instance != null && UIManager.Instance.DiceTrayView != null && UIManager.Instance.DiceTrayView.IsShowing) // Kiểm tra xem khay xúc xắc 3D có còn đang hiển thị không.
             {
-                UIManager.Instance.DiceTrayView.Hide(invokePendingCallback: false);
+                UIManager.Instance.DiceTrayView.Hide(invokePendingCallback: false); // Ẩn khay xúc xắc mà không gọi callback chờ để tránh treo lượt.
             }
 
             // Tick temporary lantern dim at the END of the Player Turn so both Monster-Turn Ghost dims (1 turn)

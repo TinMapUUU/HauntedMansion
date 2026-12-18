@@ -176,20 +176,20 @@ namespace HauntedMansion.Enemy
                     if (stats.CurrentRoom == targetRoom)
                         break;
 
-                    List<RoomZone> path = MansionGraph.Instance.FindShortestPath(stats.CurrentRoom, targetRoom);
-                    if (path != null && path.Count > 1)
+                    List<RoomZone> path = MansionGraph.Instance.FindShortestPath(stats.CurrentRoom, targetRoom); // Tìm đường đi ngắn nhất theo BFS từ phòng tay sai tới phòng mục tiêu.
+                    if (path != null && path.Count > 1) // Đảm bảo tìm thấy lộ trình hợp lệ và còn ít nhất một bước đi.
                     {
-                        stats.SetCurrentRoom(path[1]);
+                        stats.SetCurrentRoom(path[1]); // Cho tay sai bước tiến 1 ô vào phòng kế tiếp path[1].
                     }
-                    else
+                    else // Nhánh khi không còn đường đi tiếp hoặc đã chạm mục tiêu.
                     {
-                        break;
+                        break; // Ngắt vòng lặp di chuyển của tay sai trong lượt hiện tại.
                     }
                 }
             }
 
-            // Check contact condition
-            if (CurrentAIState == MinionAIState.ChasingPlayer)
+            // Kiểm tra điều kiện chạm mặt sau khi tay sai di chuyển xong.
+            if (CurrentAIState == MinionAIState.ChasingPlayer) // Kiểm tra xem tay sai có đang ở trạng thái săn đuổi người chơi không.
             {
                 if (stats.CurrentRoom == playerTracker.CurrentRoom && playerStats != null)
                 {

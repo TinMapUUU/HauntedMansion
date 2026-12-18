@@ -17,22 +17,22 @@ namespace HauntedMansion.Scenario
             Collected
         }
 
-        [SerializeField] private RoomZone libraryRoom;
-        [SerializeField] private int requiredSanityRoll = 3;
-        [SerializeField] private BoxCollider2D interactionZone;
-        [SerializeField] private SpriteRenderer clueVisual;
+        [SerializeField] private RoomZone libraryRoom; // Tham chiếu tới vùng phòng Thư Viện nơi đặt cổ thư manh mối.
+        [SerializeField] private int requiredSanityRoll = 3; // Ngưỡng điểm Sanity tối thiểu (3) cần tung đạt để giải mã cổ thư.
+        [SerializeField] private BoxCollider2D interactionZone; // Vùng trigger bao quanh bàn sách để nhận biết người chơi lại gần.
+        [SerializeField] private SpriteRenderer clueVisual; // Hình ảnh hiển thị cuốn cổ thư và ánh sáng gợi ý trong phòng.
 
-        public const string ClueText = "MANH MỐI MẬT MÃ: Cuốn cổ thư hé lộ bí thuật đối phó các thực thể trong dinh thự — nghi lễ phong ấn tại Phòng Gương cần đủ 3 vật phẩm kết hợp với mật mã này; còn chiếc đèn chùm sắt ở Hầm Rượu là khắc tinh duy nhất của Kẻ Sát Nhân.";
-        private readonly List<Collider2D> zoneHits = new List<Collider2D>();
+        public const string ClueText = "MANH MỐI MẬT MÃ: Cuốn cổ thư hé lộ bí thuật đối phó các thực thể trong dinh thự — nghi lễ phong ấn tại Phòng Gương cần đủ 3 vật phẩm kết hợp với mật mã này; còn chiếc đèn chùm sắt ở Hầm Rượu là khắc tinh duy nhất của Kẻ Sát Nhân."; // Hằng số nội dung manh mối tiết lộ cách đánh bại Ghost và Maniac.
+        private readonly List<Collider2D> zoneHits = new List<Collider2D>(); // Danh sách tái sử dụng để dò collider đang chồng vào vùng tương tác.
 
-        public ClueState State { get; private set; }
-        public bool IsCollected => State == ClueState.Collected;
-        public int LastCollectedFrame { get; private set; } = -1;
-        public int RequiredSanityRoll => requiredSanityRoll;
+        public ClueState State { get; private set; } // Trạng thái hiện tại của manh mối (chưa đọc, đang chờ hay đã thu thập).
+        public bool IsCollected => State == ClueState.Collected; // Thuộc tính nhanh kiểm tra người chơi đã giải mã xong manh mối chưa.
+        public int LastCollectedFrame { get; private set; } = -1; // Lưu số frame vừa nhặt manh mối để tránh phím E kích hoạt trùng vật khác.
+        public int RequiredSanityRoll => requiredSanityRoll; // Cho phép các script khác đọc ngưỡng điểm Sanity cần thiết.
 
-        public void Configure(RoomZone room)
+        public void Configure(RoomZone room) // Hàm gắn liên kết phòng Thư Viện khi phòng được sinh động vào map.
         {
-            libraryRoom = room;
+            libraryRoom = room; // Gán tham chiếu phòng Thư Viện vừa được khởi tạo cho đối tượng.
         }
 
         /// <summary>

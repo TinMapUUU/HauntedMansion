@@ -269,21 +269,21 @@ namespace HauntedMansion.Items
             }
         }
 
-        private void Update()
+        private void Update() // Vòng lặp mỗi frame làm hiệu ứng nhấp nhô và lắng nghe phím nhặt E.
         {
-            if (isDroppedItem && !isCollected && Application.isPlaying)
+            if (isDroppedItem && !isCollected && Application.isPlaying) // Chỉ tạo chuyển động cho vật phẩm rơi ra đất khi đang chạy game.
             {
-                float bob = Mathf.Sin(Time.time * 4.2f) * 0.12f;
-                Vector3 localUp = transform.parent != null
-                    ? transform.parent.InverseTransformDirection(Vector3.up)
-                    : Vector3.up;
-                transform.localPosition = droppedBaseLocalPos + localUp * bob;
+                float bob = Mathf.Sin(Time.time * 4.2f) * 0.12f; // Tính độ lệch nhấp nhô theo hàm Sin cho mượt mắt.
+                Vector3 localUp = transform.parent != null // Xác định trục hướng lên cục bộ tùy theo vật phẩm có gắn vào phòng cha:
+                    ? transform.parent.InverseTransformDirection(Vector3.up) // Nếu có phòng cha, quy đổi hướng lên thế giới sang tọa độ cha tránh bị lệch.
+                    : Vector3.up; // Nếu đứng độc lập ngoài scene thì dùng thẳng trục Vector3.up.
+                transform.localPosition = droppedBaseLocalPos + localUp * bob; // Cập nhật vị trí cục bộ để biểu tượng nhấp nhô quanh điểm gốc.
             }
 
-            if (isCollected || ModalInputLock.IsInputBlocked)
-                return;
+            if (isCollected || ModalInputLock.IsInputBlocked) // Bỏ qua tương tác nếu vật phẩm đã nhặt hoặc đang có modal khóa phím.
+                return; // Thoát sớm vòng Update để không nhận nhầm phím bấm.
 
-            if (Application.isPlaying &&
+            if (Application.isPlaying && // Kiểm tra tiếp chống trùng lặp tương tác phím E trong cùng một khung hình.
                 (HauntedMansion.Scenario.TrapLockingPinPickup.LastCollectedFrame == Time.frameCount ||
                  HauntedMansion.Scenario.WineCellarTrap.LastInteractedFrame == Time.frameCount ||
                  HauntedMansion.Scenario.MirrorRoomRitual.LastInteractedFrame == Time.frameCount))

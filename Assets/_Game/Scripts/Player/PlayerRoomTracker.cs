@@ -161,21 +161,21 @@ public class PlayerRoomTracker : MonoBehaviour
         Debug.Log($"[PlayerRoomTracker] New Turn started. Speed points: {speedPoints}");
     }
 
-    private void OnTriggerStay2D(Collider2D other)
+    private void OnTriggerStay2D(Collider2D other) // Hàm Unity chạy mỗi khung hình vật lý khi Player còn nằm trong trigger phòng
     {
-        RoomZone newRoom = other.GetComponent<RoomZone>();
-        if (newRoom == null)
-            return;
+        RoomZone newRoom = other.GetComponent<RoomZone>(); // Lấy thành phần RoomZone từ collider vừa va chạm
+        if (newRoom == null) // Kiểm tra nếu vật thể chạm phải không phải vùng phòng hợp lệ
+            return; // Thoát sớm vì collider này không gắn script RoomZone
 
-        // Chỉ chuyển phòng khi tâm Player thực sự nằm trong phòng mới
-        if (!newRoom.ContainsPoint(transform.position))
-            return;
+        // Chỉ chuyển phòng khi tâm nhân vật đã nằm gọn trong ranh giới phòng mới
+        if (!newRoom.ContainsPoint(transform.position)) // Kiểm tra tọa độ tâm Player có thực sự nằm bên trong phòng mới không
+            return; // Chưa bước hẳn vào trong phòng mới nên chưa tính là chuyển phòng
 
-        // Phòng xuất phát không mất Speed
-        if (currentRoom == null)
+        // Phòng xuất phát ban đầu sẽ không làm người chơi bị trừ điểm Speed
+        if (currentRoom == null) // Kiểm tra nếu người chơi chưa có phòng hiện tại lúc mới vào game
         {
-            currentRoom = newRoom;
-            Debug.Log($"[PlayerRoomTracker] Starting room initialized: {currentRoom.roomName} | Speed: {speedPoints}");
+            currentRoom = newRoom; // Gán phòng đầu tiên làm phòng xuất phát hiện tại của người chơi
+            Debug.Log($"[PlayerRoomTracker] Starting room initialized: {currentRoom.roomName} | Speed: {speedPoints}"); // Ghi log lên Console tên phòng khởi đầu và chỉ số Speed ban đầu
             UpdateSpeedUI();
             NotifyRoomEntered(null);
             return;
@@ -311,21 +311,21 @@ public class PlayerRoomTracker : MonoBehaviour
         return true;
     }
 
-    public bool CanMoveTo(Vector2 position)
+    public bool CanMoveTo(Vector2 position) // Hàm kiểm tra nhân vật có được phép bước tới vị trí mới không.
     {
-        // Nếu còn speed thì được di chuyển tự do
-        if (speedPoints > 0)
-            return true;
+        // Giải thích điều kiện còn điểm Speed thì được phép đi tự do.
+        if (speedPoints > 0) // Kiểm tra xem người chơi vẫn còn điểm bước Speed trong lượt không.
+            return true; // Cho phép di chuyển ngay vì vẫn còn điểm bước.
 
-        if (currentRoom == null)
-            return true;
+        if (currentRoom == null) // Kiểm tra nếu chưa xác định được phòng hiện tại của người chơi.
+            return true; // Cho phép di chuyển tạm thời khi chưa có phòng tham chiếu.
 
-        // BẢO VỆ CHỐNG KẸT TƯỜNG (Anti-Stuck):
-        // Nếu Player đang ở ngoài phòng hiện tại, bất kỳ chuyển động nào hướng về tâm phòng ĐỀU ĐƯỢC PHÉP!
-        float currentDist = Vector2.Distance(transform.position, currentRoom.GetCenterPosition());
-        float nextDist = Vector2.Distance(position, currentRoom.GetCenterPosition());
-        if (nextDist < currentDist)
-            return true;
+        // Ghi chú cơ chế chống kẹt tường khi hết điểm bước giữa ngưỡng cửa.
+        // Nếu nhân vật ở ngoài tâm phòng, mọi bước hướng về tâm đều hợp lệ.
+        float currentDist = Vector2.Distance(transform.position, currentRoom.GetCenterPosition()); // Tính khoảng cách hiện tại từ nhân vật tới tâm phòng đang đứng.
+        float nextDist = Vector2.Distance(position, currentRoom.GetCenterPosition()); // Tính khoảng cách từ vị trí đích dự kiến tới tâm phòng hiện tại.
+        if (nextDist < currentDist) // Kiểm tra xem bước di chuyển mới có đưa nhân vật lại gần tâm hơn.
+            return true; // Cho phép đi vào lại trong phòng để tránh bị kẹt ở cửa.
 
         // Nếu hết speed, chỉ được di chuyển bên trong phòng hiện tại
         // hoặc bên trong vùng safe foyer nếu đang ở safe foyer

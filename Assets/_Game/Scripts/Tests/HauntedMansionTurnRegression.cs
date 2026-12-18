@@ -66,21 +66,21 @@ namespace HauntedMansion.Tests
                 EditorApplication.Exit(exitCode);
         }
 
-        private static async void RunInPlayMode()
+        private static async void RunInPlayMode() // Chạy kịch bản kiểm thử hồi quy tự động luồng lượt đi trong Play Mode.
         {
-            int speedRolls = 0;
-            void CountSpeedRoll(int total, int[] dice, string context)
+            int speedRolls = 0; // Biến đếm số lần tung xúc xắc tốc độ diễn ra trong lúc kiểm thử.
+            void CountSpeedRoll(int total, int[] dice, string context) // Hàm cục bộ dùng để đếm mỗi khi sự kiện tung xúc xắc di chuyển phát ra.
             {
-                if (context == "Speed Movement Roll")
-                    speedRolls++;
+                if (context == "Speed Movement Roll") // Lọc đúng sự kiện tung xúc xắc dành cho lượt di chuyển tốc độ.
+                    speedRolls++; // Tăng biến đếm số lần tung xúc xắc di chuyển thêm một.
             }
 
-            DiceSystem.OnDiceRolled += CountSpeedRoll;
-            exitCode = 1;
-            try
+            DiceSystem.OnDiceRolled += CountSpeedRoll; // Đăng ký lắng nghe sự kiện OnDiceRolled để theo dõi các lần tung xúc xắc.
+            exitCode = 1; // Đặt mã thoát mặc định là 1, chỉ đổi thành 0 nếu toàn bộ test đạt.
+            try // Bắt đầu khối try để đảm bảo luôn dọn dẹp và ghi kết quả khi kết thúc.
             {
-                await Awaitable.NextFrameAsync();
-                var game = GameManager.Instance;
+                await Awaitable.NextFrameAsync(); // Chờ sang khung hình tiếp theo để các thành phần trong Scene khởi tạo xong.
+                var game = GameManager.Instance; // Lấy thể hiện của GameManager hiện tại để bắt đầu kiểm tra trạng thái ván đấu.
                 var turns = TurnManager.Instance;
                 var tracker = UnityEngine.Object.FindAnyObjectByType<PlayerRoomTracker>();
                 var stats = tracker.GetComponent<PlayerStats>();

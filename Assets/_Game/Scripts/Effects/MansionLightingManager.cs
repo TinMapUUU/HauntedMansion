@@ -11,21 +11,21 @@ namespace HauntedMansion.Effects
     /// - Library Moonlight: Pale silver-blue light through tall Gothic arched windows.
     /// - Crypt Torches: Flickering sconce torches with TorchFlicker2D.
     /// </summary>
-    public class MansionLightingManager : MonoBehaviour
+    public class MansionLightingManager : MonoBehaviour // Lớp Singleton quản lý ánh sáng 2D toàn dinh thự và đèn lồng nhân vật
     {
-        public static MansionLightingManager Instance { get; private set; }
+        public static MansionLightingManager Instance { get; private set; } // Thuộc tính truy cập nhanh thực thể ánh sáng duy nhất từ các script khác
 
-        public static void SetInstance(MansionLightingManager instance)
+        public static void SetInstance(MansionLightingManager instance) // Hàm gán thực thể Instance chủ yếu dùng khi bootstrap hoặc chạy kiểm thử
         {
-            Instance = instance;
+            Instance = instance; // Lưu tham chiếu của MansionLightingManager vào biến tĩnh Instance dùng chung toàn game
         }
 
-        [Header("Global Ambient Light")]
-        [SerializeField] private Color globalNightColor = new Color(0.18f, 0.20f, 0.38f, 1.0f); // Gothic night blue-violet
-        [SerializeField] private float globalNightIntensity = 0.30f;
+        [Header("Global Ambient Light")] // Tạo tiêu đề nhóm thông số ánh sáng môi trường ban đêm trong Inspector
+        [SerializeField] private Color globalNightColor = new Color(0.18f, 0.20f, 0.38f, 1.0f); // Cấu hình màu ánh sáng nền ban đêm tông xanh tím Gothic ma mị
+        [SerializeField] private float globalNightIntensity = 0.30f; // Đặt cường độ ánh sáng nền toàn màn hình ở mức tối 0.30 tạo cảm giác rùng rợn
 
-        [Header("Player Lantern (Point Light 2D)")]
-        [SerializeField] private Color playerLanternColor = new Color(1.0f, 0.86f, 0.56f, 1.0f); // Warm lantern amber
+        [Header("Player Lantern (Point Light 2D)")] // Tạo tiêu đề nhóm thông số nguồn sáng đèn lồng đi theo người chơi
+        [SerializeField] private Color playerLanternColor = new Color(1.0f, 0.86f, 0.56f, 1.0f); // Cấu hình màu ánh sáng đèn lồng vàng hổ phách ấm quanh nhân vật
         [SerializeField] private float playerLanternIntensity = 1.35f;
         [SerializeField] private float playerLanternOuterRadius = 8.0f; // 8m vision radius
         [SerializeField] private float playerLanternInnerRadius = 2.0f;

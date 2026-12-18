@@ -896,21 +896,21 @@ namespace HauntedMansion.Scenario
             return TryTriggerTrap(player, targetManiac, immediateImpact: true);
         }
 
-        private bool TryTriggerTrap(PlayerRoomTracker player, MonsterStats targetManiac, bool immediateImpact)
+        private bool TryTriggerTrap(PlayerRoomTracker player, MonsterStats targetManiac, bool immediateImpact) // Hàm thử kích hoạt bẫy đèn chùm Hầm Rượu hạ Boss Maniac nếu đủ điều kiện
         {
-            if (trapTriggered)
-                return false;
+            if (trapTriggered) // Kiểm tra xem bẫy đèn chùm đã từng bị sập trước đó hay chưa
+                return false; // Trả về false vì bẫy chỉ kích hoạt được duy nhất một lần trong ván
 
-            if (GameManager.Instance != null &&
-                (GameManager.Instance.CurrentPhase == GamePhase.GameOver ||
-                 GameManager.Instance.CurrentPhase == GamePhase.Victory))
+            if (GameManager.Instance != null && // Kiểm tra GameManager tồn tại và ván đấu đã bước sang trạng thái kết thúc
+                (GameManager.Instance.CurrentPhase == GamePhase.GameOver || // bao gồm trường hợp ván đấu đang ở pha GameOver (người chơi thua)
+                 GameManager.Instance.CurrentPhase == GamePhase.Victory)) // hoặc trường hợp ván đấu đã đạt pha Victory (người chơi chiến thắng)
             {
-                return false;
+                return false; // Không kích hoạt bẫy nữa vì màn chơi đã ngã ngũ
             }
 
-            ResolveRoomReference();
+            ResolveRoomReference(); // Tự tìm và gắn tham chiếu tới phòng Wine Cellar nếu đang bị thiếu
 
-            if (HasSpatialSetup)
+            if (HasSpatialSetup) // Kiểm tra bẫy đã có vùng va chạm và bố trí không gian vật lý chưa
             {
                 Physics2D.SyncTransforms();
                 player = FindPlayerAtLever(player);

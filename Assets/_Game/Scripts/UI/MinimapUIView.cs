@@ -18,21 +18,21 @@ namespace HauntedMansion.UI
     /// - Live entity dots: Player = lime green (#8CFF2E), Boss = red (#FF2438), Minions = orange (#FF9F2E),
     ///   Dropped Items / Trap Locking Pin = pulsing golden marker with crisp white outline (#FFD43B).
     /// </summary>
-    public class MinimapUIView : MonoBehaviour
+    public class MinimapUIView : MonoBehaviour // Lớp vẽ và cập nhật bản đồ nhỏ góc phải cùng bản đồ toàn màn hình (phím M).
     {
-        public const float RoomGridSpacing = 14.0f;
+        public const float RoomGridSpacing = 14.0f; // Bước lưới chuẩn 14m dùng quy đổi tọa độ thế giới sang ô trên minimap.
 
-        private static readonly Color PlayerDotColor = ParseHex("#8CFF2E");
-        private static readonly Color BossDotColor = ParseHex("#FF2438");
-        private static readonly Color MinionDotColor = ParseHex("#FF9F2E");
-        private static readonly Color DroppedItemDotColor = ParseHex("#FFD43B");
+        private static readonly Color PlayerDotColor = ParseHex("#8CFF2E"); // Màu xanh lá sáng biểu thị chấm vị trí người chơi trên bản đồ.
+        private static readonly Color BossDotColor = ParseHex("#FF2438"); // Màu đỏ rực đánh dấu vị trí Boss đang di chuyển trên minimap.
+        private static readonly Color MinionDotColor = ParseHex("#FF9F2E"); // Màu cam biểu thị vị trí Tay Sai (Minion) trên bản đồ.
+        private static readonly Color DroppedItemDotColor = ParseHex("#FFD43B"); // Màu vàng sáng đánh dấu vị trí vật phẩm bị đánh rơi trên mặt đất.
 
-        private TMP_FontAsset activeFont;
+        private TMP_FontAsset activeFont; // Font chữ TextMeshPro dùng chung để hiển thị tiêu đề và nhãn phòng.
 
-        // Compact top-right widget
-        private GameObject compactRoot;
-        private RectTransform compactMapContainer;
-        private TMP_Text compactHeaderText;
+        // Các thành phần UI cho khung minimap thu gọn ở góc trên bên phải.
+        private GameObject compactRoot; // Đối tượng gốc bật/tắt khung minimap thu gọn trên HUD.
+        private RectTransform compactMapContainer; // Khung chứa RectTransform nơi vẽ các ô phòng và chấm thực thể thu gọn.
+        private TMP_Text compactHeaderText; // Dòng tiêu đề hiển thị số phòng đã mở hoặc trạng thái khóa trên góc minimap.
         private Button compactExpandButton;
 
         // Expanded interactive modal

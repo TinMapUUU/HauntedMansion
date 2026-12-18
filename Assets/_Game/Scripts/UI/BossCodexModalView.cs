@@ -15,21 +15,21 @@ namespace HauntedMansion.UI
     /// - Unlocked entries show full-color Boss Portrait, win count, Win Condition, Stats & Weakness, and Hidden Skills.
     /// - Supports 2-click Reset Codex confirmation.
     /// </summary>
-    public class BossCodexModalView : MonoBehaviour
+    public class BossCodexModalView : MonoBehaviour // Lớp quản lý cửa sổ Hồ Sơ Boss hiển thị thông tin các Boss đã mở khóa.
     {
-        private GameObject overlayRoot;
-        private TMP_Text progressBadgeText;
-        private Button tabManiacBtn;
-        private Image tabManiacBg;
-        private Button tabGhostBtn;
-        private Image tabGhostBg;
+        private GameObject overlayRoot; // GameObject gốc bao bọc toàn bộ bảng popup Hồ Sơ Boss để bật tắt.
+        private TMP_Text progressBadgeText; // Văn bản hiển thị huy hiệu tiến độ số lượng Boss người chơi đã mở khóa.
+        private Button tabManiacBtn; // Nút bấm chuyển sang tab xem thông tin của Boss Maniac.
+        private Image tabManiacBg; // Ảnh nền nút tab Maniac dùng để đổi màu làm nổi bật khi đang chọn.
+        private Button tabGhostBtn; // Nút bấm chuyển sang tab xem thông tin của Boss Ghost.
+        private Image tabGhostBg; // Ảnh nền nút tab Ghost dùng để đổi màu trạng thái đang chọn.
 
-        private Image portraitImage;
-        private TMP_Text bossNameText;
-        private TMP_Text bossStatusBadgeText;
-        private GameObject lockedBannerObj;
-        private GameObject unlockedCardsObj;
-        private TMP_Text winCondCardText;
+        private Image portraitImage; // Khung ảnh chân dung minh họa của Boss đang được chọn xem.
+        private TMP_Text bossNameText; // Ô chữ hiển thị tên chính thức của Boss trên bảng hồ sơ.
+        private TMP_Text bossStatusBadgeText; // Nhãn trạng thái cho biết Boss này đã được mở khóa hay vẫn đang khóa.
+        private GameObject lockedBannerObj; // Khối giao diện thông báo khóa hiện ra khi người chơi chưa hạ Boss này.
+        private GameObject unlockedCardsObj; // Nhóm các thẻ thông tin chi tiết chỉ hiện khi Boss đã được mở khóa.
+        private TMP_Text winCondCardText; // Ô chữ mô tả điều kiện cần thực hiện để đánh bại Boss đó.
         private TMP_Text statsWeaknessCardText;
         private TMP_Text hiddenSkillsCardText;
 

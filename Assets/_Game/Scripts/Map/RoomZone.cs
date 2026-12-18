@@ -8,21 +8,21 @@ public enum RoomType
     Event
 }
 
-[RequireComponent(typeof(BoxCollider2D))]
-public class RoomZone : MonoBehaviour
+[RequireComponent(typeof(BoxCollider2D))] // Bắt buộc GameObject gắn RoomZone phải có sẵn BoxCollider2D làm vùng nhận diện.
+public class RoomZone : MonoBehaviour // Lớp đại diện vùng vật lý và định danh logic của mỗi căn phòng.
 {
-    public string roomName;
-    public RoomType roomType = RoomType.Normal;
+    public string roomName; // Tên hiển thị và khóa nhận diện của căn phòng (ví dụ: Thư Viện).
+    public RoomType roomType = RoomType.Normal; // Phân loại phòng (Sảnh, Phòng thường, Phòng đồ hay Phòng sự kiện).
 
-    [Tooltip("If true, moving between this room and other safe foyer rooms will not deduct speed.")]
-    [SerializeField] private bool isSafeFoyerZone = false;
+    [Tooltip("If true, moving between this room and other safe foyer rooms will not deduct speed.")] // Chú thích Inspector: bật nếu đi giữa các vùng Sảnh không bị trừ Speed.
+    [SerializeField] private bool isSafeFoyerZone = false; // Cờ đánh dấu khu vực sảnh an toàn miễn phí bước di chuyển.
 
-    private BoxCollider2D zoneCollider;
-    private RoomPiece parentRoomPiece;
+    private BoxCollider2D zoneCollider; // Tham chiếu lưu đệm collider vùng bao của phòng.
+    private RoomPiece parentRoomPiece; // Tham chiếu tới thành phần RoomPiece quản lý khối hình ảnh và cửa phòng.
 
-    public bool IsSafeFoyerZone
+    public bool IsSafeFoyerZone // Thuộc tính kiểm tra phòng này có thuộc khu vực Sảnh an toàn không.
     {
-        get
+        get // Khối getter tổng hợp điều kiện cờ, loại phòng hoặc tên phòng Sảnh.
         {
             if (isSafeFoyerZone)
                 return true;

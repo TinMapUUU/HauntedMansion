@@ -7,21 +7,21 @@ using HauntedMansion.Player;
 
 namespace HauntedMansion.UI
 {
-    public class HUDCanvasView : MonoBehaviour
+    public class HUDCanvasView : MonoBehaviour // Lớp quản lý các thành phần UI hiển thị trực tiếp trên HUD trong trận
     {
-        [Header("Header")]
-        [SerializeField] private TMP_Text roomNameText;
-        [SerializeField] private TMP_Text phaseTurnText;
+        [Header("Header")] // Tạo tiêu đề nhóm phần đầu HUD hiển thị thông tin phòng và lượt hiện tại
+        [SerializeField] private TMP_Text roomNameText; // Text hiển thị tên căn phòng mà nhân vật người chơi đang đứng bên trong
+        [SerializeField] private TMP_Text phaseTurnText; // Text hiển thị giai đoạn chơi hiện tại (Khám phá hay Haunt) và số lượt
 
-        [Header("Stats (Might, Sanity, Speed)")]
-        [SerializeField] private Image mightIcon;
-        [SerializeField] private TMP_Text mightValueText;
-        [SerializeField] private Image sanityIcon;
-        [SerializeField] private TMP_Text sanityValueText;
-        [SerializeField] private Image speedIcon;
-        [SerializeField] private TMP_Text speedValueText;
+        [Header("Stats (Might, Sanity, Speed)")] // Nhóm các ô giao diện hiển thị 3 chỉ số cốt lõi Might, Sanity, Speed
+        [SerializeField] private Image mightIcon; // Biểu tượng hình ảnh đại diện cho chỉ số sức mạnh thể chất Might
+        [SerializeField] private TMP_Text mightValueText; // Chữ hiển thị điểm số Might hiện tại của người chơi trên thanh HUD
+        [SerializeField] private Image sanityIcon; // Biểu tượng hình ảnh đại diện cho chỉ số tinh thần Sanity trên HUD
+        [SerializeField] private TMP_Text sanityValueText; // Chữ hiển thị điểm số Sanity còn lại của nhân vật trong quá trình chơi
+        [SerializeField] private Image speedIcon; // Biểu tượng hình ảnh đại diện cho chỉ số tốc độ Speed của nhân vật
+        [SerializeField] private TMP_Text speedValueText; // Chữ hiển thị giá trị Speed tổng hợp dùng tính số bước đi mỗi lượt
 
-        [Header("Inventory (3 Slots: Gun, Armor, Shoes)")]
+        [Header("Inventory (3 Slots: Gun, Armor, Shoes)")] // Nhóm hiển thị 3 ô túi đồ trang bị gồm Súng, Áo Giáp và Giày
         [SerializeField] private Image gunSlotIcon;
         [SerializeField] private TMP_Text gunSlotText;
         [SerializeField] private Image armorSlotIcon;
