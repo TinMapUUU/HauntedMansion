@@ -28,6 +28,7 @@ namespace HauntedMansion.UI
         private static Sprite whitePixelSprite;
         private static Sprite interactKeyBadgeSprite;
         private static Sprite softGlowHaloSprite;
+        private static Sprite limeAimArrowSprite;
         private static Material unlitSpriteMaterial;
         private static FieldInfo light2DSortingLayersField;
 
@@ -973,6 +974,71 @@ namespace HauntedMansion.UI
             tex.Apply();
             ghostVictoryArtSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 16f);
             return ghostVictoryArtSprite;
+        }
+
+        /// <summary>
+        /// Crisp 64x20 pixel-art translucent lime-green directional aim arrow (9-sliced on shaft
+        /// with left-center pivot so it stretches horizontally without distorting the arrowhead).
+        /// </summary>
+        public static Sprite GetLimeAimArrowSprite()
+        {
+            if (limeAimArrowSprite != null) return limeAimArrowSprite;
+
+            const int w = 64;
+            const int h = 20;
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
+            Color clear = new Color(0f, 0f, 0f, 0f);
+            Color outline = new Color(53f / 255f, 150f / 255f, 20f / 255f, 230f / 255f);
+            Color fill = new Color(140f / 255f, 255f / 255f, 56f / 255f, 158f / 255f);
+            Color core = new Color(216f / 255f, 255f / 255f, 138f / 255f, 199f / 255f);
+
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                    tex.SetPixel(x, y, clear);
+
+            // Shaft: x in [1..44], y in [6..13]
+            for (int y = 6; y <= 13; y++)
+            {
+                for (int x = 1; x <= 44; x++)
+                {
+                    if (y == 6 || y == 13 || x == 1)
+                        tex.SetPixel(x, y, outline);
+                    else if ((y == 9 || y == 10) && x >= 3)
+                        tex.SetPixel(x, y, core);
+                    else
+                        tex.SetPixel(x, y, fill);
+                }
+            }
+
+            // Arrowhead: x in [44..62]
+            for (int x = 44; x <= 62; x++)
+            {
+                int t = x - 44;
+                int halfH = Mathf.Max(0, (18 - t) / 2);
+                int yBot = 9 - halfH;
+                int yTop = 10 + halfH;
+                for (int y = yBot; y <= yTop; y++)
+                {
+                    bool isEdge = (y == yBot || y == yTop || (x == 44 && (y < 6 || y > 13)) || x >= 61);
+                    if (isEdge)
+                        tex.SetPixel(x, y, outline);
+                    else if (Mathf.Abs(y - 9.5f) <= 1.6f && x <= 57)
+                        tex.SetPixel(x, y, core);
+                    else
+                        tex.SetPixel(x, y, fill);
+                }
+            }
+
+            tex.Apply();
+            limeAimArrowSprite = Sprite.Create(
+                tex,
+                new Rect(0, 0, w, h),
+                new Vector2(0f, 0.5f),
+                16f,
+                0,
+                SpriteMeshType.FullRect,
+                new Vector4(6f, 0f, 20f, 0f));
+            return limeAimArrowSprite;
         }
 
         private static void FillRect(Texture2D tex, int x0, int y0, int rw, int rh, Color col)

@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering.Universal;
 using HauntedMansion.Core;
+using HauntedMansion.Player;
 using HauntedMansion.UI;
 
 namespace HauntedMansion.Items
@@ -290,6 +291,35 @@ namespace HauntedMansion.Items
 
             if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame && IsPlayerInPickupRange())
             {
+                if (!isDroppedItem && Application.isPlaying && UIManager.Instance != null)
+                {
+                    PlayerStats stats = FindAnyObjectByType<PlayerStats>();
+                    if (itemData.itemType == ItemType.Gun && UIManager.Instance.ArmoryShootingView != null)
+                    {
+                        UIManager.Instance.ArmoryShootingView.Show(stats, passed =>
+                        {
+                            if (passed) Pickup();
+                        });
+                        return;
+                    }
+                    if (itemData.itemType == ItemType.Armor && UIManager.Instance.MicroChallengeView != null)
+                    {
+                        UIManager.Instance.MicroChallengeView.ShowAtticLightsOut(stats, passed =>
+                        {
+                            if (passed) Pickup();
+                        });
+                        return;
+                    }
+                    if (itemData.itemType == ItemType.Shoes && UIManager.Instance.MicroChallengeView != null)
+                    {
+                        UIManager.Instance.MicroChallengeView.ShowLabPotionSequence(stats, passed =>
+                        {
+                            if (passed) Pickup();
+                        });
+                        return;
+                    }
+                }
+
                 Pickup();
             }
         }

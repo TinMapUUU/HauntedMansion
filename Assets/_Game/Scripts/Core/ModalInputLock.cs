@@ -17,6 +17,7 @@ namespace HauntedMansion.Core
         public const string RangedShootPrompt = "RangedShootPrompt";
         public const string QuestBook = "QuestBook";
         public const string ExpandedMinimap = "ExpandedMinimap";
+        public const string MicroChallenge = "MicroChallenge";
 
         private static readonly HashSet<string> activeModals = new HashSet<string>(StringComparer.Ordinal);
         private static int lastReleaseFrame = -1;

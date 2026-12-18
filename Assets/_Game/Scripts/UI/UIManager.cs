@@ -47,6 +47,8 @@ namespace HauntedMansion.UI
         private RoomDiscoveryDialogueView roomDiscoveryDialogueView;
         private MinimapUIView minimapView;
         private PauseMenuView pauseMenuView;
+        private ArmoryShootingModalView armoryShootingView;
+        private MicroChallengeModalView microChallengeView;
         private Transform initializedOverlaysCanvas;
 
         private string lastBannerMessage = "";
@@ -99,6 +101,8 @@ namespace HauntedMansion.UI
         public RoomDiscoveryDialogueView RoomDiscoveryDialogueView => roomDiscoveryDialogueView;
         public MinimapUIView MinimapView => minimapView;
         public PauseMenuView PauseMenuView => pauseMenuView;
+        public ArmoryShootingModalView ArmoryShootingView => armoryShootingView;
+        public MicroChallengeModalView MicroChallengeView => microChallengeView;
         public bool IsCombatEndDeferred =>
             deferEndModalForCombatBeat ||
             (diceTrayView != null && diceTrayView.IsShowing) ||
@@ -313,6 +317,12 @@ namespace HauntedMansion.UI
             pauseMenuView = GetOrAddView<PauseMenuView>(canvasRoot.gameObject);
             pauseMenuView.Initialize(canvasRoot, font, OnRestartClicked, OnReturnToMainMenuClicked);
 
+            armoryShootingView = GetOrAddView<ArmoryShootingModalView>(canvasRoot.gameObject);
+            armoryShootingView.Initialize(canvasRoot, font);
+
+            microChallengeView = GetOrAddView<MicroChallengeModalView>(canvasRoot.gameObject);
+            microChallengeView.Initialize(canvasRoot, font);
+
             if (hudView != null)
             {
                 hudView.EnsureGameOverMainMenuButton(font, OnReturnToMainMenuClicked);
@@ -343,6 +353,8 @@ namespace HauntedMansion.UI
             if (rangedShootPromptView != null) rangedShootPromptView.HideSilently();
             if (questBookView != null) questBookView.Hide();
             if (minimapView != null) minimapView.CloseExpanded();
+            if (armoryShootingView != null) armoryShootingView.Hide(notifyCancel: false);
+            if (microChallengeView != null) microChallengeView.Hide(invokeCancel: false);
             ModalInputLock.ReleaseAll();
         }
 

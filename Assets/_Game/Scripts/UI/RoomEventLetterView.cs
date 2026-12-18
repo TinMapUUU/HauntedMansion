@@ -21,6 +21,7 @@ namespace HauntedMansion.UI
         private TMP_Text storyBodyText;
         private TMP_Text challengeInfoText;
         private Button rollButton;
+        private TMP_Text rollButtonLabel;
         private Button cancelButton;
 
         private Action onConfirmRoll;
@@ -137,6 +138,7 @@ namespace HauntedMansion.UI
             rollButton = CreateButton(paperObj.transform, "RollDiceButton", activeFont,
                 "[Space] TUNG XÚC XẮC", new Color(0.68f, 0.12f, 0.18f, 1f), Color.white,
                 new Vector2(-120f, -228f), new Vector2(310f, 56f));
+            rollButtonLabel = rollButton.GetComponentInChildren<TMP_Text>();
             rollButton.onClick.AddListener(HandleConfirmRoll);
 
             cancelButton = CreateButton(paperObj.transform, "CancelButton", activeFont,
@@ -180,6 +182,7 @@ namespace HauntedMansion.UI
             isMandatoryAmbush = false;
             if (cancelButton != null) cancelButton.gameObject.SetActive(true);
             if (rollButton != null) rollButton.GetComponent<RectTransform>().anchoredPosition = new Vector2(-120f, -228f);
+            if (rollButtonLabel != null) rollButtonLabel.text = "[Space] TUNG XÚC XẮC";
 
             onConfirmRoll = confirmCallback;
             string statVn = VietnameseLocalization.GetStatDisplayName(def.rollStat);
@@ -213,16 +216,27 @@ namespace HauntedMansion.UI
             isMandatoryAmbush = true;
             if (cancelButton != null) cancelButton.gameObject.SetActive(false);
             if (rollButton != null) rollButton.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, -228f);
+            if (rollButtonLabel != null) rollButtonLabel.text = "[Space] ĐỐI PHÓ NGAY!";
 
             onConfirmRoll = onRollConfirmed;
-            string statVn = VietnameseLocalization.GetStatDisplayName(def.rollStat);
+            string challengeLine = def.cardId switch
+            {
+                RandomMansionCardId.ShadowHand =>
+                    "Thử thách Sức Mạnh (Không xúc xắc): Bấm liên tục [Space / E] trong 3.8 giây để giật lại túi đồ!",
+                RandomMansionCardId.SwallowingDarkness =>
+                    "Thử thách Tinh Thần (Không xúc xắc): Nhấn [Space / E] đúng vùng vàng trên thanh sáng 2 lần!",
+                RandomMansionCardId.CryptScream =>
+                    "Thử thách Tinh Thần (Không xúc xắc): Nhấn đúng chuỗi 3 phím định tâm [W / A / S / D]!",
+                RandomMansionCardId.RottenFloorboards =>
+                    "Thử thách Tốc Độ (Không xúc xắc): Chọn nhanh tấm ván chắc màu xanh [1 / 2 / 3]!",
+                _ => "Thử thách phản xạ nhanh (Không xúc xắc)!"
+            };
 
             roomHeaderText.text = "THẺ SỰ KIỆN BẤT NGỜ — PHẢI ĐỐI PHÓ NGAY!";
             eventTitleText.text = def.titleVn;
             storyBodyText.text = def.storyVn;
             challengeInfoText.text =
-                $"Kiểm tra {statVn}: Tung {diceCount} xúc xắc (0 ×3 | 1 ×2 | 2 ×1)\n" +
-                $"Đạt (>= {def.passThreshold}): Thoát nạn   |   Trượt (<= {def.passThreshold - 1}): {def.failSummaryVn}";
+                $"{challengeLine}\nĐạt: Thoát nạn   |   Trượt: {def.failSummaryVn}";
 
             overlayRoot.SetActive(true);
             overlayRoot.transform.SetAsLastSibling();

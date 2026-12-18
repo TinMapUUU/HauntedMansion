@@ -92,6 +92,7 @@ namespace HauntedMansion.Tests
             Test_Wave2_Overhaul_Difficulty_Dice34_VisualFixes_And_SecretBossDossier();
             Test_PlaytestFixes_LeverRitualInteractPriority_VisualCues_And_RaisedThresholds();
             TestWave3_PreGameVictoryAudioAndVFX();
+            Test_ZeroDice_ItemAndAmbushChallenges();
 #endif
 
             Debug.Log("==========================================================");
@@ -6203,8 +6204,8 @@ namespace HauntedMansion.Tests
                                                letter.DisplayedChallengeInfo.Contains("<= 2");
                     letter.Hide();
                     letter.ShowAmbushCard(RandomMansionEventManager.GetDefinition(RandomMansionCardId.CryptScream), 3, null);
-                    bool ambushLetterUiUpdated = letter.DisplayedChallengeInfo.Contains(">= 3") &&
-                                                 letter.DisplayedChallengeInfo.Contains("<= 2");
+                    bool ambushLetterUiUpdated = letter.DisplayedChallengeInfo.Contains("Không xúc xắc") &&
+                                                 letter.DisplayedChallengeInfo.Contains("3 phím");
                     letter.Hide();
 
                     Assert(roomLetterUiUpdated && ambushLetterUiUpdated,
@@ -6460,6 +6461,101 @@ namespace HauntedMansion.Tests
                 PlayerPrefs.SetFloat(AudioManager.PrefSfxVolume, prevSfx);
                 PlayerPrefs.SetInt(AudioManager.PrefMuted, prevMuted);
                 PlayerPrefs.Save();
+            }
+        }
+
+        private void Test_ZeroDice_ItemAndAmbushChallenges()
+        {
+            // 1. Armory piercing shot evaluation (50% room cap + aligned double-hit + single-hit miss)
+            PiercingShotResult doubleHit = ArmoryShootingModalView.EvaluatePiercingShot(
+                shooterYPos: 20f,
+                chargedLength: 310f,
+                maxHalfRoomLen: ArmoryShootingModalView.MaxHalfRoomLength,
+                muzzleXPos: ArmoryShootingModalView.MuzzleX,
+                l1X: ArmoryShootingModalView.Lane1X,
+                m1Y: 12f,
+                l2X: ArmoryShootingModalView.Lane2X,
+                m2Y: 30f,
+                hitRad: ArmoryShootingModalView.HitRadius);
+
+            PiercingShotResult halfCapMiss = ArmoryShootingModalView.EvaluatePiercingShot(
+                shooterYPos: 0f,
+                chargedLength: 999f,
+                maxHalfRoomLen: 350f,
+                muzzleXPos: -300f,
+                l1X: -150f,
+                m1Y: 0f,
+                l2X: 120f,
+                m2Y: 0f,
+                hitRad: 28f);
+
+            PiercingShotResult undercharged = ArmoryShootingModalView.EvaluatePiercingShot(
+                shooterYPos: 0f,
+                chargedLength: 160f,
+                maxHalfRoomLen: ArmoryShootingModalView.MaxHalfRoomLength,
+                muzzleXPos: ArmoryShootingModalView.MuzzleX,
+                l1X: ArmoryShootingModalView.Lane1X,
+                m1Y: 0f,
+                l2X: ArmoryShootingModalView.Lane2X,
+                m2Y: 0f,
+                hitRad: ArmoryShootingModalView.HitRadius);
+
+            Assert(doubleHit.HitBoth &&
+                   halfCapMiss.clampedLength == 350f && !halfCapMiss.reachedMonster2 &&
+                   undercharged.hitMonster1 && !undercharged.hitMonster2 && !undercharged.HitBoth,
+                "ZeroDice_ArmoryPiercingShot_HalfRoomCapAndDoubleHit",
+                $"double={doubleHit.HitBoth}, capLen={halfCapMiss.clampedLength}, reach2BeyondHalf={halfCapMiss.reachedMonster2}, under={undercharged.hitMonster1}/{undercharged.hitMonster2}");
+
+            // 2. Translucent lime-green aim arrow asset/runtime sprite check
+            Sprite arrowSprite = PixelArtUIGenerator.GetLimeAimArrowSprite();
+            Color midPx = arrowSprite != null ? arrowSprite.texture.GetPixel(24, 10) : Color.clear;
+            bool arrowOk = arrowSprite != null &&
+                           arrowSprite.texture != null &&
+                           arrowSprite.texture.width == 64 &&
+                           arrowSprite.texture.height == 20 &&
+                           midPx.a > 0.45f && midPx.a < 0.90f &&
+                           midPx.g > midPx.r && midPx.g > midPx.b;
+            Assert(arrowOk,
+                "ZeroDice_LimeAimArrowSprite_TranslucentAndCrisp",
+                $"sprite={arrowSprite != null}, px={midPx}");
+
+            // 3. Attic 4-node Lights-Out toggle reversibility
+            bool[] lights = { true, true, true, true };
+            MicroChallengeModalView.ToggleLightsOut(lights, 1);
+            bool turnedOff = !MicroChallengeModalView.AreAllLit(lights) && !lights[0] && !lights[1] && !lights[2] && lights[3];
+            MicroChallengeModalView.ToggleLightsOut(lights, 1);
+            bool restoredAll = MicroChallengeModalView.AreAllLit(lights);
+            Assert(turnedOff && restoredAll,
+                "ZeroDice_AtticLightsOut_ToggleSymmetry",
+                $"turnedOff={turnedOff}, restored={restoredAll}");
+
+            // 4. RandomMansionEventManager resolves 0-dice challenge outcomes
+            GameObject host = new GameObject("ZeroDiceAmbushTestHost");
+            RandomMansionEventManager prevMgr = RandomMansionEventManager.Instance;
+            try
+            {
+                PlayerStats ps = host.AddComponent<PlayerStats>();
+                ps.ResetStats();
+                RoomZone rz = host.AddComponent<RoomZone>();
+                rz.roomName = "Laboratory";
+                RandomMansionEventManager mgr = host.AddComponent<RandomMansionEventManager>();
+                RandomMansionEventManager.SetInstance(mgr);
+
+                RandomMansionCardResult passRes = mgr.ResolveCardFromChallengeOutcome(RandomMansionCardId.ShadowHand, true, rz, ps, null);
+                RandomMansionCardResult failRes = mgr.ResolveCardFromChallengeOutcome(RandomMansionCardId.CryptScream, false, rz, ps, null);
+
+                bool ambushZeroDiceOk =
+                    passRes.passed && passRes.rolls.Length == 0 && passRes.damageAmount == 0 &&
+                    !failRes.passed && failRes.rolls.Length == 0 && failRes.damageAmount == 1 &&
+                    ps.Sanity == 2;
+                Assert(ambushZeroDiceOk,
+                    "ZeroDice_AmbushChallengeResolution_ZeroDiceAndCorrectEffects",
+                    $"pass={passRes.passed}/{passRes.rolls.Length}, fail={failRes.passed}/{failRes.rolls.Length}, sanity={ps.Sanity}");
+            }
+            finally
+            {
+                RandomMansionEventManager.SetInstance(prevMgr);
+                DestroyImmediate(host);
             }
         }
 #endif

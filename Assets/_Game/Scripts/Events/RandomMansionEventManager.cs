@@ -231,6 +231,19 @@ namespace HauntedMansion.Events
                     diceCount,
                     onRollConfirmed: () =>
                     {
+                        if (UIManager.Instance.MicroChallengeView != null)
+                        {
+                            UIManager.Instance.MicroChallengeView.ShowAmbushChallenge(
+                                def,
+                                stats,
+                                inv,
+                                passed =>
+                                {
+                                    ResolveCardFromChallengeOutcome(def.cardId, passed, currentRoom, stats, inv);
+                                });
+                            return;
+                        }
+
                         int total = DiceSystem.RollTotal(diceCount, $"Random Event: {def.cardId}", out int[] rolls);
                         RandomMansionCardResult preview = EvaluateCardOutcome(def, rolls, total, currentRoom, stats, inv, applySideEffects: false);
                         string statVn = VietnameseLocalization.GetStatDisplayName(def.rollStat);
@@ -254,6 +267,32 @@ namespace HauntedMansion.Events
 
             // EditMode / headless synchronous fallback
             ResolveCardImmediate(cardId, currentRoom, stats, inv);
+        }
+
+        /// <summary>
+        /// Resolves a Sudden Ambush Card directly from a 0-dice interactive mini-challenge outcome.
+        /// </summary>
+        public RandomMansionCardResult ResolveCardFromChallengeOutcome(
+            RandomMansionCardId cardId,
+            bool passed,
+            RoomZone currentRoom,
+            PlayerStats playerStats = null,
+            InventoryManager inventory = null,
+            MansionGraph graphOverride = null)
+        {
+            PlayerStats stats = playerStats != null ? playerStats : FindAnyObjectByType<PlayerStats>();
+            InventoryManager inv = inventory != null ? inventory : InventoryManager.Instance;
+            RandomMansionCardDefinition def = GetDefinition(cardId);
+
+            drawnCards.Add(cardId);
+            int[] rolls = Array.Empty<int>();
+            int syntheticTotal = passed ? def.passThreshold : 0;
+
+            RandomMansionCardResult result = EvaluateCardOutcome(
+                def, rolls, syntheticTotal, currentRoom, stats, inv,
+                applySideEffects: true, graphOverride: graphOverride);
+            FinishCard(def, result);
+            return result;
         }
 
         public RandomMansionCardResult ResolveCardImmediate(
